@@ -9,8 +9,10 @@ import androidx.navigation.NavGraphBuilder
 import dev.imagh.pft.app.di.AppServices
 import dev.imagh.pft.app.ui.home.HomeNavigation
 import dev.imagh.pft.app.ui.home.HomeRoute
+import dev.imagh.pft.app.ui.home.UpcomingNavigation
 import dev.imagh.pft.app.ui.transactions.Returned
 import dev.imagh.pft.app.ui.transactions.routeId
+import kotlinx.coroutines.flow.StateFlow
 import java.time.Clock
 
 /**
@@ -22,12 +24,14 @@ import java.time.Clock
  * longer exists". After a delete the detail pops with the deleted id in this entry's saved state
  * ([TRANSACTION_DELETED]), and Home offers Undo.
  *
+ * @param catchUpRuns the foreground catch-up's run counter, which Home's Upcoming section reloads on (plan ED14).
  * @param actions the header actions the debug build adds (its design-catalogue button); release passes none.
  */
 internal fun NavGraphBuilder.homeTabRoot(
     navController: NavController,
     services: AppServices,
     clock: () -> Clock,
+    catchUpRuns: StateFlow<Int>,
     actions: @Composable RowScope.() -> Unit,
 ) {
     sharedComposable(Routes.HOME) { entry ->
@@ -40,12 +44,18 @@ internal fun NavGraphBuilder.homeTabRoot(
         HomeRoute(
             services,
             clock,
+            catchUpRuns,
             HomeNavigation(
                 onAdd = { navController.navigate(Routes.transactionEdit(type = it)) },
                 onOpen = { navController.navigate(Routes.transactionDetail(it.routeId())) },
                 onSeeAll = { navController.showThisMonthOnTransactions() },
                 onOpenBudget = { navController.navigate(Routes.budgetDetail(it.value)) },
                 onOpenBudgets = { navController.selectTab(Tab.BUDGETS) },
+                upcoming =
+                    UpcomingNavigation(
+                        onOpenRecurring = { navController.navigate(Routes.RECURRING) },
+                        onEditRule = { navController.navigate(Routes.recurringEdit(it.value)) },
+                    ),
             ),
             Returned(
                 notFound = notFound,

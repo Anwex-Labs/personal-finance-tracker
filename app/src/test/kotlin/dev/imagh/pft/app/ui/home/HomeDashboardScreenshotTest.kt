@@ -96,7 +96,11 @@ class HomeDashboardScreenshotTest {
                 Surface(Modifier.fillMaxSize().testTag("screen"), color = PftTheme.surfaces.canvas) {
                     HomeScreen(
                         state,
-                        HomeNavigation(onAdd = {}, onOpen = {}, onSeeAll = {}, onOpenBudget = {}, onOpenBudgets = {}),
+                        HomeNavigation(onAdd = {
+                        }, onOpen = {
+                        }, onSeeAll = {
+                        }, onOpenBudget = {}, onOpenBudgets = {}, upcoming = UpcomingNavigation({}, {})),
+                        onOpenDue = {},
                     )
                 }
             }

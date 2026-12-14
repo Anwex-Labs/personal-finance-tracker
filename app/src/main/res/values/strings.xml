@@ -159,6 +159,13 @@
     <string name="home_card_title">Household · %1$s</string>
     <string name="home_recent_title">Recent transactions</string>
     <string name="home_see_all">See all</string>
+    <!-- Home's Upcoming section (slice E, E4f): the title, "See all (4)" when more dates wait than rows are shown, and how far off a date is. -->
+    <string name="home_upcoming">Upcoming</string>
+    <string name="home_upcoming_see_all_count">See all (%1$d)</string>
+    <plurals name="home_upcoming_in_days">
+        <item quantity="one">in %d day</item>
+        <item quantity="other">in %d days</item>
+    </plurals>
     <string name="home_recent_empty">No transactions yet</string>
     <!-- Home's card pager (HomeCardPager, BudgetHomeCard): the budget pages after "This month". -->
     <string name="home_budget_open">Open budget</string>

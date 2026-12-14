@@ -1,6 +1,7 @@
 package dev.imagh.pft.app.ui.home
 
 import dev.imagh.pft.ledger.ids.BudgetId
+import dev.imagh.pft.ledger.ids.RecurringRuleId
 import dev.imagh.pft.ledger.query.LedgerEntry
 import dev.imagh.pft.ledger.transaction.TransactionType
 
@@ -13,6 +14,7 @@ import dev.imagh.pft.ledger.transaction.TransactionType
  * @property onSeeAll selects the Transactions tab on this month.
  * @property onOpenBudget opens the detail of the budget behind a tapped budget page (plan D4f).
  * @property onOpenBudgets selects the Budgets tab (the Budgets quick action, plan D4h).
+ * @property upcoming where the Upcoming section can go.
  */
 internal class HomeNavigation(
     val onAdd: (TransactionType) -> Unit,
@@ -20,4 +22,16 @@ internal class HomeNavigation(
     val onSeeAll: () -> Unit,
     val onOpenBudget: (BudgetId) -> Unit,
     val onOpenBudgets: () -> Unit,
+    val upcoming: UpcomingNavigation,
+)
+
+/**
+ * Where Home's Upcoming section can go (plan ED15).
+ *
+ * @property onOpenRecurring pushes the Recurring screen ("See all"); Back returns to Home.
+ * @property onEditRule pushes a rule's edit form, from a blocked date's sheet ("Edit rule").
+ */
+internal class UpcomingNavigation(
+    val onOpenRecurring: () -> Unit,
+    val onEditRule: (RecurringRuleId) -> Unit,
 )
