@@ -31,7 +31,8 @@ import java.time.LocalDate
  * status and the second line never repeats it; the glyph is silent.
  */
 internal object RecurringRowMapper {
-    private const val SEPARATOR = " · "
+    /** What joins the parts of a row's second line; Home's Upcoming rows join "in 3 days" with it too. */
+    internal const val SEPARATOR = " · "
 
     /** Keys keep a rule's several rows apart: its waiting dates, and its row in a list, never share one. */
     private const val DUE_KEY = "due:"
