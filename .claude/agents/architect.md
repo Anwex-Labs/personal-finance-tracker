@@ -43,8 +43,8 @@ Fill every section. In particular:
 - **Verification** — how to prove the change works end to end (run it, exercise the flow, run
   the tests), not just "tests pass".
 - **A tier per PR** (CLAUDE.md §8: T0 mechanical, T1 routine, T2 standard, T3 high-risk) in the PR
-  table's Tier column, with a few words of why. The tier picks the developer and reviewer model and
-  effort and the orchestrating session's model, so judge risk honestly: schema, crypto, sync,
+  table's Tier column, with a few words of why. The tier picks the developers' effort and the review
+  (T3 gets the Opus `code-reviewer`), so judge risk honestly: schema, crypto, sync,
   concurrency and security boundaries are T3; docs-only work is T0.
 - **Steps an agent can be handed alone** — each step names its decisions and conventions by section
   so a brief can cite `§6 Step X` plus `§3 D2, D5` instead of the whole plan (agents read by section).

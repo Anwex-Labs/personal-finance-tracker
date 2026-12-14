@@ -30,10 +30,15 @@ Everything you read is re-sent on every later call, so read narrowly.
 ## Your phase (keeps your context small; CLAUDE.md §8)
 Each call you make re-sends everything you have read and run so far, so a PR is built by fresh agents in
 phases, and your brief names yours:
-- **Build phase** (for example "core and its tests", then "Room and UI"): build only that part of the
-  step, under TDD, then hand back. Don't start the next phase or write the feature doc, READMEs or
-  learnings; instead, put in your report the **notes the docs phase needs**: findings and gotchas
-  (draft learnings bullets), decisions the plan didn't cover, and what each new public API is for.
+- **Build phase** (for example "core and its tests", then "Room"; a UI step is "state, rules and
+  ViewModel", then "screen and navigation"): build only that part of the step, under TDD, then hand back.
+  Don't start the next phase or write the feature doc, READMEs or learnings; instead, put in your report
+  the **notes the docs phase needs**: findings and gotchas (draft learnings bullets), decisions the plan
+  didn't cover, and what each new public API is for. A screen phase writes the screenshot tests but
+  leaves recording to the goldens phase.
+- **Goldens phase:** record only the new goldens, view each one, and report one line per golden: its file
+  name and what it shows (screen, state, theme, font scale), plus anything that looks wrong. Never
+  re-record an existing golden; if one changes, stop and report its `_compare.png`.
 - **Docs phase:** start from `git diff --stat` and the build phases' notes in your brief. Write every doc
   surface the step lists (rule 5 below) from the code itself, not from the notes alone.
 - **Fix round:** your brief lists numbered findings. Fix exactly those, with Red and mutation evidence

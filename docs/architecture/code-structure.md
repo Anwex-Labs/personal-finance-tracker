@@ -119,7 +119,7 @@ core/
 core/shared/            # none yet (promoted on the 2nd consumer outside the ledger chain)
 tools/redact/           # Python redaction tool (not part of the Gradle build)
 tools/material-symbols/ # Python importer for the Material Symbols drawables: symbols.txt (curated list), svg-sha256.txt (sources), unit tests (not part of the Gradle build)
-tools/agent/            # Claude Code agent tooling: guard.py (PreToolUse hook: no whole reads over 48 KB, no direct Gradle test runs, no sleep waits, no hand-written stamps), runner.py (one-call test runs, mutations, the pre-push check), ui_text.py + ui.sh (emulator text view), each with tests; check-retry.sh, check-commits.sh (not part of the Gradle build)
+tools/agent/            # Claude Code agent tooling: guard.py (PreToolUse hook: no whole reads over 48 KB, no direct Gradle test runs, no sleep waits, no hand-written stamps), runner.py (one-call test runs, mutations, the pre-push check), ui_text.py + ui.sh (emulator text view), usage_report.py (per-PR token use from local transcripts), each with tests; check-retry.sh, check-commits.sh (not part of the Gradle build)
 ```
 
 Package root `dev.imagh.pft` is permanent (plan §12 Q4).

@@ -260,7 +260,7 @@ A unit of work is done only when **all** of these hold:
 
 ## 8. Model policy and usage budget
 
-Owner decisions (2026-10-04, revised 2026-11-17). Builds run locally on the owner's Claude Pro plan, so usage limits are a real constraint. Agent frontmatter pins each role's default model and effort (the `effort` field overrides session effort per the [sub-agents docs](https://code.claude.com/docs/en/sub-agents)); the spawner overrides them per run from the PR's tier. A user's explicit model choice on any invocation **always wins**.
+Owner decisions (2026-10-04, revised 2026-11-17 and 2026-12-09). Builds run locally on the owner's Claude Pro plan, so usage limits are a real constraint. Agent frontmatter pins each role's default model and effort (the `effort` field overrides session effort per the [sub-agents docs](https://code.claude.com/docs/en/sub-agents)); the spawner overrides them per run from the PR's tier. A user's explicit model choice on any invocation **always wins**.
 
 **Tiers.** The architect gives every PR a tier in the plan's PR table; the orchestrator applies it.
 
@@ -268,29 +268,30 @@ Owner decisions (2026-10-04, revised 2026-11-17). Builds run locally on the owne
 |---|---|---|---|---|
 | **T0** mechanical | docs only, graph refresh, renames, branch merges | none: the orchestrator does it | orchestrator, briefly | Sonnet |
 | **T1** routine | follows an existing pattern closely (another list or form) | `senior-full-stack-dev`, Sonnet, `medium` | orchestrator | Sonnet |
-| **T2** standard | new shared component, untrusted input, accessibility-heavy, tricky tests | `senior-full-stack-dev`, Sonnet, `high` | orchestrator, full recurring-findings list (`code-reviewer.md`) | Sonnet or Opus |
-| **T3** high-risk | crypto, schema or migration, sync, concurrency, a security boundary, a novel algorithm | `senior-full-stack-dev`, Opus, `high` | `code-reviewer` on Opus as well | Opus |
+| **T2** standard | new shared component, untrusted input, accessibility-heavy, tricky tests | `senior-full-stack-dev`, Sonnet, `high` | orchestrator, full recurring-findings list (`code-reviewer.md`) | Sonnet |
+| **T3** high-risk | crypto, schema or migration, sync, concurrency, a security boundary, a novel algorithm | `senior-full-stack-dev`, Sonnet, `high` (ask the owner first for crypto or sync) | a fresh `code-reviewer` on Opus, `high` | Sonnet |
 
-The **architect** always runs on Opus at `high`.
+The **architect** always runs on Opus at `high`. Opus otherwise runs only where its judgement is the point and its context stays small: the T3 review, and an escalated step. A long orchestrating session on Opus costs far more of the limit for work that is mostly briefing and bookkeeping (slice E: four Opus-orchestrated PRs used 164M of Opus tokens), so the orchestrator is Sonnet at every tier, and shipping (commits, per-commit checks, push, PR) goes to a fresh Sonnet agent.
 
 **Adjusting the tier:**
 - **Bump up by paths:** a diff that touches `data/`, `security/`, a migration or the manifest moves up a tier, whatever the plan says.
 - **Escalate on failure:** if a Sonnet developer misses the same review item twice, or stalls, the rest of that step goes to Opus.
 - **Step down:** a T2 step that turns out to be plain wiring may drop to `medium`.
 - Say so whenever you adjust a tier.
-- The orchestrating session's model is chosen by the owner at session start, so the next PR's tier is stated before the session begins.
+- The orchestrating session's model is chosen by the owner at session start: Sonnet, unless the owner says otherwise. The next PR's tier is still stated before the session begins, so the owner knows which review it gets.
 
 **Usage budget (every session and agent):**
 - **Read narrowly.** Read the digest index `docs/learnings/DIGEST.md` and the parts the work touches, not the full log. Read plans, the design plan and `app/README.md` by section (`grep -n` or `graphify query`, then offset/limit). `tools/agent/guard.py`, a PreToolUse hook, refuses whole reads over 48 KB (by Read or `cat`).
 - **Brief by section.** A brief cites the step and decisions (`§6 Step X`, `§3 D2`), not whole files.
-- **Keep agent contexts small.** A PR is built by fresh developers in phases (one per layer, then docs), and a fix round goes to a fresh agent once the builder is large (`/orchestrate-pr` step 2).
+- **Keep agent contexts small.** A PR is built by fresh developers in phases (one per layer; a UI step is state, screen, then goldens; then docs), a fix round goes to a fresh agent once the builder is large, and a fresh agent ships the PR (`/orchestrate-pr` steps 2 and 5). The orchestrator keeps only what needs judgement.
 - **Get the first hand-back clean.** The developer runs its self-review list before reporting, because a fix round on a loaded agent costs about as much as the build.
 - **Scale mutation evidence to risk** (see `senior-full-stack-dev.md`).
 - **Gradle tests only through `tools/agent/runner.py`, and never wait by polling.** One call runs the tests detached with the hang retry, waits, and prints a short summary; `runner.py mutate` does a mutation in one call. The guard refuses direct Gradle test runs and `sleep` waits.
 - **One session per PR.** Open the PR, report, and end the session. The next PR starts fresh with `/orchestrate-pr`.
 - **Delegate bulk reading.** When one-off bulk reading is needed (a long log or file), hand it to a Sonnet agent and keep the orchestrating session's context small.
+- **Measure, don't guess.** `python3 -I tools/agent/usage_report.py` prints per-PR token use from the local transcripts (`--pr <id>` for one row). Each PR session ends with its row; check the table before changing this policy.
 
-Rationale in one line: **Opus plans and takes the risky work, Sonnet builds and reviews the rest, and every agent reads only what it needs**, with strict TDD as the guard against rework.
+Rationale in one line: **Opus plans and reviews the risky work, Sonnet orchestrates, builds and reviews the rest, and every agent reads only what it needs**, with strict TDD as the guard against rework.
 
 ## 9. Conventions
 

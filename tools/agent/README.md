@@ -44,6 +44,13 @@ into one call that prints only what the agent needs.
 - `ui_text.py` and `ui.sh`: emulator walk-throughs through the accessibility tree (screenshots are black
   under `FLAG_SECURE`). `ui.sh list` prints one line per labelled node (bounds, `[C]` if clickable, text);
   `ui.sh tap <text> [n]` taps the nth match. A raw dump is about 30 KB; never read it whole.
+- `usage_report.py [--pr ID] [--since YYYY-MM-DD] [--match NAME] [--projects DIR]`: per-PR token use read
+  from Claude Code's local transcripts (`~/.claude/projects`, folders whose name contains the repository's
+  folder name). One row per `/orchestrate-pr` session (total, orchestrator, sub-agents, their count, turns
+  and peak contexts, polls, runner and mutate calls, main model), then totals per day and per model. Each
+  message is counted once: a transcript repeats a message's usage on every content-block line. It prints
+  only numbers, dates, model names and a PR id that passes a strict pattern, never message text. It reads
+  the transcripts and writes nothing.
 - Not part of the Gradle build, and not shipped.
 
 ## Public interface
@@ -65,8 +72,12 @@ and the `check-passed/` stamps. `ui.sh` writes `ui.xml` there.
 
 ## Dependencies
 Python 3.9+ standard library (the system python on the owner's Mac), bash, git, and adb for `ui.sh`.
+`usage_report.py` depends on the transcript format of Claude Code (JSON lines with `message.id`, `usage`,
+`model` and `timestamp`); a format change shows up as an empty or zero report, not wrong figures.
 
 ## How to run & test
 `python3 -I -m unittest discover -s tools/agent`. This also runs in the pre-push hook
 (`tests-agent-guard`). `test_runner.py` drives each command against a throwaway git repository with a
 fake `gradlew` (pass, fail, hang once, slow, no build, a tracked file changed mid-run); no real Gradle runs.
+`test_usage_report.py` builds a fake projects folder (repeated message lines, sub-agents, another
+repository, an unsafe label, a private message) and checks the figures and that no message text is printed.
