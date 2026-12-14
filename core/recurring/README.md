@@ -7,10 +7,10 @@ occurrence models with rule create, edit, delete and restore, catch-up and the c
 pause, resume and cancel, and the reads the screens show (what needs the user, what is coming, one rule's detail). Pure Kotlin/JVM, no Android
 imports, no zone, no third-party runtime dependency (only `:core:ledger` and, through it, `:core:money`).
 
-**Built so far (steps E1b, E2b, E2c and E2d):** the schedule and the occurrence engine in `schedule/`,
+**Complete (slice E, steps E1b, E2b to E2d; the Room tables and the screens are in `app`):** the schedule and the occurrence engine in `schedule/`,
 `RecurringLimits`, the rule and occurrence models, their repository interfaces, the template check,
 `RecurringService` (create, edit, delete, restore, get, pause, resume, cancel), `RecurringCatchUp` (catch-up,
-confirm, skip) and `RecurringOverview` (the reads). Room arrives in E3 and the screens in E4 (plan `docs/plans/2026-12-07-m1a-slice-e-recurring.md`).
+confirm, skip) and `RecurringOverview` (the reads). Room (E3, schema v8) and the screens (E4a to E4f) are in `app` (plan `docs/plans/2026-12-07-m1a-slice-e-recurring.md`).
 
 ## Responsibilities & boundaries
 
@@ -20,7 +20,7 @@ confirm, skip) and `RecurringOverview` (the reads). Room arrives in E3 and the s
 (`RecurringCatchUp`), which write transactions only through the ledger's `createRecurring` entry points, the status changes
   (`RecurringService`) and the read side (`RecurringOverview`, which never writes).
 - **Does not own:** the month arithmetic (`AnchoredDates` is in `:core:ledger`, shared with `:core:budget`),
-  persistence (Room implements the repository interfaces in `app`, from E3), the conversion of a date to
+  persistence (Room implements the repository interfaces in `app`, E3), the conversion of a date to
   epoch milliseconds (a time-zone matter, done by the caller), UI, logging, money (`:core:money`), ids,
   audit and `LedgerError` (`:core:ledger`).
 - **Layering:** `money <- ledger <- recurring`. This module does **not** depend on `:core:budget`; `app`
@@ -76,7 +76,7 @@ Package `dev.imagh.pft.recurring`.
 | `RuleKind`, `RuleMode`, `RuleStatus` | `RECURRING` / `SUBSCRIPTION`; `AUTO` / `CONFIRM`; `ACTIVE` / `PAUSED` / `CANCELLED`. |
 | `RecurringRuleDraft`, `RecurringRuleEdit` | What the user enters for a new rule, and for an edit (name, amount, accounts, category, tags, end or count, mode). Untrusted until validated. |
 | `Occurrence`, `OccurrenceState` | What became of one due date: `PENDING`, `CREATED` or `SKIPPED`. `transactionId` is set exactly when CREATED. At most one per `(rule, due date)`. |
-| `RecurringRuleRepository`, `OccurrenceRepository` | The store interfaces Room implements in E3. |
+| `RecurringRuleRepository`, `OccurrenceRepository` | The store interfaces Room implements in `app` (E3). |
 | `RecurringStores(rules, occurrences)` | Holds both stores, so a service constructor stays within detekt's limit. |
 | `RecurringTemplateCheck(accounts, categories, tags)` | Public class with `internal` operations (so `RecurringService`'s public constructor can take it): `requireNew` refuses a new reference that is missing, deleted or archived (a category also of the wrong kind); `problems` reads which references of a rule are unusable now. |
 | `TemplateProblem(record, recordId, state)` | One unusable reference: `TemplateRecord` (`ACCOUNT`, `DESTINATION`, `CATEGORY`, `TAG`), the id (never a name), and `ProblemState` (`MISSING`, `DELETED`, `ARCHIVED`; DELETED wins over ARCHIVED). |
@@ -159,11 +159,11 @@ Package `dev.imagh.pft.recurring`.
 
 A rule's *next due* date is the first date from today on with no occurrence row, so a date confirmed or
 skipped early is passed over. The reads load every live rule and then its occurrences (N+1), which is fine at
-household scale; E3 may add one query.
+household scale; E3 kept them as they are.
 
 ## Data it owns
 
-The rules and their occurrences (the Room tables, schema v8, arrive in E3). Every write goes through
+The rules and their occurrences (the Room tables are `recurring_rule`, `recurring_rule_tag` and `recurring_occurrence`, schema v8, in `app`). Every write goes through
 `AuditedWriter`, so each create, edit, delete and restore is audited under the types `recurring_rule` and
 `recurring_occurrence`. A CREATE entry omits null fields; `tag_ids` is the ids sorted by text and joined with
 `,` (null when there are none), so the same set always audits the same way. Enums are audited by name, dates
@@ -178,7 +178,7 @@ The in-memory fakes (`InMemoryRecurringRuleRepository`, `InMemoryOccurrenceRepos
 
 Static values are typed constants in `RecurringLimits` (CLAUDE.md §3.5), not environment settings: they are
 not secrets and do not vary per install. Per-rule choices (mode, status, schedule) are database data,
-audited when they change, in later steps.
+audited when they change (pause, resume, cancel and edit are each an audit entry).
 
 | Constant | Value | Meaning |
 |----------|-------|---------|

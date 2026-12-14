@@ -1,6 +1,6 @@
 # Recurring
 
-Status: **Built (plan slice E, step E4f):** the Recurring screen, the "Needs you" list, the confirm sheet,
+Status: **Complete (plan slice E, E1a to E4f, checked against the app on the emulator at E-final):** the Recurring screen, the "Needs you" list, the confirm sheet,
 the create and edit form, a rule's detail with Pause, Resume, Cancel and Delete, its History, and Upcoming on Home.
 PRD: R-1 to R-5. Plan:
 [2026-12-07-m1a-slice-e-recurring.md](../plans/2026-12-07-m1a-slice-e-recurring.md); the look is in
@@ -19,12 +19,12 @@ rules yet". The **Add rule** button opens the form (see below).
 ## What the screen shows
 
 - **Needs you.** Dates waiting for you: rules that ask first, and dates the app could not add by itself. Each row
-  has the rule's name, "Due 1 Dec" and its amount, and a chip: **Overdue** (a date before today) or **Today**.
+  has the rule's name, "Due Dec 1" and its amount, and a chip: **Overdue** (a date before today) or **Today**.
   A rule with several waiting dates has one row per date.
-- **Active.** Every active rule, with "Every month · next 1 Jan · adds automatically" (or "asks you"), a
+- **Active.** Every active rule, with "Every month · next Jan 1 · adds automatically" (or "asks you"), a
   **Subscription** badge for a subscription, and its amount. A rule with no date left reads "Every month · no more
   dates". A rule with a date waiting is in both lists.
-- **Paused and cancelled (n).** Collapsed; tap to open. Rows read "Paused since 3 Nov" or "Cancelled".
+- **Paused and cancelled (n).** Collapsed; tap to open. Rows read "Paused since Nov 3" or "Cancelled".
 
 Tap any row (under Needs you, Active, or Paused and cancelled) to open that rule's detail.
 
@@ -36,7 +36,7 @@ like an income, a transfer with no sign.
 Tap a row under **Needs you** to open a sheet with the rule's name, the due date, and the **Amount** and **Date**
 filled in from the rule. Change either (the date may be any day from 1900 to 2100), then:
 
-- **Confirm** adds the transaction as **Verified** with the source **Recurring** and removes the row. An amount you
+- **Confirm** adds the transaction as **Verified** (its detail says "From a recurring rule") and removes the row. An amount you
   type is checked like anywhere else.
 - **Skip** records the date as skipped: no transaction, and the row goes away for good.
 
@@ -56,10 +56,10 @@ If the date was already handled meanwhile (for example from another place), the 
 - **Ends.** Never, On a date, or After a number of times (1 to 1200).
 - **When due.** **Ask me first** (the default: each date waits under Needs you) or **Add automatically**.
 
-A line under the form previews the schedule: "Next: 1 Jan", and, when the first date is today or earlier, "3 past
+A line under the form previews the schedule: "Next: Thu, Jan 1", and, when the first date is today or earlier, "3 past
 dates will be added now" or "will wait for you". **Saving a new rule checks for dates already due once**, so they
-appear straight away (under Needs you, or as transactions). A transaction a rule adds by itself is **unverified**
-(you can verify it later) and counts in budgets that include automatic transactions. If that check fails, the rule
+appear straight away (under Needs you, or as transactions). A transaction a rule adds by itself is **unverified** (it
+shows "Needs review"; you can verify it later) and counts in budgets that include automatic transactions. If that check fails, the rule
 is still saved and the check is retried when the app next comes to the foreground.
 
 **Editing** keeps Kind, Type, Every, the unit and First due as plain read-only facts: they are fixed when the rule
@@ -71,8 +71,8 @@ shows a fixed "Couldn't save. Try again." and keeps what you typed; it never rep
 
 ## A rule's detail
 
-Opening a rule shows its name (a subscription's provider), a line under it ("Every month · next 1 Jan", "Paused
-since 3 Nov" or "Stopped since 3 Nov") and its amount. Below:
+Opening a rule shows its name (a subscription's provider), a line under it ("Every month · next Jan 1", "Paused
+since Nov 3" or "Stopped since Nov 3") and its amount. Below:
 
 - **Status** in words: "Subscription" for a subscription, and "Active", "Paused" or "Cancelled". (The "since" date
   is the line under the name; the chip says only the state.)
@@ -80,8 +80,8 @@ since 3 Nov" or "Stopped since 3 Nov") and its amount. Below:
   archived". Edit the rule to fix it.
 - **Facts:** Repeats, First due, Ends, When due, Account (From and To account for a transfer), Category and Tags.
   An archived or deleted account or category is still named here.
-- **Dates:** the next date with **Confirm early** and **Skip**, then the most recent dates: "1 Dec · Added" (tap to
-  open the transaction it added), "1 Oct · Waiting" (tap to confirm or skip it), "1 Nov · Skipped" and "1 Sep ·
+- **Dates:** the next date with **Confirm early** and **Skip** (not while the rule is paused or cancelled), then the most recent dates: "Dec 1 · Added" (tap to
+  open the transaction it added), "Oct 1 · Waiting" (tap to confirm or skip it), "Nov 1 · Skipped" and "Sep 1 ·
   Added, then deleted" (no tap). **Confirm early** and **Skip** on the next date both open the same sheet as a
   waiting date, where you choose Confirm or Skip.
 - **History:** what happened to the rule, newest first (see *A rule's history* below).
@@ -93,7 +93,7 @@ double tap does it once.
 - **Pause** stops new dates from being added or asked. Dates that fall during the pause are not asked for later.
 - **Resume** starts the rule again. The dates that fell inside the pause are recorded as **Skipped**, so they show in
   Dates and nothing is added for them.
-- **Cancel** stops the rule for good: it moves under "Paused and cancelled" and reads "Stopped since 3 Nov". Resume
+- **Cancel** stops the rule for good: it moves under "Paused and cancelled" and reads "Stopped since Nov 3". Resume
   brings it back.
 - **Delete** goes back to the list and offers **Undo** there for ten seconds. Undo restores the rule. The dates it
   missed meanwhile are not added silently: they fill in through the next check for due dates (when the app next
@@ -119,10 +119,10 @@ did it, on which device and when.
 - **Paused**, **Cancelled**, **Resumed**, **Deleted** and **Restored**. A resume that skipped the dates which fell
   inside the pause reads "Resumed · 2 dates skipped": those skips fold into the resume when they were written within
   5 seconds of it by the same person on the same device **and** the date lies between the day the rule stopped and
-  the day it resumed. A date you skip yourself is never folded in: it keeps its own "1 Dec: skipped" entry, even
+  the day it resumed. A date you skip yourself is never folded in: it keeps its own "Dec 1: skipped" entry, even
   right after a resume.
-- **One line per date:** "1 Dec: added automatically", "1 Nov: you confirmed", "1 Oct: skipped" and "1 Sep:
-  waiting for you".
+- **One line per date:** "Dec 1: added automatically", "Nov 1: you confirmed", "Oct 1: skipped" and "Sep 1:
+  waiting for you". A date in another year also shows its year ("Dec 1, 2026").
 
 A value that cannot be read reads "unknown", and one that was not set reads "none". A deleted rule keeps its
 history, and a deleted account or category is still named. History refreshes after every action on the detail
@@ -133,7 +133,7 @@ history, and a deleted account or category is still named. History refreshes aft
 A rule that adds by itself cannot do it when something it uses is unusable: the account or destination account is
 archived or deleted, or its category or a tag is gone. The date then waits under **Needs you** with "Couldn't add
 automatically". Its sheet says why ("the account is archived") without naming anything, and offers **Edit rule**
-instead of Confirm, so a date is never added to the wrong place. Fix the rule, and the date can be confirmed.
+instead of Confirm (you can still change the amount and date, or **Skip** it), so a date is never added to the wrong place. Fix the rule, and the date can be confirmed.
 
 ## Home: Upcoming
 
@@ -142,7 +142,7 @@ needs it: a date waiting for you (including an overdue one) or a date due within
 looks as it did before.
 
 - **Rows.** At most three, the dates waiting for you first (the oldest first, so an overdue one leads), then the
-  ones due soon. A row is the same as under **Needs you** (the rule's name, "Due 1 Dec", its amount and an
+  ones due soon. A row is the same as under **Needs you** (the rule's name, "Due Dec 1", its amount and an
   **Overdue** or **Today** chip), and a date not yet due also reads "in 3 days" ("in 1 day").
 - **See all.** The link at the top right opens the Recurring screen, and Back returns to Home. It reads
   **See all (4)** when more dates are waiting or due soon than the three shown.
