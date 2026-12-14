@@ -52,6 +52,7 @@ class MoreScreenTest {
         state: MoreUiState = MoreUiState(userName = "Akash", deviceLabel = "Pixel 8", loaded = true),
         tabBarClearance: Dp = 0.dp,
         fontScale: Float = 1f,
+        withRecurring: Boolean = false,
     ) = compose.setContent {
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
             PftTheme(ThemePrefs(dynamicColor = false)) {
@@ -61,6 +62,7 @@ class MoreScreenTest {
                         state,
                         onOpenCategories = { taps += "categories" },
                         onOpenTags = { taps += "tags" },
+                        onOpenRecurring = if (withRecurring) ({ taps += "recurring" }) else null,
                     )
                 }
             }
@@ -75,6 +77,36 @@ class MoreScreenTest {
         compose.onNodeWithText("Categories").assertIsDisplayed().performClick()
 
         taps shouldBe listOf("categories")
+    }
+
+    @Test
+    fun `a Recurring row with its words opens the recurring screen, below Tags`() {
+        show(withRecurring = true)
+
+        compose.onNodeWithText("Rules and subscriptions").assertIsDisplayed()
+        val tags =
+            compose
+                .onNodeWithText("Tags")
+                .fetchSemanticsNode()
+                .boundsInRoot.top
+        val recurring =
+            compose
+                .onNodeWithText("Recurring")
+                .fetchSemanticsNode()
+                .boundsInRoot.top
+        (recurring > tags) shouldBe true
+
+        compose.onNodeWithText("Recurring").performClick()
+
+        taps shouldBe listOf("recurring")
+    }
+
+    @Test
+    fun `without a place to go there is no Recurring row, so no control does nothing`() {
+        show()
+
+        compose.onAllNodesWithText("Recurring").fetchSemanticsNodes().size shouldBe 0
+        compose.onAllNodesWithText("Rules and subscriptions").fetchSemanticsNodes().size shouldBe 0
     }
 
     @Test

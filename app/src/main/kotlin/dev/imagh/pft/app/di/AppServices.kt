@@ -9,6 +9,8 @@ import dev.imagh.pft.app.data.budget.RoomBudgetRepository
 import dev.imagh.pft.app.data.budget.RoomBudgetRevisionRepository
 import dev.imagh.pft.app.data.category.RoomCategoryRepository
 import dev.imagh.pft.app.data.identity.RoomIdentityRepository
+import dev.imagh.pft.app.data.recurring.RoomOccurrenceRepository
+import dev.imagh.pft.app.data.recurring.RoomRecurringRuleRepository
 import dev.imagh.pft.app.data.settings.RoomAppSettingsRepository
 import dev.imagh.pft.app.data.tag.RoomTagRepository
 import dev.imagh.pft.app.data.transaction.RoomTransactionLineRepository
@@ -35,6 +37,11 @@ import dev.imagh.pft.ledger.tag.TagService
 import dev.imagh.pft.ledger.transaction.TransactionLines
 import dev.imagh.pft.ledger.transaction.TransactionService
 import dev.imagh.pft.ledger.transaction.TransferService
+import dev.imagh.pft.recurring.RecurringCatchUp
+import dev.imagh.pft.recurring.RecurringOverview
+import dev.imagh.pft.recurring.RecurringService
+import dev.imagh.pft.recurring.RecurringStores
+import dev.imagh.pft.recurring.RecurringTemplateCheck
 import java.time.Clock
 import java.time.ZoneId
 
@@ -88,6 +95,12 @@ class AppServices(
 
     /** Budget limit revisions. */
     val budgetRevisionRepository = RoomBudgetRevisionRepository(database.budgetRevisionDao())
+
+    /** Recurring rules with their tag join rows, written in one Room transaction each (slice E3). */
+    val recurringRuleRepository = RoomRecurringRuleRepository(database.recurringRuleDao(), runner)
+
+    /** The per-date occurrence rows; `(rule_id, due_date)` is unique, which is what makes catch-up idempotent. */
+    val occurrenceRepository = RoomOccurrenceRepository(database.recurringOccurrenceDao())
 
     /** Transactions (payment facts). */
     val transactionRepository = RoomTransactionRepository(database.transactionDao(), runner)
@@ -202,4 +215,30 @@ class AppServices(
 
     /** The name of a budget by id, deleted ones included: what a transaction's history and detail name (D4g). */
     val budgetNames = BudgetNames(budgetRepository)
+
+    /** The two recurring stores, held together as core's services take them. */
+    private val recurringStores = RecurringStores(recurringRuleRepository, occurrenceRepository)
+
+    /** Validates the accounts, category and tags a rule points at, and those it can no longer use (ED11). */
+    private val recurringTemplateCheck = RecurringTemplateCheck(accountRepository, categoryRepository, tagRepository)
+
+    /**
+     * Recurring rules and subscriptions: create, edit, pause, resume, cancel, delete and restore (slice E).
+     * Writes rules and, on resume, skipped occurrences; never a transaction.
+     */
+    val recurring =
+        RecurringService(runner, writer, recurringStores, recurringTemplateCheck, ids)
+
+    /**
+     * Turns the dates rules have fallen due on into unverified transactions (AUTO) or waiting occurrences
+     * (ask first), and confirms or skips them. Each due date is its own Room transaction. Transactions are
+     * written only through [transactions] and [transfers]; **call [RecurringCatchUp.catchUp] from one place at a
+     * time** (the app's single-flight trigger), though a second concurrent run is safe: it can only hit the
+     * unique `(rule_id, due_date)` index, roll that date back and retry it next time.
+     */
+    val recurringCatchUp = RecurringCatchUp(runner, writer, recurringStores, transactions, transfers)
+
+    /** The Recurring screen's lists, Home's reminder and a rule's detail: reads only. */
+    val recurringOverview =
+        RecurringOverview(runner, recurringStores, recurringTemplateCheck)
 }

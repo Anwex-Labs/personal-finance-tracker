@@ -21,6 +21,11 @@ import dev.imagh.pft.app.data.category.CategoryEntity
 import dev.imagh.pft.app.data.identity.DeviceEntity
 import dev.imagh.pft.app.data.identity.IdentityDao
 import dev.imagh.pft.app.data.identity.UserProfileEntity
+import dev.imagh.pft.app.data.recurring.RecurringOccurrenceDao
+import dev.imagh.pft.app.data.recurring.RecurringOccurrenceEntity
+import dev.imagh.pft.app.data.recurring.RecurringRuleDao
+import dev.imagh.pft.app.data.recurring.RecurringRuleEntity
+import dev.imagh.pft.app.data.recurring.RecurringRuleTagEntity
 import dev.imagh.pft.app.data.settings.AppSettingDao
 import dev.imagh.pft.app.data.settings.AppSettingEntity
 import dev.imagh.pft.app.data.tag.TagDao
@@ -40,7 +45,8 @@ import dev.imagh.pft.app.data.transaction.TransactionQueryDao
  * (slice B5) and version 5 adds `ledger_transaction`, `transaction_line` and `transaction_line_tag` (slice
  * C1c), version 6 adds the full-text indexes `transaction_fts` and `transaction_line_fts` (slice C3b) and
  * version 7 adds `budget`, `budget_category`, `budget_tag`, `budget_revision` and `budget_transaction`
- * (slice D3); each later slice adds its tables through its own migration and a migration test.
+ * (slice D3) and version 8 adds `recurring_rule`, `recurring_rule_tag` and `recurring_occurrence` (slice E3);
+ * each later slice adds its tables through its own migration and a migration test.
  *
  * Schemas are exported to `app/schemas/` and committed. **Build it only with [create]** (production
  * and tests alike), which is `internal` to the app module: the only production caller is
@@ -69,6 +75,9 @@ import dev.imagh.pft.app.data.transaction.TransactionQueryDao
         BudgetTagEntity::class,
         BudgetRevisionEntity::class,
         BudgetTransactionEntity::class,
+        RecurringRuleEntity::class,
+        RecurringRuleTagEntity::class,
+        RecurringOccurrenceEntity::class,
     ],
     version = PftDatabase.VERSION,
     exportSchema = true,
@@ -80,7 +89,7 @@ import dev.imagh.pft.app.data.transaction.TransactionQueryDao
 abstract class PftDatabase : RoomDatabase() {
     companion object {
         /** The current schema version; bump it with a migration in [Migrations] and a migration test. */
-        const val VERSION = 7
+        const val VERSION = 8
 
         /** The database file name. */
         const val NAME = "pft.db"
@@ -152,4 +161,10 @@ abstract class PftDatabase : RoomDatabase() {
 
     /** Budget limit revisions (schema v7). */
     abstract fun budgetRevisionDao(): BudgetRevisionDao
+
+    /** Recurring rules and their tag rows (schema v8). */
+    abstract fun recurringRuleDao(): RecurringRuleDao
+
+    /** Recurring occurrences (schema v8). */
+    abstract fun recurringOccurrenceDao(): RecurringOccurrenceDao
 }

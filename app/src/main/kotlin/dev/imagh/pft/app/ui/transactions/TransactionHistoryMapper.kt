@@ -5,13 +5,12 @@ import dev.imagh.pft.app.ui.common.HistoryNames
 import dev.imagh.pft.app.ui.common.HistoryRefs
 import dev.imagh.pft.app.ui.common.OLDEST_FIRST
 import dev.imagh.pft.app.ui.common.entryOf
+import dev.imagh.pft.app.ui.common.moneyText
 import dev.imagh.pft.ledger.audit.AuditAction
 import dev.imagh.pft.ledger.audit.AuditEntry
 import dev.imagh.pft.ledger.audit.FieldChange
 import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.ledger.transaction.TxnState
-import dev.imagh.pft.money.Paise
-import dev.imagh.pft.money.PaiseFormat
 import java.time.DateTimeException
 import java.time.Instant
 
@@ -255,7 +254,7 @@ private class ValueRendering(
         val unknown = texts.values.unknown
         return when (kind) {
             Kind.TEXT -> raw
-            Kind.AMOUNT -> raw.toLongOrNull()?.let { PaiseFormat.format(Paise(it)) } ?: unknown
+            Kind.AMOUNT -> moneyText(raw, unknown)
             Kind.DATE -> instantOrNull(raw)?.let(texts.moment.date) ?: unknown
             Kind.ACCOUNT -> named(names.accounts, raw)
             Kind.CATEGORY -> named(names.categories, raw)

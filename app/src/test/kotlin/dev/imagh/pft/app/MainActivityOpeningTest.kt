@@ -71,11 +71,14 @@ class SlowOpeningApplication : PftApplication() {
     var finished = false
 
     override val container: AppContainer by lazy {
-        AppContainer(openDatabase = {
-            opening.countDown()
-            release.await(10, TimeUnit.SECONDS)
-            finished = true
-            DatabaseStartup.KeyUnavailable(DbKeyUnavailable.Reason.KEK_MISSING)
-        })
+        AppContainer(
+            openDatabase = {
+                opening.countDown()
+                release.await(10, TimeUnit.SECONDS)
+                finished = true
+                DatabaseStartup.KeyUnavailable(DbKeyUnavailable.Reason.KEK_MISSING)
+            },
+            attachCatchUp = {},
+        )
     }
 }

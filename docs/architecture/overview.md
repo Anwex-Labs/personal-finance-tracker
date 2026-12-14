@@ -24,11 +24,12 @@ modules that have **no Android imports**, so they build and test on a plain JVM 
   :core:money   :core:ledger  :core:budget  :core:recurring     (pure Kotlin/JVM)
         ^           ^  ^           |             |
         +-----------+  +-----------+-------------+
-          money <- ledger <- budget ; ledger <- recurring
+          money <- ledger <- {budget, recurring}
 ```
 
-`:app`, `:core:money`, `:core:ledger` and `:core:budget` exist today (`budget` so far holds the pure
-period maths, slice D step D1). `recurring` is added in the slice that needs it (plan §3.1). There
+`:app`, `:core:money`, `:core:ledger`, `:core:budget` and `:core:recurring` exist today. `app` depends on
+all of them; `budget` and `recurring` each depend only on `ledger` (through it, `money`), never on each
+other. `recurring` so far holds the schedule and the occurrence engine (slice E step E1b). There
 is no `core/shared` package yet; promote shared code to it the day a module that must not depend
 on `ledger` needs it (likely parsing in M1b).
 
@@ -59,6 +60,20 @@ AppContainer.open()         once, on Dispatchers.IO, shared by every caller -> A
 production wiring of the core services over Room; the test kit `RoomTestKit` builds the same class). Nothing opens
 in a constructor, and the main thread never waits for the database. Details: [persistence-and-security.md](persistence-and-security.md)
 and `app/README.md` "`di` and startup".
+
+### Foreground catch-up (E4a)
+
+Recurring rules generate their transactions through core's `RecurringCatchUp.catchUp(today, zone)`. The only
+caller is `app/.../recurring/ForegroundCatchUp`, a `DefaultLifecycleObserver` that `AppContainer` registers on
+`ProcessLifecycleOwner` once the database is open and setup is done (through the `attachCatchUp` seam; tests pass a
+no-op). It runs on every `ON_START`, the cold-start replay included, on the container's IO scope. It skips a run
+when there is no identity yet or one is already in flight (single-flight, `Mutex.tryLock`), so it is the app's only
+background writer and never overlaps itself; the unique `(rule, due date)` index and deterministic ids remain the
+backstop. It logs counts and a duration only. H1 forward delta: once an app lock exists, run it only after unlock.
+
+**Why core still has no `Flow`** (slice C question 1, resolved here): the trigger exposes `runs: StateFlow<Int>`,
+which ticks after a run that wrote something. Home and the Recurring screen collect it and reload through their
+ViewModels, as they already do on resume. Core stays plain suspend functions; no reactive layer is added to it.
 
 ### Navigation model (Cobalt K7)
 

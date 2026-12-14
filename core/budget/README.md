@@ -140,6 +140,7 @@ All pure functions over `java.time.LocalDate`.
 - **WEEKLY:** period *k* starts at `anchor + 7k` days (a Monday anchor gives Monday to Sunday).
 - **MONTHLY:** period *k* starts in the month `anchor + k months`, on the anchor's day or on the
   month's last day if it is shorter.
+  `PeriodCalculator` delegates the month arithmetic to `AnchoredDates` in `:core:ledger`.
 - **YEARLY:** the same rule with a 12-month step. A 1 April anchor gives Indian financial years.
 - **CUSTOM:** one range, `[anchor, customEnd]`; a date outside it has no period.
 - **NONE:** one open period `[anchor, ...)`. A NONE budget may start in the past or the future.

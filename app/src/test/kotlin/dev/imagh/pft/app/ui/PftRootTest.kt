@@ -5,10 +5,16 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.printToString
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
 import dev.imagh.pft.app.data.DatabaseStartup
 import dev.imagh.pft.app.data.PftDatabase
+import dev.imagh.pft.app.data.QueryWorld
 import dev.imagh.pft.app.di.AppContainer
+import dev.imagh.pft.app.recurring.ForegroundCatchUp
 import dev.imagh.pft.app.security.DbKeyUnavailable.Reason
 import dev.imagh.pft.app.testing.RoomTestKit
 import dev.imagh.pft.app.testing.TestDatabase
@@ -16,11 +22,19 @@ import dev.imagh.pft.app.testing.awaitMain
 import dev.imagh.pft.app.testing.closeWhenIdle
 import dev.imagh.pft.app.ui.nav.HOME_MARKER
 import dev.imagh.pft.app.ui.nav.awaitHomeLoaded
+import dev.imagh.pft.app.ui.nav.openMore
 import dev.imagh.pft.app.ui.nav.tabCount
 import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.app.ui.theme.ThemePrefs
 import dev.imagh.pft.ledger.settings.AppSetting
 import dev.imagh.pft.ledger.settings.SettingKeys
+import dev.imagh.pft.ledger.transaction.TransactionType
+import dev.imagh.pft.money.Paise
+import dev.imagh.pft.recurring.RecurringRuleDraft
+import dev.imagh.pft.recurring.RuleKind
+import dev.imagh.pft.recurring.RuleMode
+import dev.imagh.pft.recurring.schedule.Frequency
+import dev.imagh.pft.recurring.schedule.RecurrenceSchedule
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import kotlinx.coroutines.runBlocking
@@ -31,6 +45,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * [PftRoot] maps the launch state to what is drawn, through the real [AppContainer] over a real
@@ -69,7 +85,7 @@ class PftRootTest {
             kit.settingsRepository.put(AppSetting(SettingKeys.CURRENT_DEVICE_ID, "no-such-device", kit.clock.instant()))
         }
 
-        show(AppContainer({ DatabaseStartup.Ready(database) }))
+        show(AppContainer({ DatabaseStartup.Ready(database) }, attachCatchUp = {}))
         waitForText("Code: IDENTITY_CORRUPT")
 
         compose.onNodeWithText("Your data can't be opened").assertIsDisplayed()
@@ -82,7 +98,7 @@ class PftRootTest {
     fun `a ready, initialised database shows Home and no fail-closed screen`() {
         runBlocking { RoomTestKit(database).initialise() }
 
-        show(AppContainer({ DatabaseStartup.Ready(database) }))
+        show(AppContainer({ DatabaseStartup.Ready(database) }, attachCatchUp = {}))
         compose.awaitHomeLoaded()
 
         compose.onNodeWithText(HOME_MARKER).assertIsDisplayed()
@@ -93,7 +109,7 @@ class PftRootTest {
 
     @Test
     fun `a ready, fresh database shows Setup and no fail-closed screen`() {
-        show(AppContainer({ DatabaseStartup.Ready(database) }))
+        show(AppContainer({ DatabaseStartup.Ready(database) }, attachCatchUp = {}))
         waitForText("Welcome")
 
         compose.onNodeWithText("Set up this phone").assertIsDisplayed()
@@ -102,7 +118,7 @@ class PftRootTest {
 
     @Test
     fun `an unavailable key shows the fail-closed screen with the reason code`() {
-        show(AppContainer({ DatabaseStartup.KeyUnavailable(Reason.KEK_MISSING) }))
+        show(AppContainer({ DatabaseStartup.KeyUnavailable(Reason.KEK_MISSING) }, attachCatchUp = {}))
         waitForText("Code: KEK_MISSING")
 
         compose.onNodeWithText("Your data can't be opened").assertIsDisplayed()
@@ -114,10 +130,13 @@ class PftRootTest {
         val release = java.util.concurrent.CountDownLatch(1)
         try {
             show(
-                AppContainer({
-                    release.await(10, java.util.concurrent.TimeUnit.SECONDS)
-                    DatabaseStartup.KeyUnavailable(Reason.KEK_MISSING)
-                }),
+                AppContainer(
+                    {
+                        release.await(10, java.util.concurrent.TimeUnit.SECONDS)
+                        DatabaseStartup.KeyUnavailable(Reason.KEK_MISSING)
+                    },
+                    attachCatchUp = {},
+                ),
             )
             compose.waitForIdle()
 
@@ -126,5 +145,52 @@ class PftRootTest {
         } finally {
             release.countDown()
         }
+    }
+
+    @Test
+    fun `the container's foreground run counter reaches the Recurring screen, which reloads when it ticks`() {
+        val world = QueryWorld(RoomTestKit(database))
+        runBlocking { world.start() }
+        val attached = CopyOnWriteArrayList<ForegroundCatchUp>()
+        show(AppContainer({ DatabaseStartup.Ready(database) }, attachCatchUp = { attached += it }))
+        compose.awaitHomeLoaded()
+        compose.openMore()
+        compose.onNodeWithText("Recurring").performClick()
+        waitForText("0 active")
+        // A rule that fell due yesterday, written behind the screen's back: it has not been told, so it shows nothing.
+        val yesterday = LocalDate.now().minusDays(1)
+        runBlocking {
+            RoomTestKit(database).recurring.create(
+                RecurringRuleDraft(
+                    name = "Rent",
+                    kind = RuleKind.RECURRING,
+                    type = TransactionType.EXPENSE,
+                    amount = Paise(1_500_000),
+                    accountId = world.bank.meta.id,
+                    toAccountId = null,
+                    categoryId = world.groceries.meta.id,
+                    tagIds = emptySet(),
+                    schedule = RecurrenceSchedule(Frequency.DAILY, 1, yesterday, null, null),
+                    mode = RuleMode.CONFIRM,
+                ),
+                yesterday,
+            )
+        }
+        compose.onAllNodesWithText("1 active").fetchSemanticsNodes().size shouldBe 0
+
+        // The app comes to the foreground: the container's trigger catches up and ticks the counter PftRoot passed on.
+        val owner =
+            object : LifecycleOwner {
+                override val lifecycle = LifecycleRegistry.createUnsafe(this)
+            }
+        (owner.lifecycle as LifecycleRegistry).apply {
+            addObserver(attached.single())
+            handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+            handleLifecycleEvent(Lifecycle.Event.ON_START)
+        }
+
+        waitForText("1 active")
+        // The rule is listed under Needs you and under Active, so more than one node says its name.
+        compose.onAllNodesWithText("Rent").fetchSemanticsNodes().isNotEmpty() shouldBe true
     }
 }

@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recurring screens mockup (Cobalt), slice E, step E4b</title>
+<!-- Fonts are fetched by the browser for this mockup only; the app bundles its own and never fetches. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px; background: #DDDFE3; font-family: Figtree, system-ui, sans-serif; color: #14161A; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  .lede { margin: 0 0 20px; color: #50545C; max-width: 960px; line-height: 1.45; font-size: 14px; }
+  .lede li { margin-bottom: 4px; }
+  .row { display: flex; gap: 36px; flex-wrap: wrap; align-items: flex-start; }
+  .label { font-weight: 700; font-size: 14px; margin: 0 0 10px 6px; color: #2A2D33; }
+  .label small { display: block; font-weight: 400; color: #6A6E76; font-size: 12px; max-width: 340px; }
+
+  .phone { width: 360px; height: 780px; border-radius: 44px; padding: 10px; background: #F7F8FA; box-shadow: 0 0 0 1px #0000000F, 0 20px 50px #00000026; }
+  .phone.dark-frame { background: #1B1E24; }
+  .screen { position: relative; height: 100%; border-radius: 36px; overflow: hidden; background: var(--canvas); color: var(--on); }
+  .status { display: flex; justify-content: space-between; align-items: center; padding: 14px 26px 0; font-size: 13px; font-weight: 600; }
+  .status .pill { width: 90px; height: 24px; border-radius: 14px; background: #000; }
+  .status .icons i { width: 14px; height: 9px; border-radius: 2px; background: var(--on); opacity: .85; display: inline-block; margin-left: 5px; }
+  svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  .cobalt-light {
+    --canvas: #F5F7FB; --island: #FFFFFF; --on: #0E1B3D; --onvar: #7A8399; --line: #E9ECF3; --primary: #2251FF;
+    --primary-soft: #E7EDFF; --card: linear-gradient(135deg, #3463FF 0%, #2251FF 55%, #1B44E0 100%);
+    --positive: #13803F; --negative: #B3261E; --warn: #9A5B00; --warn-bg: #FFF1D6; --nav: #FFFFFF; --nav-shadow: 0 8px 24px #1A2A6B1F;
+    --field: #F1F4FB; --scrim: #0E1B3D66;
+    --t-food-bg: #FFE7DA; --t-food: #C2531A; --t-groc-bg: #DDF5E4; --t-groc: #1F7A41; --t-inc-bg: #E7EDFF; --t-inc: #2251FF;
+    --t-tran-bg: #F0E6FF; --t-tran: #7140C9; --t-bill-bg: #FFF3CC; --t-bill: #8A6500; --t-sub-bg: #FFE1EC; --t-sub: #C2185B;
+  }
+  .cobalt-dark {
+    --canvas: #0B0E17; --island: #151A27; --on: #E8EBF4; --onvar: #8E97AD; --line: #222838; --primary: #2251FF; --icon: #9DB1FF;
+    --primary-soft: #1D2647; --card: linear-gradient(135deg, #2D5BFF 0%, #2251FF 55%, #1A3FCC 100%);
+    --positive: #5CD68C; --negative: #FF8A80; --warn: #F5C46B; --warn-bg: #3A2C10; --nav: #181D2B; --nav-shadow: 0 8px 24px #00000066;
+    --field: #1C2232; --scrim: #00000099;
+    --t-food-bg: #3A2418; --t-food: #FFB088; --t-groc-bg: #15301F; --t-groc: #7FDC9C; --t-inc-bg: #1D2647; --t-inc: #A9BAFF;
+    --t-tran-bg: #2A1F42; --t-tran: #C7A8FF; --t-bill-bg: #352B0E; --t-bill: #F2CF6B; --t-sub-bg: #3A1522; --t-sub: #FF9DBE;
+  }
+
+  .tile { width: 40px; height: 40px; border-radius: 14px; display: grid; place-items: center; flex: none; }
+  .t-food { background: var(--t-food-bg); color: var(--t-food); }
+  .t-groc { background: var(--t-groc-bg); color: var(--t-groc); }
+  .t-inc  { background: var(--t-inc-bg);  color: var(--t-inc); }
+  .t-tran { background: var(--t-tran-bg); color: var(--t-tran); }
+  .t-bill { background: var(--t-bill-bg); color: var(--t-bill); }
+  .t-sub  { background: var(--t-sub-bg);  color: var(--t-sub); }
+  .t-rep  { background: var(--primary-soft); color: var(--icon, var(--primary)); }
+
+  /* pushed screen: thin top bar (back + overflow) above the one-hand header */
+  .topbar { position: absolute; left: 0; right: 0; top: 44px; height: 52px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; z-index: 3; }
+  .hdr { position: absolute; left: 0; right: 0; top: 96px; height: 150px; display: flex; flex-direction: column; justify-content: center; padding: 0 20px; }
+  .hdr .t { font-size: 30px; font-weight: 700; letter-spacing: -0.4px; }
+  .hdr .sub { font-size: 13px; color: var(--onvar); margin-top: 4px; }
+  .hdr.collapsed { top: 44px; height: 64px; border-bottom: 1px solid var(--line); background: var(--canvas); z-index: 2; flex-direction: row; align-items: center; gap: 14px; }
+  .hdr.collapsed .t { font-size: 20px; }
+  .hdr.collapsed .sub { display: none; }
+
+  .list { position: absolute; left: 18px; right: 18px; top: 256px; bottom: 0; overflow: hidden; display: flex; flex-direction: column; gap: 10px; }
+  .list.collapsed { top: 118px; }
+
+  .section { font-size: 12px; font-weight: 700; color: var(--onvar); margin: 6px 4px 2px; letter-spacing: .3px; text-transform: uppercase; }
+  .gcard { background: var(--island); border: 1px solid var(--line); border-radius: 30px; padding: 4px 18px; }
+
+  /* EntityRow */
+  .erow { padding: 13px 0; }
+  .erow + .erow { border-top: 1px solid var(--line); }
+  .erow .top { display: flex; gap: 12px; align-items: center; }
+  .erow .mid { flex: 1; min-width: 0; }
+  .erow .name { font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .erow .sup { font-size: 12px; color: var(--onvar); margin-top: 3px; line-height: 1.35; }
+  .erow .amt { font-weight: 700; font-size: 15px; text-align: right; white-space: nowrap; }
+  .amt.pos { color: var(--positive); }
+
+  .chip { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; letter-spacing: .2px; }
+  .chip.over { background: #FDE3E1; color: var(--negative); }
+  .cobalt-dark .chip.over { background: #3D1815; }
+  .chip.today { background: var(--primary-soft); color: var(--primary); }
+  .cobalt-dark .chip.today { color: var(--icon); }
+  .chip.sub { background: var(--t-sub-bg); color: var(--t-sub); }
+  .chip.paused { background: var(--warn-bg); color: var(--warn); }
+  .chip.muted { background: var(--primary-soft); color: var(--onvar); }
+
+  .collapse-head { display: flex; justify-content: space-between; align-items: center; margin: 4px 4px 0; font-size: 13px; font-weight: 600; color: var(--onvar); }
+
+  .fab { position: absolute; right: 24px; bottom: 28px; width: 56px; height: 56px; border-radius: 18px; background: var(--primary); color: #fff; display: grid; place-items: center; box-shadow: 0 8px 20px #2251FF55; }
+  .fab svg { width: 26px; height: 26px; }
+  .fade { position: absolute; left: 0; right: 0; bottom: 0; height: 110px; background: linear-gradient(to bottom, transparent, var(--canvas) 55%); }
+  .empty { margin-top: 30px; text-align: center; color: var(--onvar); font-size: 14px; line-height: 1.5; padding: 0 24px; }
+  ul.notes { margin: 8px 0 0 6px; padding-left: 16px; font-size: 12px; color: #50545C; max-width: 340px; line-height: 1.4; }
+
+  /* bottom sheet (confirm occurrence) */
+  .scrim { position: absolute; inset: 0; background: var(--scrim); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--island); border-radius: 28px 28px 0 0; padding: 10px 20px 22px; }
+  .sheet .grab { width: 36px; height: 4px; border-radius: 2px; background: var(--line); margin: 2px auto 14px; }
+  .sheet .sh-head { display: flex; gap: 12px; align-items: center; margin-bottom: 6px; }
+  .sheet .sh-name { font-size: 18px; font-weight: 700; }
+  .sheet .sh-due { font-size: 13px; color: var(--onvar); margin-top: 2px; }
+  .flabel { font-size: 12px; font-weight: 600; color: var(--onvar); margin: 14px 2px 6px; }
+  .field { background: var(--field); border: 1px solid var(--line); border-radius: 14px; padding: 13px 14px; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; }
+  .field .cur { color: var(--onvar); font-weight: 500; }
+  .field.err { border-color: var(--negative); }
+  .fielderr { font-size: 11px; color: var(--negative); margin: 5px 2px 0; }
+  .btnrow { display: flex; gap: 10px; margin-top: 18px; }
+  .btn { flex: 1; text-align: center; padding: 14px; border-radius: 14px; font-weight: 700; font-size: 15px; border: 1px solid var(--line); background: var(--island); color: var(--on); }
+  .btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .btn.ghost { background: var(--field); }
+  .blocked { background: var(--warn-bg); color: var(--warn); border-radius: 14px; padding: 12px 14px; font-size: 13px; font-weight: 600; margin-top: 8px; display: flex; gap: 8px; align-items: flex-start; }
+  .blocked svg { width: 18px; height: 18px; flex: none; margin-top: 1px; }
+
+  /* Home (Upcoming section in context) */
+  .scroll { position: absolute; inset: 44px 0 0 0; overflow: hidden; padding: 28px 18px 0; }
+  .sec { display: flex; justify-content: space-between; align-items: baseline; margin: 20px 2px 6px; }
+  .sec b { font-size: 16px; font-weight: 700; }
+  .sec a { font-size: 12px; color: var(--onvar); font-weight: 600; }
+  .home-actions { display: flex; justify-content: space-between; margin: 8px 2px 2px; }
+  .act { width: 70px; text-align: center; font-size: 11px; font-weight: 500; color: var(--onvar); }
+  .act .b { width: 52px; height: 52px; margin: 0 auto 7px; border-radius: 17px; display: grid; place-items: center; background: var(--primary-soft); color: var(--icon, var(--primary)); }
+  .act.main .b { background: var(--primary); color: #fff; box-shadow: 0 6px 16px #2F54EB55; }
+  /* Home balance card (page 0 of the Home card pager): ghost slabs behind, a decorative ring, In/Out with arrows */
+  .stack { position: relative; margin-top: 10px; }
+  .ghost { position: absolute; left: 14px; right: 14px; top: -8px; height: 30px; border-radius: 20px; background: #C7D4FF; }
+  .ghost2 { position: absolute; left: 30px; right: 30px; top: -15px; height: 30px; border-radius: 20px; background: #E2E9FF; }
+  .cobalt-dark .ghost { background: #22306A; } .cobalt-dark .ghost2 { background: #182148; }
+  .homebal { position: relative; background: var(--card); color: #fff; border-radius: 22px; padding: 18px 18px 16px; overflow: hidden; }
+  .homebal::after { content: ""; position: absolute; right: -60px; top: -40px; width: 200px; height: 200px; border-radius: 50%; border: 28px solid #FFFFFF14; }
+  .homebal .ttl { font-size: 13px; font-weight: 600; }
+  .homebal .cap { font-size: 11px; opacity: .78; margin-top: 12px; }
+  .homebal .big { font-size: 34px; font-weight: 700; letter-spacing: -0.5px; margin-top: 2px; display: flex; align-items: baseline; }
+  .homebal .big .dec { opacity: .55; font-size: 22px; }
+  .homebal .inout { display: flex; justify-content: space-between; font-size: 11px; opacity: .92; margin-top: 12px; max-width: 230px; }
+  .homebal .inout span { display: flex; align-items: center; gap: 5px; } .homebal .inout svg { width: 13px; height: 13px; }
+  .homebal .inout b { font-weight: 700; }
+  .pager { display: flex; gap: 6px; justify-content: center; margin-top: 12px; }
+  .pager i { width: 6px; height: 6px; border-radius: 50%; background: var(--onvar); opacity: .4; }
+  .pager i.on { opacity: 1; background: var(--primary); width: 16px; border-radius: 3px; }
+  .nav { position: absolute; left: 14px; right: 14px; bottom: 16px; height: 62px; border-radius: 31px; background: var(--nav); box-shadow: var(--nav-shadow); display: flex; align-items: center; justify-content: space-around; padding: 0 6px; color: var(--onvar); }
+  .nav .on { background: var(--primary); color: #fff; border-radius: 24px; padding: 11px 14px; display: flex; gap: 6px; align-items: center; font-size: 13px; font-weight: 600; }
+
+  /* More row */
+  .mrow { display: flex; align-items: center; gap: 14px; padding: 15px 2px; }
+  .mrow + .mrow { border-top: 1px solid var(--line); }
+  .mrow .mt { flex: 1; font-size: 15px; font-weight: 600; }
+  .mrow .ms { font-size: 12px; color: var(--onvar); margin-top: 2px; }
+
+  /* form */
+  .seg { display: flex; background: var(--field); border-radius: 14px; padding: 4px; gap: 4px; }
+  .seg div { flex: 1; text-align: center; padding: 9px; border-radius: 11px; font-size: 13px; font-weight: 600; color: var(--onvar); }
+  .seg div.on { background: var(--island); color: var(--on); box-shadow: 0 1px 3px #0000001a; }
+  .two { display: flex; gap: 10px; }
+  .two > div { flex: 1; }
+  .preview { background: var(--primary-soft); color: var(--on); border-radius: 14px; padding: 11px 14px; font-size: 13px; font-weight: 600; margin-top: 6px; display: flex; gap: 8px; align-items: center; }
+  .preview svg { width: 18px; height: 18px; color: var(--primary); }
+  .cobalt-dark .preview svg { color: var(--icon); }
+
+  /* detail */
+  .dbody { position: absolute; inset: 44px 0 86px 0; overflow: hidden; padding: 0 18px; }
+  .dhead .bar { display: flex; justify-content: space-between; align-items: center; padding-top: 12px; }
+  .dhead .dtitle { font-size: 17px; font-weight: 700; margin-top: 16px; }
+  .dhead .dtitle small { display: block; font-weight: 500; font-size: 12px; color: var(--onvar); margin-top: 3px; }
+  .dhead .hero { font-size: 38px; font-weight: 700; letter-spacing: -0.5px; margin-top: 30px; }
+  .dhead .chips { display: flex; gap: 8px; margin-top: 10px; }
+  .attn { background: var(--warn-bg); color: var(--warn); border-radius: 16px; padding: 12px 14px; font-size: 13px; font-weight: 600; margin-top: 16px; display: flex; gap: 10px; align-items: flex-start; }
+  .attn svg { width: 18px; height: 18px; flex: none; margin-top: 1px; }
+  .dcard { background: var(--island); border: 1px solid var(--line); border-radius: 30px; padding: 4px 18px; margin-top: 8px; }
+  .fact { display: flex; justify-content: space-between; padding: 12px 0; font-size: 13px; }
+  .fact + .fact { border-top: 1px solid var(--line); }
+  .fact span:first-child { color: var(--onvar); }
+  .fact span:last-child { font-weight: 600; text-align: right; }
+  .drow { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
+  .drow + .drow { border-top: 1px solid var(--line); }
+  .drow .dot { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; flex: none; }
+  .dot.added { background: var(--t-groc-bg); color: var(--t-groc); }
+  .dot.skip { background: var(--field); color: var(--onvar); }
+  .dot.wait { background: var(--warn-bg); color: var(--warn); }
+  .dot.gone { background: var(--field); color: var(--onvar); }
+  .drow .dm { flex: 1; } .drow .dn { font-size: 14px; font-weight: 600; } .drow .dd { font-size: 11px; color: var(--onvar); margin-top: 1px; }
+  .drow .da { font-size: 13px; font-weight: 700; color: var(--onvar); }
+  .actionbar { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 18px 22px; background: var(--canvas); display: flex; gap: 10px; border-top: 1px solid var(--line); align-items: center; }
+  .ov { width: 48px; height: 48px; border-radius: 14px; border: 1px solid var(--line); background: var(--island); display: grid; place-items: center; flex: none; }
+</style>
+</head>
+<body>
+
+<h1>Recurring screens (Cobalt): mockup for review</h1>
+<p class="lede">
+  Mockup for plan slice E, step <b>E4b</b> (§12 Q11), for review before the build. E4b builds the <b>Recurring screen</b>, the <b>More row</b> and the <b>confirm sheet</b> (screens 1–4 and 7). The <b>Home Upcoming</b> section (screen 5) is E4f, the <b>form</b> (screen 6) is E4c and the <b>detail</b> (screen 8) is E4d — shown here so the whole flow's look is agreed up front and the list stays consistent with them. Fake data. What to check:
+</p>
+<ul class="lede">
+  <li><b>No tab</b> (§12 Q3): Recurring opens from a <b>More</b> row and from Home's <b>Upcoming → See all</b>; it is a pushed screen with a back arrow, not a sixth bottom-nav tab.</li>
+  <li><b>Needs you</b> first (ED16): PENDING dates of any live rule, oldest first, each a row with a <b>Overdue</b> / <b>Today</b> chip and the amount (magnitude only — no sign). Tapping opens the confirm sheet.</li>
+  <li><b>Active</b> rows: category glyph (or a repeat/transfer symbol), name, a <b>Subscription</b> badge where it is one, one supporting line "Every month · next 1 Jan · adds automatically" (AUTO) or "· asks you" (CONFIRM). <b>Paused and cancelled</b> fold into a collapsed second section with a "Paused since 3 Nov" / "Cancelled" chip.</li>
+  <li><b>Confirm sheet</b> (ED15, §12 Q8/Q9): name, due date, a prefilled <b>amount</b> and <b>date</b> you can change (a variable bill), then <b>Confirm</b> and <b>Skip</b> — the sheet is the confirmation, so Skip needs no second dialog. A date that <b>couldn't be added automatically</b> shows the reason and <b>Edit rule</b> instead of Confirm.</li>
+  <li><b>Status is never colour alone</b>: every state carries a word (Overdue, Today, Subscription, Paused since …, Cancelled).</li>
+  <li><b>Accessibility</b>: each row reads its name, due state and amount once; chips are text; every action ≥ 48dp.</li>
+</ul>
+
+<div class="row">
+
+  <!-- 1. Recurring screen, light, expanded -->
+  <div>
+    <div class="label">1. Recurring screen (light), header expanded<small>Opened from More. Pushed screen: back arrow, title mid-header, first card ~38% down, Add is the FAB. Subtitle counts the active rules.</small></div>
+    <div class="phone"><div class="screen cobalt-light">
+      <div class="status"><span>9:41</span><span class="pill"></span><span class="icons"><i></i><i></i></span></div>
+      <div class="topbar"><svg><use href="#i-back"/></svg><span></span></div>
+      <div class="hdr"><div class="t">Recurring</div><div class="sub">4 active</div></div>
+      <div class="list">
+        <div class="section">Needs you</div>
+        <div class="gcard">
+          <div class="erow"><div class="top">
+            <div class="tile t-bill"><svg><use href="#i-home2"/></svg></div>
+            <div class="mid"><div class="name">Rent</div><div class="sup">Due 1 Dec <span class="chip over">Overdue</span></div></div>
+            <div class="amt tnum">−₹25,000.00</div></div></div>
+          <div class="erow"><div class="top">
+            <div class="tile t-groc"><svg><use href="#i-cart"/></svg></div>
+            <div class="mid"><div class="name">Groceries box</div><div class="sup">Due 8 Dec <span class="chip today">Today</span></div></div>
+            <div class="amt tnum">−₹2,400.00</div></div></div>
+        </div>
+        <div class="section">Active</div>
+        <div class="gcard">
+          <div class="erow"><div class="top">
+            <div class="tile t-sub"><svg><use href="#i-play"/></svg></div>
+            <div class="mid"><div class="name">Netflix <span class="chip sub">Subscription</span></div><div class="sup">Every month · next 1 Jan · adds automatically</div></div>
+            <div class="amt tnum">−₹649.00</div></div></div>
+          <div class="erow"><div class="top">
+            <div class="tile t-bill"><svg><use href="#i-home2"/></svg></div>
+            <div class="mid"><div class="name">Rent</div><div class="sup">Every month · next 1 Jan · asks you</div></div>
+            <div class="amt tnum">−₹25,000.00</div></div></div>
+          <div class="erow"><div class="top">
+            <div class="tile t-rep"><svg><use href="#i-swap"/></svg></div>
+            <div class="mid"><div class="name">Move to savings</div><div class="sup">Every month · next 1 Jan · adds automatically</div></div>
+            <div class="amt tnum">₹10,000.00</div></div></div>
+          <div class="erow"><div class="top">
+            <div class="tile t-tran"><svg><use href="#i-gym"/></svg></div>
+            <div class="mid"><div class="name">Gym</div><div class="sup">Every 2 weeks · next 19 Dec · asks you</div></div>
+            <div class="amt tnum">−₹500.00</div></div></div>
+        </div>
+      </div>
+      <div class="fab"><svg><use href="#i-plus"/></svg></div>
+    </div></div>
+    <ul class="notes">
+      <li>Row spoken as one: "Rent, due 1 December, overdue, ₹25,000.00. Opens confirm."</li>
+      <li>Transfer and plain repeating expenses with no category use the repeat/transfer symbol, not a category glyph.</li>
+    </ul>
+  </div>
+
+  <!-- 2. Recurring screen, dark, scrolled, with collapsed inactive section -->
+  <div>
+    <div class="label">2. Scrolled (dark), header collapsed<small>Header collapses to a 64dp bar. Nothing needs you here. Paused and cancelled fold into the collapsed second section.</small></div>
+    <div class="phone dark-frame"><div class="screen cobalt-dark">
+      <div class="status"><span>9:41</span><span class="pill"></span><span class="icons"><i></i><i></i></span></div>
+      <div class="hdr collapsed"><svg><use href="#i-back"/></svg><div class="t">Recurring</div></div>
+      <div class="list collapsed">
+        <div class="section">Active</div>
+        <div class="gcard">
+          <div class="erow"><div class="top">
+            <div class="tile t-sub"><svg><use href="#i-play"/></svg></div>
+            <div class="mid"><div class="name">Netflix <span class="chip sub">Subscription</span></div><div class="sup">Every month · next 1 Jan · adds automatically</div></div>
+            <div class="amt tnum">−₹649.00</div></div></div>
+          <div class="erow"><div class="top">
+            <div class="tile t-inc"><svg><use href="#i-wage"/></svg></div>
+            <div class="mid"><div class="name">Salary</div><div class="sup">Every month · next 1 Jan · adds automatically</div></div>
+            <div class="amt pos tnum">+₹1,80,000.00</div></div></div>
+          <div class="erow"><div class="top">
+            <div class="tile t-rep"><svg><use href="#i-repeat"/></svg></div>
+            <div class="mid"><div class="name">SIP top-up</div><div class="sup">Every 3 months · next 1 Mar · asks you</div></div>
+            <div class="amt tnum">−₹15,000.00</div></div></div>
+        </div>
+        <div class="collapse-head"><span>Paused and cancelled (2)</span><svg><use href="#i-chev-up"/></svg></div>
+        <div class="gcard">
+          <div class="erow"><div class="top">
+            <div class="tile t-bill"><svg><use href="#i-phone"/></svg></div>
+            <div class="mid"><div class="name">Broadband</div><div class="sup"><span class="chip paused">Paused since 3 Nov</span></div></div>
+            <div class="amt tnum">−₹1,199.00</div></div></div>
+          <div class="erow"><div class="top">
+            <div class="tile t-sub"><svg><use href="#i-play"/></svg></div>
+            <div class="mid"><div class="name">Prime Video</div><div class="sup"><span class="chip muted">Cancelled</span></div></div>
+            <div class="amt tnum">−₹1,499.00</div></div></div>
+        </div>
+      </div>
+      <div class="fab"><svg><use href="#i-plus"/></svg></div>
+      <div class="fade"></div>
+    </div></div>
+  </div>
+
+  <!-- 3. Confirm sheet -->
+  <div>
+    <div class="label">3. Confirm sheet (light)<small>Tapping a "Needs you" row. Prefilled amount and date you can change; Confirm adds a Verified transaction (source "Recurring"); Skip records a skip — no second dialog.</small></div>
+    <div class="phone"><div class="screen cobalt-light">
+      <div class="status"><span>9:41</span><span class="pill"></span><span class="icons"><i></i><i></i></span></div>
+      <div class="topbar"><svg><use href="#i-back"/></svg><span></span></div>
+      <div class="hdr"><div class="t">Recurring</div><div class="sub">4 active</div></div>
+      <div class="list"><div class="section">Needs you</div>
+        <div class="gcard"><div class="erow"><div class="top">
+          <div class="tile t-bill"><svg><use href="#i-home2"/></svg></div>
+          <div class="mid"><div class="name">Rent</div><div class="sup">Due 1 Dec <span class="chip over">Overdue</span></div></div>
+          <div class="amt tnum">−₹25,000.00</div></div></div></div>
+      </div>
+      <div class="scrim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="sh-head"><div class="tile t-bill"><svg><use href="#i-home2"/></svg></div>
+          <div><div class="sh-name">Rent</div><div class="sh-due">Due 1 Dec · HDFC ·· 4821</div></div></div>
+        <div class="flabel">Amount</div>
+        <div class="field"><span class="cur">₹</span><span class="tnum">25,000.00</span></div>
+        <div class="flabel">Date</div>
+        <div class="field"><span>1 Dec 2026</span><svg><use href="#i-cal"/></svg></div>
+        <div class="btnrow"><div class="btn ghost">Skip</div><div class="btn primary">Confirm</div></div>
+      </div>
+    </div></div>
+    <ul class="notes">
+      <li>A variable bill: change the amount here; edit the transaction afterwards for anything more (§12 Q9).</li>
+      <li>"Confirm early" on the rule detail opens this same sheet for the next date.</li>
+    </ul>
+  </div>
+
+  <!-- 4. Confirm sheet, blocked -->
+  <div>
+    <div class="label">4. Blocked date (dark)<small>An "adds automatically" date whose account or category was archived couldn't post. The sheet names the reason and offers Edit rule instead of Confirm.</small></div>
+    <div class="phone dark-frame"><div class="screen cobalt-dark">
+      <div class="status"><span>9:41</span><span class="pill"></span><span class="icons"><i></i><i></i></span></div>
+      <div class="topbar"><svg><use href="#i-back"/></svg><span></span></div>
+      <div class="hdr"><div class="t">Recurring</div><div class="sub">4 active</div></div>
+      <div class="list"><div class="section">Needs you</div>
+        <div class="gcard"><div class="erow"><div class="top">
+          <div class="tile t-sub"><svg><use href="#i-play"/></svg></div>
+          <div class="mid"><div class="name">Netflix</div><div class="sup">Due 1 Dec <span class="chip over">Couldn't add</span></div></div>
+          <div class="amt tnum">−₹649.00</div></div></div></div>
+      </div>
+      <div class="scrim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="sh-head"><div class="tile t-sub"><svg><use href="#i-play"/></svg></div>
+          <div><div class="sh-name">Netflix</div><div class="sh-due">Due 1 Dec</div></div></div>
+        <div class="blocked"><svg><use href="#i-warn"/></svg><span>Couldn't add automatically: the account for this rule was archived.</span></div>
+        <div class="flabel">Amount</div>
+        <div class="field"><span class="cur">₹</span><span class="tnum">649.00</span></div>
+        <div class="btnrow"><div class="btn ghost">Skip</div><div class="btn primary">Edit rule</div></div>
+      </div>
+    </div></div>
+    <ul class="notes">
+      <li>No amount or account name appears in any log — only the reason shown here.</li>
+    </ul>
+  </div>
+
+  <!-- 5. Home Upcoming (E4f preview) -->
+  <div>
+    <div class="label">5. Home · Upcoming section (preview of E4f)<small>Between the quick actions and Recent, only when something is waiting or due within 7 days: up to 3 rows, overdue first, "See all" opens the Recurring screen.</small></div>
+    <div class="phone"><div class="screen cobalt-light">
+      <div class="status"><span>9:41</span><span class="pill"></span><span class="icons"><i></i><i></i></span></div>
+      <div class="scroll">
+        <div class="stack">
+          <div class="ghost2"></div><div class="ghost"></div>
+          <div class="homebal">
+            <div class="ttl">This month</div>
+            <div class="cap">Spent this month</div>
+            <div class="big tnum">₹42,180<span class="dec">.00</span></div>
+            <div class="inout">
+              <span><svg><use href="#i-sw"/></svg>In <b class="tnum">₹1,80,000.00</b></span>
+              <span><svg><use href="#i-ne"/></svg>Out <b class="tnum">₹42,180.00</b></span></div>
+          </div>
+        </div>
+        <div class="pager"><i class="on"></i><i></i><i></i></div>
+        <div class="home-actions">
+          <div class="act main"><div class="b"><svg><use href="#i-plus"/></svg></div>Add</div>
+          <div class="act"><div class="b"><svg><use href="#i-swap"/></svg></div>Transfer</div>
+          <div class="act"><div class="b"><svg><use href="#i-donut"/></svg></div>Budgets</div>
+          <div class="act"><div class="b"><svg><use href="#i-list"/></svg></div>All</div>
+        </div>
+        <div class="sec"><b>Upcoming</b><a>See all (4)</a></div>
+        <div class="gcard">
+          <div class="erow"><div class="top">
+            <div class="tile t-bill"><svg><use href="#i-home2"/></svg></div>
+            <div class="mid"><div class="name">Rent</div><div class="sup">Due 1 Dec <span class="chip over">Overdue</span></div></div>
+            <div class="amt tnum">−₹25,000.00</div></div></div>
+          <div class="erow"><div class="top">
+            <div class="tile t-sub"><svg><use href="#i-play"/></svg></div>
+            <div class="mid"><div class="name">Netflix</div><div class="sup">Due 11 Dec · in 3 days</div></div>
+            <div class="amt tnum">−₹649.00</div></div></div>
+          <div class="erow"><div class="top">
+            <div class="tile t-groc"><svg><use href="#i-cart"/></svg></div>
+            <div class="mid"><div class="name">Groceries box</div><div class="sup">Due 12 Dec · in 4 days</div></div>
+            <div class="amt tnum">−₹2,400.00</div></div></div>
+        </div>
+        <div class="sec"><b>Recent</b><a>See all</a></div>
+        <div class="gcard">
+          <div class="erow"><div class="top">
+            <div class="tile t-food"><svg><use href="#i-fork"/></svg></div>
+            <div class="mid"><div class="name">Chai Point</div><div class="sup">Today · UPI</div></div>
+            <div class="amt tnum">−₹180.00</div></div></div>
+        </div>
+      </div>
+      <div class="nav">
+        <span class="on"><svg><use href="#i-home"/></svg>Home</span>
+        <svg><use href="#i-list"/></svg><svg><use href="#i-donut"/></svg>
+        <svg><use href="#i-wallet"/></svg><svg><use href="#i-more"/></svg>
+      </div>
+    </div></div>
+    <ul class="notes">
+      <li>Tapping Rent opens the same confirm sheet; Confirm removes the row and Recent shows the new transaction.</li>
+    </ul>
+  </div>
+
+  <!-- 6. Form (E4c preview) -->
+  <div>
+    <div class="label">6. Create form (preview of E4c)<small>From the FAB. Kind and type are set at creation; a live preview shows the next date and any backlog. "Add automatically" vs "Ask me first" (default).</small></div>
+    <div class="phone"><div class="screen cobalt-light">
+      <div class="status"><span>9:41</span><span class="pill"></span><span class="icons"><i></i><i></i></span></div>
+      <div class="dbody" style="inset:44px 0 86px 0">
+        <div class="dhead"><div class="bar"><svg><use href="#i-close"/></svg><b style="font-size:15px">New recurring</b><span style="color:var(--onvar);font-size:14px;font-weight:700">Save</span></div></div>
+        <div style="margin-top:14px">
+          <div class="flabel" style="margin-top:0">Kind</div>
+          <div class="seg"><div class="on">Repeating</div><div>Subscription</div></div>
+          <div class="flabel">Type</div>
+          <div class="seg"><div class="on">Expense</div><div>Income</div><div>Transfer</div></div>
+          <div class="two"><div><div class="flabel">Every</div><div class="field"><span>1</span></div></div>
+            <div><div class="flabel">Period</div><div class="field"><span>month</span><svg><use href="#i-chev-down"/></svg></div></div></div>
+          <div class="flabel">First due on</div>
+          <div class="field"><span>5 Jan 2027</span><svg><use href="#i-cal"/></svg></div>
+          <div class="preview"><svg><use href="#i-repeat"/></svg><span>Next: Mon, 5 Jan 2027</span></div>
+          <div class="flabel">Name</div>
+          <div class="field"><span style="color:var(--onvar);font-weight:500">Rent</span></div>
+          <div class="flabel">Amount</div>
+          <div class="field"><span class="cur">₹</span><span class="tnum">25,000.00</span></div>
+          <div class="flabel">Account</div>
+          <div class="field"><span>HDFC ·· 4821</span><svg><use href="#i-chev-down"/></svg></div>
+          <div class="flabel">When due</div>
+          <div class="seg"><div class="on">Ask me first</div><div>Add automatically</div></div>
+        </div>
+      </div>
+      <div class="actionbar"><div class="btn">Cancel</div><div class="btn primary">Save</div></div>
+    </div></div>
+    <ul class="notes">
+      <li>Subscription hides Type (it is an expense) and labels Name "Provider" (§12 Q10).</li>
+      <li>Transfer adds "To account" and drops Category. A first due in the past shows "3 past dates will wait for you".</li>
+    </ul>
+  </div>
+
+  <!-- 7. More row -->
+  <div>
+    <div class="label">7. More → Recurring row<small>Where the screen lives (§12 Q3). A row in the existing More list, next to the other entries.</small></div>
+    <div class="phone"><div class="screen cobalt-light">
+      <div class="status"><span>9:41</span><span class="pill"></span><span class="icons"><i></i><i></i></span></div>
+      <div class="hdr" style="top:60px"><div class="t">More</div></div>
+      <div class="list" style="top:200px">
+        <div class="gcard" style="padding:2px 18px">
+          <div class="mrow">
+            <div class="mt">Recurring<div class="ms">Rules and subscriptions</div></div><svg style="color:var(--onvar)"><use href="#i-chev-r"/></svg></div>
+          <div class="mrow">
+            <div class="mt">Tags<div class="ms">Organise transactions</div></div><svg style="color:var(--onvar)"><use href="#i-chev-r"/></svg></div>
+          <div class="mrow">
+            <div class="mt">Security<div class="ms">App lock, backup</div></div><svg style="color:var(--onvar)"><use href="#i-chev-r"/></svg></div>
+        </div>
+      </div>
+      <div class="nav">
+        <svg><use href="#i-home"/></svg><svg><use href="#i-list"/></svg>
+        <svg><use href="#i-donut"/></svg><svg><use href="#i-wallet"/></svg>
+        <span class="on"><svg><use href="#i-more"/></svg>More</span>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- 8. Detail (E4d preview) -->
+  <div>
+    <div class="label">8. Rule detail (preview of E4d)<small>Dashboard header on the plain canvas: name, "Every month · next 1 Jan", hero amount. Facts, then the Dates list; Pause/Edit in the bottom bar, Cancel and Delete in the overflow.</small></div>
+    <div class="phone"><div class="screen cobalt-light">
+      <div class="status"><span>9:41</span><span class="pill"></span><span class="icons"><i></i><i></i></span></div>
+      <div class="dbody dhead">
+        <div class="bar"><svg><use href="#i-back"/></svg><svg><use href="#i-more"/></svg></div>
+        <div class="dtitle">Netflix<small>Every month · next 1 Jan 2027</small></div>
+        <div class="hero tnum">−₹649.00</div>
+        <div class="chips"><span class="chip sub">Subscription</span><span class="chip today">Adds automatically</span></div>
+        <div class="dcard">
+          <div class="fact"><span>Repeats</span><span>Every month</span></div>
+          <div class="fact"><span>First due</span><span>1 Jun 2026</span></div>
+          <div class="fact"><span>Ends</span><span>Never</span></div>
+          <div class="fact"><span>Account</span><span>HDFC ·· 4821</span></div>
+          <div class="fact"><span>Category</span><span>Entertainment</span></div>
+        </div>
+        <div class="section" style="margin-top:14px">Dates</div>
+        <div class="dcard">
+          <div class="drow"><div class="dot wait"><svg><use href="#i-clock"/></svg></div>
+            <div class="dm"><div class="dn">1 Jan 2027</div><div class="dd">Next · Confirm early or Skip</div></div><svg style="color:var(--onvar)"><use href="#i-chev-r"/></svg></div>
+          <div class="drow"><div class="dot added"><svg><use href="#i-check"/></svg></div>
+            <div class="dm"><div class="dn">1 Dec · Added</div><div class="dd">Opens the transaction</div></div><div class="da tnum">−₹649.00</div></div>
+          <div class="drow"><div class="dot skip"><svg><use href="#i-close"/></svg></div>
+            <div class="dm"><div class="dn">1 Nov · Skipped</div></div></div>
+          <div class="drow"><div class="dot gone"><svg><use href="#i-close"/></svg></div>
+            <div class="dm"><div class="dn">1 Oct · Added, then deleted</div></div></div>
+        </div>
+      </div>
+      <div class="actionbar"><div class="ov"><svg><use href="#i-more"/></svg></div><div class="btn">Pause</div><div class="btn primary">Edit</div></div>
+    </div></div>
+    <ul class="notes">
+      <li>A paused rule shows "Paused since 3 Nov" as the subtitle and <b>Resume</b> in place of Pause.</li>
+      <li>A problem (archived account) shows a <b>Needs attention</b> row above the facts; Edit fixes it. History (E4e) follows the Dates list.</li>
+    </ul>
+  </div>
+
+</div>
+
+<!-- icons -->
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></symbol>
+  <symbol id="i-home2" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></symbol>
+  <symbol id="i-donut" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h13v4M3 7v11a2 2 0 002 2h15V9H5a2 2 0 01-2-2zM16 14.5h.01"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h10.2L20 7H6M9 20h.01M17 20h.01"/></symbol>
+  <symbol id="i-fork" viewBox="0 0 24 24"><path d="M7 3v8M4 3v5a3 3 0 006 0V3M7 11v10M17 3c-2 2-3 5-3 8h3v10"/></symbol>
+  <symbol id="i-chev-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-chev-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l9 16H3zM12 10v4M12 17h.01"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 2l3 3-3 3M3 11V9a4 4 0 014-4h13M7 22l-3-3 3-3M21 13v2a4 4 0 01-4 4H4"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></symbol>
+  <symbol id="i-wage" viewBox="0 0 24 24"><path d="M12 3v18M8 7h6a2 2 0 010 4H9a2 2 0 000 4h7"/></symbol>
+  <symbol id="i-gym" viewBox="0 0 24 24"><path d="M6 9v6M4 7v10M18 9v6M20 7v10M6 12h12"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12l9-9 9 9-9 9zM12 7h.01"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5L20 6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></symbol>
+  <symbol id="i-sw" viewBox="0 0 24 24"><path d="M17 7L7 17M7 9v8h8"/></symbol>
+  <symbol id="i-ne" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></symbol>
+</defs></svg>
+</body>
+</html>

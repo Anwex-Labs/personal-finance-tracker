@@ -6,6 +6,11 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.imagh.pft.app.di.AppServices
+import dev.imagh.pft.app.log.EntityAction
+import dev.imagh.pft.app.ui.common.NEVER_TICKS
+import dev.imagh.pft.app.ui.recurring.ConfirmSheetDriver
+import dev.imagh.pft.app.ui.recurring.ConfirmSheetState
+import dev.imagh.pft.app.ui.recurring.SheetHost
 import dev.imagh.pft.app.ui.transactions.DayEntries
 import dev.imagh.pft.app.ui.transactions.NameLookups
 import dev.imagh.pft.app.ui.transactions.TransactionUndo
@@ -21,6 +26,7 @@ import dev.imagh.pft.money.Paise
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -48,6 +54,11 @@ import java.time.ZoneId
  * @property notice why the last Undo did not bring a deleted transaction back, until the screen has shown it.
  * @property budgetCards the budgets the owner pinned, in pin order, each for the period shown today (Home's pages
  *   after "This month", plan BD17). Empty with no pins: Home then shows the month card alone.
+ * @property upcoming the Upcoming section's rows and total (plan ED13, ED15); not [UpcomingState.shown] when nothing
+ *   waits and nothing is due within a week.
+ * @property sheet the open confirm sheet for an Upcoming row, or null (the Recurring screen's own sheet, plan ED15).
+ * @property failedAction the sheet action that failed unexpectedly and has not been shown yet; the screen shows the
+ *   action's fixed "Couldn't ... Try again." message and calls [HomeViewModel.failureShown].
  */
 internal data class HomeUiState(
     val loaded: Boolean = false,
@@ -60,6 +71,9 @@ internal data class HomeUiState(
     val names: NameLookups = NameLookups(emptyMap(), emptyMap(), emptyMap()),
     val notice: UndoNotice? = null,
     val budgetCards: List<BudgetSummary> = emptyList(),
+    val upcoming: UpcomingState = UpcomingState(),
+    val sheet: ConfirmSheetState? = null,
+    val failedAction: EntityAction? = null,
 )
 
 /** The day an unloaded state stands on; nothing draws it. */
@@ -69,8 +83,9 @@ private val NO_DAY: LocalDate = LocalDate.ofEpochDay(0)
 private const val RECENT_COUNT = 5
 
 /**
- * Home's data (plan C4d, CR D9, D4f): who is using the phone ([IdentityService.requireIdentity]), this month's
- * totals, the newest five entries of any month and the cards of the budgets the owner pinned. It reads through core
+ * Home's data (plan C4d, CR D9, D4f, ED13): who is using the phone ([IdentityService.requireIdentity]), this month's
+ * totals, the newest five entries of any month, the cards of the budgets the owner pinned and the Upcoming section's
+ * rows (`RecurringOverview.home`, which nests inside the one transaction). It reads through core
  * only: the totals are the month page's [Totals] (no arithmetic here), the entries are `TransactionQueries.recent`,
  * the names come from the account, category and tag lists, and the pinned budgets' figures are
  * `BudgetProgressService.homeCards`. Home is only reachable once an identity exists, so a missing identity is a
@@ -85,6 +100,10 @@ private const val RECENT_COUNT = 5
  * - **Read on demand (D2).** It reads on construction and when the screen resumes ([onResume] skips only the
  *   first resume after construction, which the read made on construction already covers: a second read at
  *   start queued behind it and, in tests, outlived the database). Reads run one after another (a [Mutex]).
+ * - **Reads again on a catch-up.** [HomeReads.catchUpRuns] ticks after a foreground catch-up wrote something (plan
+ *   ED14); the ViewModel reads again then. It skips the counter's current value, which the creation read covers.
+ * - **Upcoming sheet (ED15).** The confirm sheet for a row is [sheetDriver], shared with the Recurring screen; its
+ *   state and its failed action are in [HomeUiState], and a read never closes an open sheet.
  * - **Zone and "now".** [clock] is asked for **once per read, before anything else**, so a device zone change or
  *   a rollover past midnight shows on the next read. Its zone chooses this month, the day and the greeting.
  * - **Undo (C5a).** The detail deletes; the Undo is offered on Home, and [restore] brings the transaction back
@@ -92,7 +111,8 @@ private const val RECENT_COUNT = 5
  * - **Not logged.** The name, the amounts and the names of the entries are shown, never logged.
  *
  * @param identity the stored identity (the user's name).
- * @param reads the month totals and recent entries, the pinned budgets' cards and the pin list ([HomeReads]).
+ * @param reads the month totals and recent entries, the pinned budgets' cards and the pin list, the Upcoming read, the
+ *   sheet's writer and the catch-up run counter ([HomeReads]).
  * @param names reads the names a row draws: every account, category and tag, archived ones included
  *   (`NameLookups.read` over the three services; a function so the constructor stays small).
  * @param runner runs the whole read as one transaction (see above).
@@ -110,6 +130,31 @@ internal class HomeViewModel(
     private val mutableState = MutableStateFlow(HomeUiState())
     private val serial = Mutex()
 
+    /**
+     * The confirm sheet's behaviour for the Upcoming rows (plan ED15), the Recurring screen's own: open it with
+     * `sheetDriver.open(item)`, edit it with `change`, close it with `dismiss`, and `confirm` or `skip` the date. Its
+     * state is [HomeUiState.sheet]; after a write it reads Home again, so the row is gone and Recent shows the new
+     * transaction.
+     */
+    val sheetDriver =
+        ConfirmSheetDriver(
+            reads.recurring,
+            reads.recurringCatchUp,
+            clock,
+            viewModelScope,
+            serial,
+            object : SheetHost {
+                override val sheet: ConfirmSheetState? get() = mutableState.value.sheet
+
+                override fun updateSheet(edit: (ConfirmSheetState?) -> ConfirmSheetState?) =
+                    mutableState.update { it.copy(sheet = edit(it.sheet)) }
+
+                override fun failed(action: EntityAction) = mutableState.update { it.copy(failedAction = action) }
+
+                override suspend fun refresh() = this@HomeViewModel.refresh()
+            },
+        )
+
     /** True until the first [onResume]: the read made on construction stands in for it. */
     private var creationReadCoversResume = true
 
@@ -118,6 +163,9 @@ internal class HomeViewModel(
 
     init {
         reload()
+        // The counter replays its current value to a new collector: that one the read above covers (drop(1)), so only
+        // a tick after creation reads again.
+        viewModelScope.launch { reads.catchUpRuns.drop(1).collect { reload() } }
     }
 
     /** Reads again (this month's totals, the newest entries and the name). */
@@ -151,6 +199,9 @@ internal class HomeViewModel(
     /** The screen showed the notice. */
     fun noticeShown() = mutableState.update { it.copy(notice = null) }
 
+    /** The screen showed the failure message of a confirm or skip. */
+    fun failureShown() = mutableState.update { it.copy(failedAction = null) }
+
     private suspend fun refresh() {
         val now = clock()
         val zone = now.zone
@@ -164,6 +215,7 @@ internal class HomeViewModel(
                     recent = reads.transactions.recent(RECENT_COUNT),
                     names = names(),
                     budgetCards = budgetCards(today, zone),
+                    upcoming = UpcomingState.of(reads.recurring.home(today)),
                 )
             }
         mutableState.update {
@@ -178,6 +230,9 @@ internal class HomeViewModel(
                 names = read.names,
                 notice = it.notice,
                 budgetCards = read.budgetCards,
+                upcoming = read.upcoming,
+                sheet = it.sheet,
+                failedAction = it.failedAction,
             )
         }
     }
@@ -202,19 +257,31 @@ internal class HomeViewModel(
         val recent: List<LedgerEntry>,
         val names: NameLookups,
         val budgetCards: List<BudgetSummary>,
+        val upcoming: UpcomingState,
     )
 
     companion object {
-        /** A factory that builds the ViewModel over [services] and [clock] (there is no DI framework). */
+        /**
+         * A factory that builds the ViewModel over [services] and [clock] (there is no DI framework). [catchUpRuns] is
+         * the foreground catch-up's run counter; the default never ticks.
+         */
         fun factory(
             services: AppServices,
             clock: () -> Clock,
+            catchUpRuns: StateFlow<Int> = NEVER_TICKS,
         ): ViewModelProvider.Factory =
             viewModelFactory {
                 initializer {
                     HomeViewModel(
                         services.identity,
-                        HomeReads(services.transactionQueries, services.budgetProgress, services.settings),
+                        HomeReads(
+                            services.transactionQueries,
+                            services.budgetProgress,
+                            services.settings,
+                            services.recurringOverview,
+                            services.recurringCatchUp,
+                            catchUpRuns,
+                        ),
                         { NameLookups.read(services.accounts, services.categories, services.tags) },
                         services.runner,
                         TransactionUndo(services.transactions),

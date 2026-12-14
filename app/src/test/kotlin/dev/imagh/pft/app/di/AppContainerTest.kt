@@ -1,28 +1,50 @@
 package dev.imagh.pft.app.di
 
 import android.os.Looper
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.ProcessLifecycleOwner
 import dev.imagh.pft.app.data.DatabaseStartup
 import dev.imagh.pft.app.data.PftDatabase
+import dev.imagh.pft.app.data.QueryWorld
+import dev.imagh.pft.app.recurring.ForegroundCatchUp
 import dev.imagh.pft.app.security.DbKeyUnavailable.Reason
+import dev.imagh.pft.app.testing.RoomTestKit
 import dev.imagh.pft.app.testing.TestDatabase
 import dev.imagh.pft.app.testing.runSuspending
 import dev.imagh.pft.ledger.fakes.TestClock
+import dev.imagh.pft.ledger.transaction.TransactionType
+import dev.imagh.pft.money.Paise
+import dev.imagh.pft.recurring.OccurrenceState
+import dev.imagh.pft.recurring.RecurringRuleDraft
+import dev.imagh.pft.recurring.RuleKind
+import dev.imagh.pft.recurring.RuleMode
+import dev.imagh.pft.recurring.schedule.Frequency
+import dev.imagh.pft.recurring.schedule.RecurrenceSchedule
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.time.Instant
+import java.time.LocalDate
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -44,10 +66,13 @@ class AppContainerTest {
     @After
     fun closeDatabases() = databases.forEach { it.close() }
 
+    /** Every trigger the container attached, in order; the container's default would add it to the process. */
+    private val attached = CopyOnWriteArrayList<ForegroundCatchUp>()
+
     private fun container(
         baseClock: java.time.Clock = TestClock(),
         openDatabase: () -> DatabaseStartup,
-    ) = AppContainer(openDatabase, baseClock)
+    ) = AppContainer(openDatabase, baseClock, attachCatchUp = { attached += it })
 
     /** Waits up to ten seconds, so a regression fails the test instead of hanging the build. */
     private fun CountDownLatch.awaitOrFail() = await(10, TimeUnit.SECONDS) shouldBe true
@@ -189,5 +214,127 @@ class AppContainerTest {
                     buildList { while (cursor.moveToNext()) add(cursor.getLong(0)) }
                 }
             times shouldBe List(3) { Instant.parse("2026-11-01T10:00:00.123Z").toEpochMilli() }
+        }
+
+    @Test
+    fun `a ready open attaches exactly one catch-up trigger however many callers`() =
+        runSuspending {
+            val container = container { DatabaseStartup.Ready(newDatabase()) }
+            attached.size shouldBe 0
+
+            val callers = (1..8).map { async(Dispatchers.Default) { container.open() } }
+            callers.awaitAll()
+            container.open()
+
+            attached.size shouldBe 1
+        }
+
+    @Test
+    fun `the trigger is attached before open returns, so the first foreground cannot be missed`() =
+        runSuspending {
+            val container = container { DatabaseStartup.Ready(newDatabase()) }
+
+            container.open()
+
+            attached.size shouldBe 1
+        }
+
+    @Test
+    fun `Ready carries the run counter of the one trigger the container attached`() =
+        runSuspending {
+            val container = container { DatabaseStartup.Ready(newDatabase()) }
+
+            val start = container.open() as AppStart.Ready
+
+            start.catchUpRuns shouldBeSameInstanceAs attached.single().runs
+        }
+
+    @Test
+    fun `no trigger is attached when the key cannot be produced`() =
+        runSuspending {
+            val container = container { DatabaseStartup.KeyUnavailable(Reason.KEK_MISSING) }
+
+            container.open()
+
+            attached.size shouldBe 0
+        }
+
+    @Test
+    fun `no trigger is attached when the open throws`() =
+        runSuspending {
+            val container = container { error("backup failed") }
+
+            shouldThrow<IllegalStateException> { container.open() }
+
+            attached.size shouldBe 0
+        }
+
+    @Test
+    fun `the attached trigger catches up the database the container opened`() =
+        runSuspending {
+            val database = newDatabase()
+            val kit = RoomTestKit(database)
+            val world = QueryWorld(kit)
+            world.start()
+            val yesterday = LocalDate.now().minusDays(1)
+            val rule =
+                kit.recurring.create(
+                    RecurringRuleDraft(
+                        name = "Rent",
+                        kind = RuleKind.RECURRING,
+                        type = TransactionType.EXPENSE,
+                        amount = Paise(1_500_000),
+                        accountId = world.bank.meta.id,
+                        toAccountId = null,
+                        categoryId = world.groceries.meta.id,
+                        tagIds = emptySet(),
+                        schedule = RecurrenceSchedule(Frequency.DAILY, 1, yesterday, null, null),
+                        mode = RuleMode.CONFIRM,
+                    ),
+                    yesterday,
+                )
+            val container = container { DatabaseStartup.Ready(database) }
+            val runs = (container.open() as AppStart.Ready).catchUpRuns
+            val trigger = attached.single()
+            val owner =
+                object : LifecycleOwner {
+                    override val lifecycle = LifecycleRegistry.createUnsafe(this)
+                }
+            (owner.lifecycle as LifecycleRegistry).apply {
+                addObserver(trigger)
+                handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+                handleLifecycleEvent(Lifecycle.Event.ON_START)
+            }
+
+            withTimeout(10_000) { runs.first { it > 0 } }
+
+            kit.occurrenceRepository
+                .forRule(rule.meta.id)
+                .map { it.dueDate to it.state }
+                .sortedBy { it.first } shouldBe
+                listOf(
+                    yesterday to OccurrenceState.PENDING,
+                    yesterday.plusDays(1) to OccurrenceState.PENDING,
+                )
+        }
+
+    @Test
+    fun `the process attach adds the observer on the main thread even when called from another`() =
+        runSuspending {
+            val kit = RoomTestKit(newDatabase())
+            val trigger = ForegroundCatchUp(kit.recurringCatchUp, kit.identity, CoroutineScope(Job()))
+            val process = ProcessLifecycleOwner.get().lifecycle as LifecycleRegistry
+            val before = process.observerCount
+            try {
+                withContext(Dispatchers.Default) { attachToProcessLifecycle(trigger) }
+                // Posted, not added on the caller's thread: nothing happens until the main looper runs.
+                process.observerCount shouldBe before
+
+                shadowOf(Looper.getMainLooper()).idle()
+
+                process.observerCount shouldBe before + 1
+            } finally {
+                process.removeObserver(trigger)
+            }
         }
 }

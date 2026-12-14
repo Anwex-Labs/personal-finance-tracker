@@ -65,6 +65,7 @@ phone_iphone
 receipt
 receipt_long
 redeem
+repeat
 restaurant
 savings
 school

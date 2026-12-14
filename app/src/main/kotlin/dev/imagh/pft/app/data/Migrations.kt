@@ -330,7 +330,81 @@ object Migrations {
             }
         }
 
+    /**
+     * v7 to v8 (slice E, E3): adds `recurring_rule`, `recurring_rule_tag` and `recurring_occurrence` (plan §4),
+     * the tables behind recurring rules and subscriptions. The SQL is copied from the exported `8.json` (a
+     * statement written from memory has drifted before); Room writes the embedded meta columns last.
+     *
+     * No `CHECK` constraint and no `ON DELETE` action: Room cannot declare a `CHECK` on an entity, and rows are
+     * tombstoned, never removed. Every rule (a positive amount and step, one end, a transfer's destination, the
+     * status date, an occurrence's transaction exactly when CREATED) lives in core and in the mappers, which
+     * fail closed. The one constraint the database does enforce is the **unique** index on an occurrence's
+     * (`rule_id`, `due_date`), which keeps two concurrent catch-ups from writing a date twice. The link from a
+     * generated transaction to its rule is `recurring_occurrence.transaction_id`: `ledger_transaction` is not
+     * altered. Nothing is seeded and no old row changes.
+     *
+     * The migration writes no full-text content table, so it needs no `rebuild`; Room's eight content-sync
+     * triggers are recreated by `onPostMigrate` in production and are left untouched here.
+     */
+    val MIGRATION_7_8: Migration =
+        object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `recurring_rule` (`name` TEXT NOT NULL, `kind` TEXT NOT NULL, " +
+                        "`type` TEXT NOT NULL, `amount` INTEGER NOT NULL, `account_id` TEXT NOT NULL, " +
+                        "`to_account_id` TEXT, `category_id` TEXT, `frequency` TEXT NOT NULL, `repeat_every` " +
+                        "INTEGER NOT NULL, `start_date` TEXT NOT NULL, `end_date` TEXT, `max_count` INTEGER, `mode` " +
+                        "TEXT NOT NULL, `status` TEXT NOT NULL, `status_since` TEXT, `id` TEXT NOT NULL, " +
+                        "`created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `created_by_user_id` TEXT " +
+                        "NOT NULL, `created_on_device_id` TEXT NOT NULL, `deleted_at` INTEGER, `archived_at` " +
+                        "INTEGER, PRIMARY KEY(`id`), FOREIGN KEY(`account_id`) REFERENCES `account`(`id`) ON UPDATE " +
+                        "NO ACTION ON DELETE NO ACTION , FOREIGN KEY(`to_account_id`) REFERENCES `account`(`id`) ON " +
+                        "UPDATE NO ACTION ON DELETE NO ACTION , FOREIGN KEY(`category_id`) REFERENCES " +
+                        "`category`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_recurring_rule_account_id` ON `recurring_rule` " +
+                        "(`account_id`)",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_recurring_rule_to_account_id` ON `recurring_rule` " +
+                        "(`to_account_id`)",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_recurring_rule_category_id` ON `recurring_rule` " +
+                        "(`category_id`)",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `recurring_rule_tag` (`rule_id` TEXT NOT NULL, `tag_id` TEXT " +
+                        "NOT NULL, PRIMARY KEY(`rule_id`, `tag_id`), FOREIGN KEY(`rule_id`) REFERENCES " +
+                        "`recurring_rule`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION , FOREIGN KEY(`tag_id`) " +
+                        "REFERENCES `tag`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_recurring_rule_tag_tag_id` ON `recurring_rule_tag` " +
+                        "(`tag_id`)",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `recurring_occurrence` (`rule_id` TEXT NOT NULL, `due_date` " +
+                        "TEXT NOT NULL, `state` TEXT NOT NULL, `transaction_id` TEXT, `id` TEXT NOT NULL, " +
+                        "`created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `created_by_user_id` TEXT " +
+                        "NOT NULL, `created_on_device_id` TEXT NOT NULL, `deleted_at` INTEGER, `archived_at` " +
+                        "INTEGER, PRIMARY KEY(`id`), FOREIGN KEY(`rule_id`) REFERENCES `recurring_rule`(`id`) ON " +
+                        "UPDATE NO ACTION ON DELETE NO ACTION , FOREIGN KEY(`transaction_id`) REFERENCES " +
+                        "`ledger_transaction`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_recurring_occurrence_rule_id_due_date` ON " +
+                        "`recurring_occurrence` (`rule_id`, `due_date`)",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_recurring_occurrence_transaction_id` ON " +
+                        "`recurring_occurrence` (`transaction_id`)",
+                )
+            }
+        }
+
     /** All migrations for `Room.databaseBuilder(...).addMigrations(*Migrations.ALL.toTypedArray())`. */
     val ALL: List<Migration> =
-        listOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+        listOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
 }

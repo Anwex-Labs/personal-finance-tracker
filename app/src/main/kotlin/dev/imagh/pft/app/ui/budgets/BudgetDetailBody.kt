@@ -20,6 +20,7 @@ import dev.imagh.pft.R
 import dev.imagh.pft.app.ui.common.AuditHistoryList
 import dev.imagh.pft.app.ui.common.DayGroup
 import dev.imagh.pft.app.ui.common.EmptyState
+import dev.imagh.pft.app.ui.common.FactsSection
 import dev.imagh.pft.app.ui.common.ProgressMeter
 import dev.imagh.pft.app.ui.common.StatusChip
 import dev.imagh.pft.app.ui.theme.PftTheme
@@ -52,7 +53,7 @@ internal fun LazyListScope.detailBody(
         val facts = BudgetDetailMapper.facts(detail.budget, detail.progress, state.covers, words)
         Column {
             SectionHeading(stringResource(R.string.budget_detail_details))
-            BudgetFacts(facts)
+            FactsSection(facts.map { it.label to it.value })
         }
     }
     item(key = "past") {

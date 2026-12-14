@@ -32,10 +32,14 @@ sealed interface LaunchState {
     /** Fail closed: the stored identity is inconsistent. Never treated as a new install. */
     data object IdentityCorrupt : LaunchState
 
-    /** The database is open. [hasIdentity] is false only on a fresh install (first-run setup is due). */
+    /**
+     * The database is open. [hasIdentity] is false only on a fresh install (first-run setup is due);
+     * [catchUpRuns] is the foreground catch-up's run counter, passed on to the navigation host.
+     */
     data class Ready(
         val services: AppServices,
         val hasIdentity: Boolean,
+        val catchUpRuns: StateFlow<Int>,
     ) : LaunchState
 }
 
@@ -66,14 +70,18 @@ class LaunchViewModel(
             mutableState.value =
                 when (val start = container.open()) {
                     is AppStart.KeyUnavailable -> LaunchState.KeyUnavailable(start.reason)
-                    is AppStart.Ready -> readyOrCorrupt(start.services)
+                    is AppStart.Ready -> readyOrCorrupt(start)
                 }
         }
     }
 
-    private suspend fun readyOrCorrupt(services: AppServices): LaunchState =
+    private suspend fun readyOrCorrupt(start: AppStart.Ready): LaunchState =
         try {
-            LaunchState.Ready(services, hasIdentity = services.identity.currentIdentity() != null)
+            LaunchState.Ready(
+                start.services,
+                hasIdentity = start.services.identity.currentIdentity() != null,
+                catchUpRuns = start.catchUpRuns,
+            )
         } catch (_: LedgerError.IdentityCorrupt) {
             SafeLog.event(LogEvent.IdentityCorrupt)
             LaunchState.IdentityCorrupt

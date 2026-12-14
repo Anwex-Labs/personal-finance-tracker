@@ -76,8 +76,10 @@ class RepoTestCase(unittest.TestCase):
         }
         # A git hook in a linked worktree (the pre-push hook) exports GIT_DIR and friends, which would point
         # every `git -C <throwaway repo>` here at the real repository (it once staged this test's files into
-        # the real index). Clear them all for the test, and put them back afterwards.
-        self.saved_git_env = {k: v for k, v in os.environ.items() if k.startswith("GIT_")}
+        # the real index). It also exports PRE_COMMIT_TO_REF (on a push to an existing branch), which `prepush`
+        # reads: left set, it names a commit the throwaway repository lacks and StampTest runs real Gradle.
+        # Clear them all for the test, and put them back afterwards.
+        self.saved_git_env = {k: v for k, v in os.environ.items() if k.startswith(("GIT_", "PRE_COMMIT_"))}
         for key in self.saved_git_env:
             del os.environ[key]
         self.saved_env = {k: os.environ.get(k) for k in self.env}

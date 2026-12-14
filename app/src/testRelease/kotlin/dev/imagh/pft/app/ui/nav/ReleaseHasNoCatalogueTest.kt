@@ -47,7 +47,7 @@ class ReleaseHasNoCatalogueTest {
         runBlocking { RoomTestKit(database).initialise() }
         compose.setContent {
             PftTheme(ThemePrefs(dynamicColor = false)) {
-                PftRoot(AppContainer({ DatabaseStartup.Ready(database) }))
+                PftRoot(AppContainer({ DatabaseStartup.Ready(database) }, attachCatchUp = {}))
             }
         }
         awaitMain {

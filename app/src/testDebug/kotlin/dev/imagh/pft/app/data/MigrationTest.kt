@@ -57,6 +57,9 @@ class MigrationTest {
         columnsOf(db, "budget_tag").isNotEmpty() shouldBe true
         columnsOf(db, "budget_revision").isNotEmpty() shouldBe true
         columnsOf(db, "budget_transaction").isNotEmpty() shouldBe true
+        columnsOf(db, "recurring_rule").isNotEmpty() shouldBe true
+        columnsOf(db, "recurring_rule_tag").isNotEmpty() shouldBe true
+        columnsOf(db, "recurring_occurrence").isNotEmpty() shouldBe true
     }
 
     @Test
@@ -67,9 +70,9 @@ class MigrationTest {
     }
 
     @Test
-    fun `the migrations so far are 1 to 2, 2 to 3, 3 to 4, 4 to 5, 5 to 6 and 6 to 7`() {
+    fun `the migrations so far are 1 to 2, 2 to 3, 3 to 4, 4 to 5, 5 to 6, 6 to 7 and 7 to 8`() {
         Migrations.ALL.map { it.startVersion to it.endVersion } shouldBe
-            listOf(1 to 2, 2 to 3, 3 to 4, 4 to 5, 5 to 6, 6 to 7)
+            listOf(1 to 2, 2 to 3, 3 to 4, 4 to 5, 5 to 6, 6 to 7, 7 to 8)
     }
 
     @Test
@@ -598,6 +601,152 @@ class MigrationTest {
         triggers shouldBe AuditedTables.ftsSyncTriggers
     }
 
+    @Test
+    fun `migrate7To8 creates the three recurring tables empty, keeping the old rows and the audit triggers`() {
+        support.createAt(7, seed = ::seedV7)
+
+        val db = support.migrateTo(8, Migrations.MIGRATION_7_8)
+
+        db.version shouldBe 8
+        // Room lists the embedded meta columns last; the order is not part of the contract, the set is.
+        columnsOf(db, "recurring_rule").toSet() shouldBe metaColumns + recurringRuleColumns
+        columnsOf(db, "recurring_occurrence").toSet() shouldBe metaColumns + occurrenceColumns
+        // The tag table is a join table, not a ledger entity: no meta columns.
+        columnsOf(db, "recurring_rule_tag").toSet() shouldBe setOf("rule_id" to "TEXT", "tag_id" to "TEXT")
+        for (table in listOf("recurring_rule", "recurring_rule_tag", "recurring_occurrence")) {
+            db.query("SELECT COUNT(*) FROM $table").use {
+                it.moveToFirst() shouldBe true
+                it.getInt(0) shouldBe 0
+            }
+        }
+        // The rows that existed at v7 are intact, `ledger_transaction` included (it gains no column).
+        db.query("SELECT name FROM account WHERE id = 'a1'").use {
+            it.moveToFirst() shouldBe true
+            it.getString(0) shouldBe "Cash"
+        }
+        db.query("SELECT title FROM ledger_transaction WHERE id = 'x1'").use {
+            it.moveToFirst() shouldBe true
+            it.getString(0) shouldBe "Swiggy order"
+        }
+        db.query("SELECT name FROM budget WHERE id = 'b1'").use {
+            it.moveToFirst() shouldBe true
+            it.getString(0) shouldBe "Food"
+        }
+        columnsOf(db, "ledger_transaction").toSet() shouldBe metaColumns + transactionColumns
+        support.auditRowCount(db) shouldBe 1
+    }
+
+    @Test
+    fun `the migrated recurring tables have the indexes and keys the entities declare`() {
+        support.createAt(7, seed = ::seedV7)
+        val db = support.migrateTo(8, Migrations.MIGRATION_7_8)
+
+        indexesOf(db, "recurring_rule") shouldBe
+            setOf(
+                "index_recurring_rule_account_id",
+                "index_recurring_rule_to_account_id",
+                "index_recurring_rule_category_id",
+            )
+        indexesOf(db, "recurring_rule_tag") shouldBe setOf("index_recurring_rule_tag_tag_id")
+        indexesOf(db, "recurring_occurrence") shouldBe
+            setOf(
+                "index_recurring_occurrence_rule_id_due_date",
+                "index_recurring_occurrence_transaction_id",
+            )
+        uniqueIndexesOf(db, "recurring_occurrence") shouldBe setOf("index_recurring_occurrence_rule_id_due_date")
+        indexColumns(db, "index_recurring_occurrence_rule_id_due_date") shouldBe listOf("rule_id", "due_date")
+        uniqueIndexesOf(db, "recurring_rule") shouldBe emptySet()
+        foreignKeysOf(db, "recurring_rule") shouldBe
+            setOf(
+                Triple("account_id", "account", "id"),
+                Triple("to_account_id", "account", "id"),
+                Triple("category_id", "category", "id"),
+            )
+        foreignKeysOf(db, "recurring_rule_tag") shouldBe
+            setOf(Triple("rule_id", "recurring_rule", "id"), Triple("tag_id", "tag", "id"))
+        foreignKeysOf(db, "recurring_occurrence") shouldBe
+            setOf(Triple("rule_id", "recurring_rule", "id"), Triple("transaction_id", "ledger_transaction", "id"))
+    }
+
+    @Test
+    fun `the migrated recurring tables refuse dangling references and a second occurrence for a date`() {
+        support.createAt(7, seed = ::seedV7)
+        val db = support.migrateTo(8, Migrations.MIGRATION_7_8)
+        db.execSQL("PRAGMA foreign_keys = ON")
+
+        fun insertRule(
+            id: String,
+            accountId: String,
+            toAccountId: String? = null,
+            categoryId: String? = null,
+        ) = db.execSQL(
+            "INSERT INTO recurring_rule (id, created_at, updated_at, created_by_user_id, created_on_device_id, " +
+                "name, kind, type, amount, account_id, to_account_id, category_id, frequency, repeat_every, " +
+                "start_date, mode, status) VALUES (?, 1, 1, 'u1', 'd1', 'Rent', 'RECURRING', 'EXPENSE', 1500000, " +
+                "?, ?, ?, 'MONTHLY', 1, '2026-12-01', 'AUTO', 'ACTIVE')",
+            arrayOf(id, accountId, toAccountId, categoryId),
+        )
+
+        fun insertTagRow(
+            ruleId: String,
+            tagId: String,
+        ) = db.execSQL("INSERT INTO recurring_rule_tag (rule_id, tag_id) VALUES (?, ?)", arrayOf(ruleId, tagId))
+
+        fun insertOccurrence(
+            id: String,
+            ruleId: String,
+            dueDate: String,
+            transactionId: String? = null,
+        ) = db.execSQL(
+            "INSERT INTO recurring_occurrence (id, created_at, updated_at, created_by_user_id, " +
+                "created_on_device_id, rule_id, due_date, state, transaction_id) " +
+                "VALUES (?, 1, 1, 'u1', 'd1', ?, ?, 'PENDING', ?)",
+            arrayOf(id, ruleId, dueDate, transactionId),
+        )
+
+        shouldThrow<SQLiteConstraintException> { insertRule("r0", "missing") }
+        shouldThrow<SQLiteConstraintException> { insertRule("r0", "a1", toAccountId = "missing") }
+        shouldThrow<SQLiteConstraintException> { insertRule("r0", "a1", categoryId = "missing") }
+        insertRule("r1", "a1", categoryId = "c1")
+        shouldThrow<SQLiteConstraintException> { insertTagRow("missing", "t1") }
+        shouldThrow<SQLiteConstraintException> { insertTagRow("r1", "missing") }
+        insertTagRow("r1", "t1")
+        // The primary key is the pair: the same tag twice on one rule is refused.
+        shouldThrow<SQLiteConstraintException> { insertTagRow("r1", "t1") }
+        shouldThrow<SQLiteConstraintException> { insertOccurrence("o0", "missing", "2026-12-01") }
+        shouldThrow<SQLiteConstraintException> { insertOccurrence("o0", "r1", "2026-12-01", "missing") }
+        insertOccurrence("o1", "r1", "2026-12-01", transactionId = "x1")
+        // The unique pair holds whatever the other columns say, and another date or another rule is fine.
+        shouldThrow<SQLiteConstraintException> { insertOccurrence("o2", "r1", "2026-12-01") }
+        insertOccurrence("o3", "r1", "2027-01-01")
+        insertRule("r2", "a1")
+        insertOccurrence("o4", "r2", "2026-12-01")
+    }
+
+    @Test
+    fun `migrate7To8 leaves the full-text content-sync triggers in place, so later writes are indexed`() {
+        support.createAt(7, seed = ::seedV7)
+
+        val db = support.migrateTo(8, Migrations.MIGRATION_7_8)
+
+        // The eight triggers seeded at v7 (migrate5To6 creates them in production) are not dropped by 7 to 8.
+        val triggers =
+            db
+                .query("SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'room_fts_content_sync_%'")
+                .use { cursor -> generateSequence { if (cursor.moveToNext()) cursor.getString(0) else null }.toSet() }
+        triggers shouldBe AuditedTables.ftsSyncTriggers
+        triggers.size shouldBe 8
+    }
+
+    private fun seedV7(db: SupportSQLiteDatabase) {
+        seedV6(db)
+        db.execSQL(
+            "INSERT INTO budget (id, created_at, updated_at, created_by_user_id, created_on_device_id, name, " +
+                "period_type, anchor_date, counting_mode, scope_kind, alert_threshold_bps) " +
+                "VALUES ('b1', 1, 1, 'u1', 'd1', 'Food', 'MONTHLY', '2026-11-01', 'AUTO', 'OVERALL', 8000)",
+        )
+    }
+
     private fun seedV6(db: SupportSQLiteDatabase) {
         db.execSQL(
             "INSERT INTO account (id, created_at, updated_at, created_by_user_id, created_on_device_id, name, " +
@@ -630,6 +779,33 @@ class MigrationTest {
             "counting_mode" to "TEXT",
             "scope_kind" to "TEXT",
             "alert_threshold_bps" to "INTEGER",
+        )
+
+    private val recurringRuleColumns =
+        setOf(
+            "name" to "TEXT",
+            "kind" to "TEXT",
+            "type" to "TEXT",
+            "amount" to "INTEGER",
+            "account_id" to "TEXT",
+            "to_account_id" to "TEXT",
+            "category_id" to "TEXT",
+            "frequency" to "TEXT",
+            "repeat_every" to "INTEGER",
+            "start_date" to "TEXT",
+            "end_date" to "TEXT",
+            "max_count" to "INTEGER",
+            "mode" to "TEXT",
+            "status" to "TEXT",
+            "status_since" to "TEXT",
+        )
+
+    private val occurrenceColumns =
+        setOf(
+            "rule_id" to "TEXT",
+            "due_date" to "TEXT",
+            "state" to "TEXT",
+            "transaction_id" to "TEXT",
         )
 
     private val revisionColumns =
@@ -724,6 +900,24 @@ class MigrationTest {
     ): Set<String> =
         db.query("SELECT name FROM pragma_index_list(?) WHERE origin = 'c'", arrayOf(table)).use { cursor ->
             generateSequence { if (cursor.moveToNext()) cursor.getString(0) else null }.toSet()
+        }
+
+    /** The names of the `UNIQUE` indexes declared on [table] with `CREATE UNIQUE INDEX`. */
+    private fun uniqueIndexesOf(
+        db: SupportSQLiteDatabase,
+        table: String,
+    ): Set<String> =
+        db.query("SELECT name FROM pragma_index_list(?) WHERE origin = 'c' AND \"unique\" = 1", arrayOf(table)).use {
+            generateSequence { if (it.moveToNext()) it.getString(0) else null }.toSet()
+        }
+
+    /** The columns of [index], in index order. */
+    private fun indexColumns(
+        db: SupportSQLiteDatabase,
+        index: String,
+    ): List<String> =
+        db.query("SELECT name FROM pragma_index_info(?) ORDER BY seqno", arrayOf(index)).use {
+            generateSequence { if (it.moveToNext()) it.getString(0) else null }.toList()
         }
 
     /** `(from column, referenced table, referenced column)` of every foreign key of [table]. */

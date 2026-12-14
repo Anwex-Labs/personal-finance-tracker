@@ -477,9 +477,10 @@ class BudgetDetailFlowTest {
         blocking { kit.budgets.delete(groceries.meta.id) }
         tap("Edit")
         awaitText("That budget no longer exists")
+        // The message can show a moment before the list has re-read and drawn its empty state: wait for it.
+        awaitText("No budgets yet")
 
         has("Archive") shouldBe false
-        has("No budgets yet") shouldBe true
     }
 
     // --- archive and unarchive

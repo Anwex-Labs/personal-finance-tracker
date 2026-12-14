@@ -22,6 +22,9 @@ import dev.imagh.pft.app.data.common.MetaMapper
 import dev.imagh.pft.app.data.common.RoomEntityRepository
 import dev.imagh.pft.app.data.identity.DeviceEntity
 import dev.imagh.pft.app.data.identity.UserProfileEntity
+import dev.imagh.pft.app.data.recurring.RecurringOccurrenceEntity
+import dev.imagh.pft.app.data.recurring.RecurringRuleEntity
+import dev.imagh.pft.app.data.recurring.RecurringRuleTagEntity
 import dev.imagh.pft.app.data.settings.AppSettingEntity
 import dev.imagh.pft.app.data.tag.TagEntity
 import dev.imagh.pft.app.data.transaction.LedgerTransactionEntity
@@ -108,6 +111,9 @@ class SampleThingRepository(
         BudgetTagEntity::class,
         BudgetRevisionEntity::class,
         BudgetTransactionEntity::class,
+        RecurringRuleEntity::class,
+        RecurringRuleTagEntity::class,
+        RecurringOccurrenceEntity::class,
         SampleThingEntity::class,
     ],
     version = 1,

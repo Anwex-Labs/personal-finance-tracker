@@ -1,8 +1,8 @@
 package dev.imagh.pft.budget.period
 
+import dev.imagh.pft.ledger.time.AnchoredDates
 import dev.imagh.pft.ledger.validation.LedgerError
 import java.time.LocalDate
-import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 
 private const val DAYS_PER_WEEK = 7L
@@ -37,9 +37,11 @@ object PeriodCalculator {
         when (schedule.type) {
             PeriodType.WEEKLY ->
                 repeating(schedule, Math.floorDiv(ChronoUnit.DAYS.between(schedule.anchor, date), DAYS_PER_WEEK), date)
-            PeriodType.MONTHLY -> repeating(schedule, monthsBetween(schedule.anchor, date), date)
-            PeriodType.YEARLY ->
-                repeating(schedule, Math.floorDiv(monthsBetween(schedule.anchor, date), MONTHS_PER_YEAR), date)
+            PeriodType.MONTHLY -> repeating(schedule, AnchoredDates.monthsBetween(schedule.anchor, date), date)
+            PeriodType.YEARLY -> {
+                val months = AnchoredDates.monthsBetween(schedule.anchor, date)
+                repeating(schedule, Math.floorDiv(months, MONTHS_PER_YEAR), date)
+            }
             PeriodType.CUSTOM, PeriodType.NONE -> first(schedule).takeIf { date in it }
         }
 
@@ -102,12 +104,6 @@ object PeriodCalculator {
     }
 }
 
-/** Whole months from [anchor]'s month to [date]'s month; negative before the anchor's month. */
-private fun monthsBetween(
-    anchor: LocalDate,
-    date: LocalDate,
-): Long = ChronoUnit.MONTHS.between(YearMonth.from(anchor), YearMonth.from(date))
-
 /**
  * The period holding [date], given [k], the number of whole steps (weeks, months or years) from the anchor
  * to [date]. [k] is one too high while [date] is before the start of period [k] (an anchor on the 31st,
@@ -136,20 +132,7 @@ private fun startOf(
 ): LocalDate =
     when (schedule.type) {
         PeriodType.WEEKLY -> schedule.anchor.plusDays(DAYS_PER_WEEK * k)
-        PeriodType.MONTHLY -> monthStep(schedule.anchor, k, 1)
-        PeriodType.YEARLY -> monthStep(schedule.anchor, k, MONTHS_PER_YEAR)
+        PeriodType.MONTHLY -> AnchoredDates.monthsFrom(schedule.anchor, k)
+        PeriodType.YEARLY -> AnchoredDates.monthsFrom(schedule.anchor, k * MONTHS_PER_YEAR)
         PeriodType.CUSTOM, PeriodType.NONE -> error("A single-period schedule has no repeating starts")
     }
-
-/**
- * The date `k * months` months after [anchor], on the anchor's day or the last day of that month if
- * it is shorter. One helper for MONTHLY (1 month) and YEARLY (12 months).
- */
-private fun monthStep(
-    anchor: LocalDate,
-    k: Long,
-    months: Long,
-): LocalDate {
-    val month = YearMonth.from(anchor).plusMonths(k * months)
-    return month.atDay(minOf(anchor.dayOfMonth, month.lengthOfMonth()))
-}

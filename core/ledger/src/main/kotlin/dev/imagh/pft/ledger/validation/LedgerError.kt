@@ -152,4 +152,11 @@ sealed class LedgerError(
      * counts by scope instead of by assignment. The message names no budget.
      */
     class NotAssignable : LedgerError("This cannot be assigned to a budget")
+
+    /**
+     * A due date of a recurring rule was already handled the other way (slice E, ED5): it was confirmed and is
+     * now being skipped, or it was skipped and is now being confirmed. Doing the same thing again is a no-op,
+     * not this error. The message names no rule and no date.
+     */
+    class AlreadyHandled : LedgerError("This date has already been handled")
 }

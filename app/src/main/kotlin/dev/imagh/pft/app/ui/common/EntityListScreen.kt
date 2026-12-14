@@ -1,5 +1,6 @@
 package dev.imagh.pft.app.ui.common
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -85,6 +86,10 @@ private val ROW_ICON_SIZE = 24.dp
  *   flashes "No accounts yet" before its rows arrive. True by default, for a list that is always known.
  * @param header an optional block drawn above the rows, such as the categories' Expense/Income switch;
  *   it shows before the first load and above the empty state. Null (the default) adds nothing.
+ * @param subtitle an optional one-line caption under the title (the Recurring list's "3 active"); null (the default)
+ *   draws none.
+ * @param archivedLabel the string resource of the second section's toggle row, given the number of rows in it
+ *   (`%1$d`); "Archived (n)" by default, "Paused and cancelled (n)" on the Recurring list.
  */
 @Composable
 fun EntityListScreen(
@@ -98,6 +103,8 @@ fun EntityListScreen(
     snackbarHost: @Composable () -> Unit = {},
     loaded: Boolean = true,
     header: (@Composable () -> Unit)? = null,
+    subtitle: String? = null,
+    @StringRes archivedLabel: Int = R.string.entity_list_archived,
 ) {
     val spacing = PftTheme.spacing
     val backLabel = stringResource(R.string.form_back)
@@ -106,6 +113,7 @@ fun EntityListScreen(
     CollapsingHeaderScaffold(
         title = title,
         modifier = modifier,
+        subtitle = subtitle,
         actions = { if (onBack != null) HeaderIconButton(PftSymbol.BACK, backLabel, onBack) },
         floatingActionButton = {
             if (add != null) {
@@ -128,7 +136,7 @@ fun EntityListScreen(
         }
         if (archived.isNotEmpty()) {
             item(key = ARCHIVED_HEADER_KEY) {
-                ArchivedHeader(archived.size, archivedExpanded) { archivedExpanded = !archivedExpanded }
+                ArchivedHeader(archived.size, archivedLabel, archivedExpanded) { archivedExpanded = !archivedExpanded }
             }
             if (archivedExpanded) {
                 item(key = ARCHIVED_KEY) { EntitySection(archived) }
@@ -267,6 +275,7 @@ private fun RowMenu(entity: EntityRow) {
 @Composable
 private fun ArchivedHeader(
     count: Int,
+    @StringRes label: Int,
     expanded: Boolean,
     onToggle: () -> Unit,
 ) {
@@ -284,7 +293,7 @@ private fun ArchivedHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            stringResource(R.string.entity_list_archived, count),
+            stringResource(label, count),
             modifier = Modifier.weight(1f),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.titleSmall,

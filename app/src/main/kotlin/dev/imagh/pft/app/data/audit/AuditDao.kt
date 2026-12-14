@@ -45,4 +45,17 @@ interface AuditDao {
             "(SELECT id FROM budget_revision WHERE budget_id = :budgetId)) ORDER BY at, id",
     )
     suspend fun forBudget(budgetId: String): List<AuditEntryEntity>
+
+    /**
+     * Every entry about recurring rule [ruleId] and about each of its occurrences: the occurrence ids come from
+     * `recurring_occurrence` itself (indexed on `rule_id`), which never loses a row, so a deleted rule's history is
+     * complete. Oldest first, ties broken by the time-sortable entry id, so the order is total. One statement,
+     * bound parameter only.
+     */
+    @Query(
+        "SELECT * FROM audit_entry WHERE (entity_type = 'recurring_rule' AND entity_id = :ruleId) " +
+            "OR (entity_type = 'recurring_occurrence' AND entity_id IN " +
+            "(SELECT id FROM recurring_occurrence WHERE rule_id = :ruleId)) ORDER BY at, id",
+    )
+    suspend fun forRecurringRule(ruleId: String): List<AuditEntryEntity>
 }

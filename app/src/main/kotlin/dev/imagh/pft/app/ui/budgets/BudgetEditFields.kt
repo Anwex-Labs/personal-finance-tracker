@@ -3,11 +3,8 @@ package dev.imagh.pft.app.ui.budgets
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
@@ -16,9 +13,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,13 +22,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import dev.imagh.pft.R
 import dev.imagh.pft.app.ui.common.FieldError
 import dev.imagh.pft.app.ui.common.FieldState
@@ -109,75 +99,6 @@ internal fun PeriodSheet(
             }
         }
     }
-}
-
-/**
- * A caption over a single-choice segmented row of [options] (the app's idiom for a short either-or choice, so
- * two-way here), equal-height so a label that wraps at a large font scale does not make the others uneven.
- *
- * @param caption the control's name.
- * @param options the choices in the order drawn.
- * @param selected the chosen one.
- * @param label the words of a choice.
- * @param onSelect called with the tapped choice.
- */
-@Composable
-internal fun <T> SegmentedChoice(
-    caption: String,
-    options: List<T>,
-    selected: T,
-    label: @Composable (T) -> String,
-    onSelect: (T) -> Unit,
-) {
-    val spacing = PftTheme.spacing
-    Column(Modifier.fillMaxWidth().padding(horizontal = spacing.gutter, vertical = spacing.sm)) {
-        Text(
-            caption,
-            modifier = Modifier.padding(bottom = spacing.sm),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.labelLarge,
-        )
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-            options.forEachIndexed { index, option ->
-                SegmentedButton(
-                    selected = option == selected,
-                    onClick = { onSelect(option) },
-                    modifier = Modifier.fillMaxHeight(),
-                    shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                    icon = {},
-                ) {
-                    Text(label(option), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
-                }
-            }
-        }
-    }
-}
-
-/** A one-line explanation under a control, in the secondary text colour. */
-@Composable
-internal fun Hint(text: String) {
-    val spacing = PftTheme.spacing
-    Text(
-        text,
-        modifier = Modifier.padding(horizontal = spacing.gutter).padding(bottom = spacing.sm),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.bodySmall,
-    )
-}
-
-/** A form-level problem line (a refused scope, a failed save): the error colour, announced when it appears. */
-@Composable
-internal fun ProblemLine(text: String) {
-    val spacing = PftTheme.spacing
-    Text(
-        text,
-        modifier =
-            Modifier
-                .padding(horizontal = spacing.gutter, vertical = spacing.sm)
-                .semantics { liveRegion = LiveRegionMode.Polite },
-        color = MaterialTheme.colorScheme.error,
-        style = MaterialTheme.typography.bodyMedium,
-    )
 }
 
 /**

@@ -1,0 +1,152 @@
+package dev.imagh.pft.recurring
+
+import dev.imagh.pft.ledger.ids.AccountId
+import dev.imagh.pft.ledger.matchers.shouldHaveCompleteAuditFields
+import dev.imagh.pft.ledger.transaction.TransactionType
+import dev.imagh.pft.ledger.validation.LedgerError
+import dev.imagh.pft.recurring.schedule.Frequency
+import dev.imagh.pft.recurring.schedule.RecurrenceSchedule
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
+
+/** The rule model: its audit fields and the agreement of its stored parts (plan ED4). */
+class RecurringRuleTest :
+    FunSpec({
+        context("audit fields") {
+            test("a transfer audits every column, tag ids sorted by text and joined with commas") {
+                val rule =
+                    aRule(
+                        type = TransactionType.TRANSFER,
+                        toAccountId = "a2",
+                        categoryId = null,
+                        tagIds = setOf("t2", "t10", "t1"),
+                        frequency = Frequency.WEEKLY,
+                        repeatEvery = 2,
+                        maxCount = 12,
+                        mode = RuleMode.AUTO,
+                    )
+
+                rule.shouldHaveCompleteAuditFields()
+                rule.auditFields() shouldBe
+                    mapOf(
+                        "name" to "Rent",
+                        "kind" to "RECURRING",
+                        "type" to "TRANSFER",
+                        "amount" to "100000",
+                        "account_id" to "a1",
+                        "to_account_id" to "a2",
+                        "category_id" to null,
+                        "tag_ids" to "t1,t10,t2",
+                        "frequency" to "WEEKLY",
+                        "repeat_every" to "2",
+                        "start_date" to "2026-11-01",
+                        "end_date" to null,
+                        "max_count" to "12",
+                        "mode" to "AUTO",
+                        "status" to "ACTIVE",
+                        "status_since" to null,
+                    )
+            }
+
+            test("a paused rule with an end date audits its status and the date it began") {
+                val rule =
+                    aRule(
+                        kind = RuleKind.SUBSCRIPTION,
+                        endDate = day(2027, 3, 1),
+                        status = RuleStatus.PAUSED,
+                        statusSince = day(2026, 12, 5),
+                    )
+
+                rule.shouldHaveCompleteAuditFields()
+                rule.auditFields()["kind"] shouldBe "SUBSCRIPTION"
+                rule.auditFields()["end_date"] shouldBe "2027-03-01"
+                rule.auditFields()["status"] shouldBe "PAUSED"
+                rule.auditFields()["status_since"] shouldBe "2026-12-05"
+                rule.auditFields()["tag_ids"] shouldBe null
+            }
+        }
+
+        test("the schedule getter rebuilds the schedule from the stored parts") {
+            val rule = aRule(frequency = Frequency.YEARLY, repeatEvery = 3, endDate = day(2040, 1, 1))
+
+            rule.schedule shouldBe RecurrenceSchedule(Frequency.YEARLY, 3, day(2026, 11, 1), day(2040, 1, 1), null)
+        }
+
+        context("construction fails closed when the parts disagree") {
+            test("a transfer without a destination account") {
+                shouldThrow<IllegalArgumentException> {
+                    aRule(type = TransactionType.TRANSFER, toAccountId = null, categoryId = null)
+                }
+            }
+
+            test("a transfer with a category") {
+                shouldThrow<IllegalArgumentException> {
+                    aRule(type = TransactionType.TRANSFER, toAccountId = "a2", categoryId = "c1")
+                }
+            }
+
+            test("an expense with a destination account") {
+                shouldThrow<IllegalArgumentException> { aRule(toAccountId = "a2") }
+            }
+
+            test("an income with a destination account") {
+                shouldThrow<IllegalArgumentException> { aRule(type = TransactionType.INCOME, toAccountId = "a2") }
+            }
+
+            test("a subscription that is income") {
+                shouldThrow<IllegalArgumentException> {
+                    aRule(kind = RuleKind.SUBSCRIPTION, type = TransactionType.INCOME)
+                }
+            }
+
+            test("a subscription that is a transfer") {
+                shouldThrow<IllegalArgumentException> {
+                    aRule(
+                        kind = RuleKind.SUBSCRIPTION,
+                        type = TransactionType.TRANSFER,
+                        toAccountId = "a2",
+                        categoryId = null,
+                    )
+                }
+            }
+
+            test("a paused rule that does not say since when") {
+                shouldThrow<IllegalArgumentException> { aRule(status = RuleStatus.PAUSED, statusSince = null) }
+            }
+
+            test("a cancelled rule that does not say since when") {
+                shouldThrow<IllegalArgumentException> { aRule(status = RuleStatus.CANCELLED, statusSince = null) }
+            }
+
+            test("an active rule that says since when") {
+                shouldThrow<IllegalArgumentException> {
+                    aRule(status = RuleStatus.ACTIVE, statusSince = day(2026, 12, 1))
+                }
+            }
+
+            test("a schedule that ends on a date and after a count") {
+                shouldThrow<LedgerError.InvalidRange> { aRule(endDate = day(2027, 1, 1), maxCount = 3) }
+            }
+
+            test("a schedule with a step of zero") {
+                shouldThrow<LedgerError.InvalidRange> { aRule(repeatEvery = 0) }
+            }
+
+            test("the error messages carry no content") {
+                val error =
+                    shouldThrow<IllegalArgumentException> { aRule(name = "Secret rent", toAccountId = "acct-private") }
+
+                error.message!!.contains("Secret") shouldBe false
+                error.message!!.contains("acct-private") shouldBe false
+            }
+        }
+
+        test("a valid transfer, a valid subscription and paused and cancelled rules construct") {
+            aRule(type = TransactionType.TRANSFER, toAccountId = "a2", categoryId = null).toAccountId shouldBe
+                AccountId("a2")
+            aRule(kind = RuleKind.SUBSCRIPTION).kind shouldBe RuleKind.SUBSCRIPTION
+            aRule(status = RuleStatus.PAUSED, statusSince = day(2026, 12, 1)).status shouldBe RuleStatus.PAUSED
+            aRule(status = RuleStatus.CANCELLED, statusSince = day(2026, 12, 1)).status shouldBe RuleStatus.CANCELLED
+        }
+    })

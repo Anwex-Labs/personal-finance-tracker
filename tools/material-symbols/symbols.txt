@@ -40,6 +40,7 @@ north_east north_east
 more_horiz more_horiz
 backspace backspace
 donut_small donut_small
+repeat repeat
 
 # --- Food and drink ---
 restaurant restaurant

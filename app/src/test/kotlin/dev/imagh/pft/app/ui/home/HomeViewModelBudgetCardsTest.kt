@@ -181,7 +181,13 @@ class HomeViewModelBudgetCardsTest {
         val vm =
             HomeViewModel(
                 services.identity,
-                HomeReads(services.transactionQueries, services.budgetProgress, services.settings),
+                HomeReads(
+                    services.transactionQueries,
+                    services.budgetProgress,
+                    services.settings,
+                    services.recurringOverview,
+                    services.recurringCatchUp,
+                ),
                 { NameLookups.read(services.accounts, services.categories, services.tags) },
                 counting,
                 TransactionUndo(services.transactions),

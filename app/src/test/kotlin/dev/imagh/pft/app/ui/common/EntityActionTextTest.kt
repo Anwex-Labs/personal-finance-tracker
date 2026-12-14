@@ -30,6 +30,11 @@ class EntityActionTextTest {
                 EntityAction.REORDER to "Couldn't move. Try again.",
                 EntityAction.VERIFY to "Couldn't mark it verified. Try again.",
                 EntityAction.PIN_TO_HOME to "Couldn't change what Home shows. Try again.",
+                EntityAction.CONFIRM to "Couldn't add it. Try again.",
+                EntityAction.SKIP to "Couldn't skip it. Try again.",
+                EntityAction.PAUSE to "Couldn't pause it. Try again.",
+                EntityAction.RESUME to "Couldn't resume it. Try again.",
+                EntityAction.CANCEL to "Couldn't cancel it. Try again.",
             )
     }
 }

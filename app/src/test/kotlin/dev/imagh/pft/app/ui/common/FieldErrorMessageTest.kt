@@ -88,4 +88,22 @@ class FieldErrorMessageTest {
         show(FieldError.TooMany(50))
         compose.onNodeWithText("Choose at most 50").assertIsDisplayed()
     }
+
+    @Test
+    fun `OutOfRange names its bounds`() {
+        show(FieldError.OutOfRange(1, 99))
+        compose.onNodeWithText("Enter a whole number from 1 to 99").assertIsDisplayed()
+    }
+
+    @Test
+    fun `Unavailable asks for another choice`() {
+        show(FieldError.Unavailable)
+        compose.onNodeWithText("No longer available. Choose another").assertIsDisplayed()
+    }
+
+    @Test
+    fun `StartTooOld names how far back a first date may be`() {
+        show(FieldError.StartTooOld(366))
+        compose.onNodeWithText("The first date can be at most 366 days ago").assertIsDisplayed()
+    }
 }

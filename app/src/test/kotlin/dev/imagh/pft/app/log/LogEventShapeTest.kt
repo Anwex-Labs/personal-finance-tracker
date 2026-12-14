@@ -29,6 +29,14 @@ class LogEventShapeTest {
             LogEvent.EntityActionFailed(EntityKind.TRANSACTION, EntityAction.VERIFY),
             LogEvent.EntitySaveFailed(EntityKind.TRANSACTION),
             LogEvent.EntityActionFailed(EntityKind.BUDGET, EntityAction.DELETE),
+            LogEvent.RecurringCatchUpRan(
+                created = 1,
+                pending = 2,
+                blocked = 3,
+                failedRules = 4,
+                took = Duration.ofMillis(5),
+            ),
+            LogEvent.RecurringCatchUpFailed,
         )
 
     /** Exhaustive with no `else`: a new [LogEvent] subclass without a sample is a compile error. */
@@ -42,6 +50,8 @@ class LogEventShapeTest {
             is LogEvent.SetupFailed -> Unit
             is LogEvent.EntityActionFailed -> Unit
             is LogEvent.EntitySaveFailed -> Unit
+            is LogEvent.RecurringCatchUpRan -> Unit
+            is LogEvent.RecurringCatchUpFailed -> Unit
         }
 
     private fun isAllowed(type: Class<*>): Boolean =

@@ -83,6 +83,39 @@ sealed interface LogEvent {
     ) : LogEvent {
         override fun line(): String = render("entity_save_failed", "kind" to LogValue(kind))
     }
+
+    /**
+     * A foreground catch-up of recurring rules finished in [took]: it made [created] transactions (AUTO),
+     * [pending] waiting dates (ask first) and [blocked] dates the ledger refused, and [failedRules] rules
+     * failed and will be retried at the next start. Counts and a duration only: never a rule, a name, an
+     * amount or a date (SEC-5).
+     */
+    data class RecurringCatchUpRan(
+        val created: Int,
+        val pending: Int,
+        val blocked: Int,
+        val failedRules: Int,
+        val took: Duration,
+    ) : LogEvent {
+        override fun line(): String =
+            render(
+                "recurring_catch_up_ran",
+                "created" to LogValue(created),
+                "pending" to LogValue(pending),
+                "blocked" to LogValue(blocked),
+                "failed_rules" to LogValue(failedRules),
+                "ms" to LogValue(took.toMillis()),
+            )
+    }
+
+    /**
+     * A foreground catch-up failed outside its per-rule boundary (reading the rules, for example); nothing
+     * more was attempted and the next start tries again. It carries no fields: not the exception, and no
+     * rule, amount or date.
+     */
+    data object RecurringCatchUpFailed : LogEvent {
+        override fun line(): String = render("recurring_catch_up_failed")
+    }
 }
 
 /**
@@ -104,6 +137,9 @@ enum class EntityKind {
 
     /** A budget (slice D, first emitted by the Budgets tab's list actions). */
     BUDGET,
+
+    /** A recurring rule or subscription, or one of its dates (slice E, the Recurring screen's confirm sheet). */
+    RECURRING_RULE,
 }
 
 /**
@@ -131,6 +167,21 @@ enum class EntityAction {
 
     /** Show a budget on Home, or remove it from there (slice D D4d). */
     PIN_TO_HOME,
+
+    /** Accept a recurring date as a transaction (slice E E4b). */
+    CONFIRM,
+
+    /** Decline a recurring date (slice E E4b). */
+    SKIP,
+
+    /** Put a recurring rule on hold (slice E E4d). */
+    PAUSE,
+
+    /** Start a paused or cancelled recurring rule again (slice E E4d). */
+    RESUME,
+
+    /** Stop a recurring rule for good (slice E E4d). */
+    CANCEL,
 }
 
 /**

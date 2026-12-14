@@ -61,6 +61,12 @@ class RoomTestKit(
     /** Budget limit revisions. */
     val budgetRevisionRepository = services.budgetRevisionRepository
 
+    /** Recurring rules with their tags. */
+    val recurringRuleRepository = services.recurringRuleRepository
+
+    /** Recurring occurrences, one row per rule and due date. */
+    val occurrenceRepository = services.occurrenceRepository
+
     /** Transactions. */
     val transactionRepository = services.transactionRepository
 
@@ -99,6 +105,15 @@ class RoomTestKit(
 
     /** Budgets: create, edit, archive, unarchive, delete, restore, read, list and the assignable list. */
     val budgets = services.budgets
+
+    /** Recurring rules: create, edit, pause, resume, cancel, delete and restore. */
+    val recurring = services.recurring
+
+    /** Catch-up, confirm and skip of recurring dates. */
+    val recurringCatchUp = services.recurringCatchUp
+
+    /** The Recurring screen's lists, Home's reminder and a rule's detail. */
+    val recurringOverview = services.recurringOverview
 
     /** The month list, search and balances. */
     val transactionQueries = services.transactionQueries

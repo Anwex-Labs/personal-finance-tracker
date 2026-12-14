@@ -46,7 +46,7 @@ class LaunchRoutingTest {
         runBlocking { RoomTestKit(database).identity.initialise("Existing", "Old phone") }
         compose.setContent {
             PftTheme(ThemePrefs(dynamicColor = false)) {
-                PftRoot(AppContainer({ DatabaseStartup.Ready(database) }))
+                PftRoot(AppContainer({ DatabaseStartup.Ready(database) }, attachCatchUp = {}))
             }
         }
 

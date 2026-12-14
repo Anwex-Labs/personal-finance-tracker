@@ -43,7 +43,7 @@ class LaunchViewModelTest {
         database.close()
     }
 
-    private fun readyContainer() = AppContainer({ DatabaseStartup.Ready(database) })
+    private fun readyContainer() = AppContainer({ DatabaseStartup.Ready(database) }, attachCatchUp = {})
 
     private fun launch(container: AppContainer): LaunchViewModel =
         ViewModelProvider(store, LaunchViewModel.factory(container, Dispatchers.IO))[LaunchViewModel::class.java]
@@ -53,15 +53,20 @@ class LaunchViewModelTest {
 
     private suspend fun AppContainer.services() = (open() as AppStart.Ready).services
 
+    private suspend fun AppContainer.runs() = (open() as AppStart.Ready).catchUpRuns
+
     @Test
     fun `it starts in Opening, before the database has answered`() {
         val gate = CountDownLatch(1)
         val vm =
             launch(
-                AppContainer({
-                    gate.await(10, TimeUnit.SECONDS)
-                    DatabaseStartup.Ready(database)
-                }),
+                AppContainer(
+                    {
+                        gate.await(10, TimeUnit.SECONDS)
+                        DatabaseStartup.Ready(database)
+                    },
+                    attachCatchUp = {},
+                ),
             )
 
         try {
@@ -77,7 +82,8 @@ class LaunchViewModelTest {
             val container = readyContainer()
             val vm = launch(container)
 
-            vm.settled() shouldBe LaunchState.Ready(container.services(), hasIdentity = false)
+            vm.settled() shouldBe
+                LaunchState.Ready(container.services(), hasIdentity = false, catchUpRuns = container.runs())
         }
 
     @Test
@@ -89,8 +95,19 @@ class LaunchViewModelTest {
 
             val state = vm.settled()
 
-            state shouldBe LaunchState.Ready(container.services(), hasIdentity = true)
+            state shouldBe LaunchState.Ready(container.services(), hasIdentity = true, catchUpRuns = container.runs())
             (state as LaunchState.Ready).services shouldBeSameInstanceAs container.services()
+        }
+
+    @Test
+    fun `Ready carries the run counter the container opened with, for the screens to reload on`() =
+        runSuspending {
+            val container = readyContainer()
+            val vm = launch(container)
+
+            val state = vm.settled() as LaunchState.Ready
+
+            state.catchUpRuns shouldBeSameInstanceAs container.runs()
         }
 
     @Test
@@ -111,7 +128,7 @@ class LaunchViewModelTest {
     @Test
     fun `an unavailable key is KeyUnavailable with its reason`() =
         runSuspending {
-            val vm = launch(AppContainer({ DatabaseStartup.KeyUnavailable(Reason.KEK_MISSING) }))
+            val vm = launch(AppContainer({ DatabaseStartup.KeyUnavailable(Reason.KEK_MISSING) }, attachCatchUp = {}))
 
             vm.settled() shouldBe LaunchState.KeyUnavailable(Reason.KEK_MISSING)
         }

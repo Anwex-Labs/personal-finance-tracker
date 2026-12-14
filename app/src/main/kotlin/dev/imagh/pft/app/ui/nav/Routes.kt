@@ -63,6 +63,12 @@ object Routes {
      */
     const val SEARCH = "search"
 
+    /**
+     * The recurring rules and subscriptions list (slice E E4b, plan ED15). A direct child of [MAIN], so More and Home
+     * can both push it; it is not a tab, so the tab bar is hidden on it. It takes no argument.
+     */
+    const val RECURRING = "recurring"
+
     /** The argument name of an entity's id in the edit routes. */
     const val ARG_ID = "id"
 
@@ -80,6 +86,15 @@ object Routes {
 
     /** The budget form: create when no id is given, edit when `id` is a budget's id. Build it with [budgetEdit]. */
     const val BUDGET_EDIT = "$BUDGET_EDIT_BASE?$ARG_ID={$ARG_ID}"
+
+    /**
+     * One recurring rule's detail, a direct child of [MAIN] (slice E E4d). The `id` argument is untrusted text, judged
+     * by the ViewModel. Build it with [recurringDetail].
+     */
+    const val RECURRING_DETAIL = "$RECURRING_DETAIL_BASE?$ARG_ID={$ARG_ID}"
+
+    /** The recurring rule form: create when no id is given, edit when `id` is a rule's id (slice E E4c). */
+    const val RECURRING_EDIT = "$RECURRING_EDIT_BASE?$ARG_ID={$ARG_ID}"
 
     /** The account form: create when no id is given, edit when `id` is an account's id. Build it with [accountEdit]. */
     const val ACCOUNT_EDIT = "$ACCOUNT_EDIT_BASE?$ARG_ID={$ARG_ID}"
@@ -158,6 +173,13 @@ object Routes {
     fun budgetEdit(id: String? = null): String =
         if (id == null) BUDGET_EDIT_BASE else "$BUDGET_EDIT_BASE?$ARG_ID=${Uri.encode(id)}"
 
+    /** The route that opens the detail of recurring rule [id], encoded (the id is untrusted text at the other end). */
+    fun recurringDetail(id: String): String = "$RECURRING_DETAIL_BASE?$ARG_ID=${Uri.encode(id)}"
+
+    /** The route that opens the recurring rule form: for a new rule when [id] is null, else for rule [id]. */
+    fun recurringEdit(id: String? = null): String =
+        if (id == null) RECURRING_EDIT_BASE else "$RECURRING_EDIT_BASE?$ARG_ID=${Uri.encode(id)}"
+
     /** The route that opens the account form: for a new account when [id] is null, else for account [id]. */
     fun accountEdit(id: String? = null): String =
         if (id == null) ACCOUNT_EDIT_BASE else "$ACCOUNT_EDIT_BASE?$ARG_ID=${Uri.encode(id)}"
@@ -172,6 +194,12 @@ private const val BUDGET_DETAIL_BASE = "budgets/detail"
 
 /** The budget form's path without its argument; the one place it is written. */
 private const val BUDGET_EDIT_BASE = "budgets/edit"
+
+/** The recurring rule detail's path without its argument; the one place it is written. */
+private const val RECURRING_DETAIL_BASE = "recurring/detail"
+
+/** The recurring rule form's path without its argument; the one place it is written. */
+private const val RECURRING_EDIT_BASE = "recurring/edit"
 
 /** The account form's path without its argument; the one place it is written. */
 private const val ACCOUNT_EDIT_BASE = "accounts/edit"

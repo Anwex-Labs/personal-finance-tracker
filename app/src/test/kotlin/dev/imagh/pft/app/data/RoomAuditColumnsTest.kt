@@ -70,7 +70,7 @@ class RoomAuditColumnsTest {
     }
 
     @Test
-    fun `the audited keys held in another table are budget ids, line tag ids and budget scope ids`() {
+    fun `the audited keys held in another table are budget ids, line tag ids, budget scope ids and rule tag ids`() {
         val declared = AuditedTables.all.associate { it.table to it.keysStoredIn }.filterValues { it.isNotEmpty() }
 
         declared shouldBe
@@ -78,6 +78,7 @@ class RoomAuditColumnsTest {
                 "ledger_transaction" to mapOf("budget_ids" to "budget_transaction"),
                 "transaction_line" to mapOf("tag_ids" to "transaction_line_tag"),
                 "budget" to mapOf("category_ids" to "budget_category", "tag_ids" to "budget_tag"),
+                "recurring_rule" to mapOf("tag_ids" to "recurring_rule_tag"),
             )
     }
 

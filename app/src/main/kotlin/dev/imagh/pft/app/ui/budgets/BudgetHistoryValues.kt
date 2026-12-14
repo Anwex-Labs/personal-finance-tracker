@@ -1,13 +1,11 @@
 package dev.imagh.pft.app.ui.budgets
 
 import dev.imagh.pft.app.ui.common.HistoryNames
+import dev.imagh.pft.app.ui.common.ids
+import dev.imagh.pft.app.ui.common.inNameOrder
+import dev.imagh.pft.app.ui.common.moneyText
 import dev.imagh.pft.budget.period.PeriodType
-import dev.imagh.pft.money.Paise
-import dev.imagh.pft.money.PaiseFormat
 import java.math.BigDecimal
-
-/** The separator the audit trail puts between the ids of a budget's categories or tags. */
-internal const val ID_SEPARATOR = ","
 
 /** Basis points are hundredths of a percent. */
 private const val BPS_SCALE = 2
@@ -26,7 +24,7 @@ internal class BudgetValueRendering(
     fun text(raw: String?): String = raw ?: unknown
 
     /** An amount of paise as money, or unknown. */
-    fun money(raw: String?): String = raw?.toLongOrNull()?.let { PaiseFormat.format(Paise(it)) } ?: unknown
+    fun money(raw: String?): String = moneyText(raw, unknown)
 
     /** A period type by its name, or unknown. */
     fun period(raw: String?): String =
@@ -49,22 +47,11 @@ internal class BudgetValueRendering(
         if (state[SCOPE_KIND] == OVERALL) return texts.values.allSpending
         val categories = ids(state[CATEGORY_IDS]).map { names.categories[it] }
         val tags = ids(state[TAG_IDS]).map { names.tags[it] }
-        return (categories.inNameOrder() + tags.inNameOrder())
+        return (categories.inNameOrder(unknown) + tags.inNameOrder(unknown))
             .ifEmpty { listOf(unknown) }
             .joinToString(", ")
     }
-
-    /** Names ignoring case, then exactly; a record with no name last, as unknown. A total order. */
-    private fun List<String?>.inNameOrder(): List<String> =
-        sortedWith(
-            compareBy<String?> { it == null }
-                .thenBy(String.CASE_INSENSITIVE_ORDER) { it.orEmpty() }
-                .thenBy { it.orEmpty() },
-        ).map { it ?: unknown }
 }
-
-/** The ids in a stored, comma-joined list; blank pieces are dropped. */
-internal fun ids(raw: String?): List<String> = raw?.split(ID_SEPARATOR).orEmpty().filter { it.isNotBlank() }
 
 /** The audit column that says whether a budget covers all spending or chosen records. */
 internal const val SCOPE_KIND = "scope_kind"

@@ -1,15 +1,12 @@
 package dev.imagh.pft.app.ui.transactions
 
 import dev.imagh.pft.app.ui.common.HistoryNames
-import dev.imagh.pft.app.ui.common.named
+import dev.imagh.pft.app.ui.common.resolve
 import dev.imagh.pft.budget.BudgetNames
 import dev.imagh.pft.ledger.audit.AuditEntry
 import dev.imagh.pft.ledger.audit.AuditQueries
 import dev.imagh.pft.ledger.identity.IdentityService
-import dev.imagh.pft.ledger.ids.AccountId
 import dev.imagh.pft.ledger.ids.BudgetId
-import dev.imagh.pft.ledger.ids.CategoryId
-import dev.imagh.pft.ledger.ids.TagId
 import dev.imagh.pft.ledger.ids.TransactionId
 import dev.imagh.pft.ledger.query.RecordNames
 import dev.imagh.pft.ledger.transaction.LedgerTransaction
@@ -99,15 +96,9 @@ internal class HistorySource(
         transaction: LedgerTransaction,
     ): HistoryNames {
         val refs = TransactionHistoryMapper.referencedIds(entries)
-        val devices = refs.devices + transaction.meta.createdOnDeviceId
-        return HistoryNames(
-            accounts = refs.accounts.named { names.account(AccountId(it)) },
-            categories = refs.categories.named { names.category(CategoryId(it)) },
-            tags = refs.tags.named { names.tag(TagId(it)) },
-            budgets = refs.budgets.named { budgetNames.name(BudgetId(it)) },
-            users = identity.users().associate { it.id to it.displayName },
-            devices = devices.mapNotNull { id -> identity.device(id)?.let { id to it.label } }.toMap(),
-        )
+        return refs
+            .copy(devices = refs.devices + transaction.meta.createdOnDeviceId)
+            .resolve(identity, names) { budgetNames.name(BudgetId(it)) }
     }
 
     /** The name of each budget in [ids] that has one, whatever its state (archived and deleted ones included). */

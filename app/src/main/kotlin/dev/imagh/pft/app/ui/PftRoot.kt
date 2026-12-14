@@ -38,6 +38,7 @@ fun PftRoot(
             DataUnavailableScreen(DataUnavailableCause.KeyUnavailable(current.reason), modifier)
         LaunchState.IdentityCorrupt ->
             DataUnavailableScreen(DataUnavailableCause.IdentityCorrupt, modifier)
-        is LaunchState.Ready -> PftNavHost(current.services, current.hasIdentity, modifier)
+        is LaunchState.Ready ->
+            PftNavHost(current.services, current.hasIdentity, modifier, catchUpRuns = current.catchUpRuns)
     }
 }

@@ -22,6 +22,8 @@ import dev.imagh.pft.ledger.ids.BudgetId
 import dev.imagh.pft.ledger.ids.BudgetRevisionId
 import dev.imagh.pft.ledger.ids.CategoryId
 import dev.imagh.pft.ledger.ids.DeviceId
+import dev.imagh.pft.ledger.ids.OccurrenceId
+import dev.imagh.pft.ledger.ids.RecurringRuleId
 import dev.imagh.pft.ledger.ids.TagId
 import dev.imagh.pft.ledger.ids.TransactionId
 import dev.imagh.pft.ledger.ids.TransactionLineId
@@ -35,6 +37,13 @@ import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.ledger.transaction.TxnSource
 import dev.imagh.pft.ledger.transaction.TxnState
 import dev.imagh.pft.money.Paise
+import dev.imagh.pft.recurring.Occurrence
+import dev.imagh.pft.recurring.OccurrenceState
+import dev.imagh.pft.recurring.RecurringRule
+import dev.imagh.pft.recurring.RuleKind
+import dev.imagh.pft.recurring.RuleMode
+import dev.imagh.pft.recurring.RuleStatus
+import dev.imagh.pft.recurring.schedule.Frequency
 import java.time.Instant
 import java.time.LocalDate
 
@@ -183,6 +192,45 @@ object AuditedTables {
                     limitAmount = Paise(800_00),
                 ),
             ),
+            // `tag_ids` has no column: a rule's tags are rows of `recurring_rule_tag`, a listed non-entity table,
+            // audited as the sorted ids joined with `,` (slice E plan §4). The sample is a paused TRANSFER with
+            // an end date, so `to_account_id`, `end_date` and `status_since` are set; `category_id` and
+            // `max_count` cannot be (a transfer has no category, a rule has at most one end), and the check
+            // compares the audited key set, which holds every key whether or not its value is null.
+            AuditedTable(
+                "recurring_rule",
+                RecurringRule(
+                    EntityMeta(RecurringRuleId("rule-1"), at, at, UserId("user-1"), DeviceId("device-1")),
+                    name = "Monthly saving",
+                    kind = RuleKind.RECURRING,
+                    type = TransactionType.TRANSFER,
+                    amount = Paise(500_000),
+                    accountId = AccountId("acc-1"),
+                    toAccountId = AccountId("acc-2"),
+                    categoryId = null,
+                    tagIds = setOf(TagId("tag-b"), TagId("tag-a")),
+                    frequency = Frequency.MONTHLY,
+                    repeatEvery = 1,
+                    startDate = LocalDate.of(2026, 11, 1),
+                    endDate = LocalDate.of(2027, 10, 31),
+                    maxCount = null,
+                    mode = RuleMode.CONFIRM,
+                    status = RuleStatus.PAUSED,
+                    statusSince = LocalDate.of(2026, 12, 1),
+                ),
+                keysStoredIn = mapOf("tag_ids" to "recurring_rule_tag"),
+            ),
+            // Every column of `recurring_occurrence` is audited, none allowlisted.
+            AuditedTable(
+                "recurring_occurrence",
+                Occurrence(
+                    EntityMeta(OccurrenceId("occ-1"), at, at, UserId("user-1"), DeviceId("device-1")),
+                    ruleId = RecurringRuleId("rule-1"),
+                    dueDate = LocalDate.of(2026, 11, 1),
+                    state = OccurrenceState.CREATED,
+                    transactionId = TransactionId("txn-1"),
+                ),
+            ),
             AuditedTable("sample_thing", SampleThing(meta, "Chai", Paise(2_500), "hot")),
         )
 
@@ -205,6 +253,8 @@ object AuditedTables {
      * `tag_ids` (see [AuditedTable.keysStoredIn]); `budget_transaction` holds a transaction's manual budget
      * assignments, audited as the transaction's `budget_ids` (written by `RoomTransactionRepository` since D3b).
      * None has meta columns or a row of its own to audit.
+     *
+     * `recurring_rule_tag` (slice E E3) is the same shape: a rule's tags, audited as the rule's `tag_ids`.
      */
     val notEntityTables: Set<String> =
         setOf(
@@ -216,6 +266,7 @@ object AuditedTables {
             "budget_category",
             "budget_tag",
             "budget_transaction",
+            "recurring_rule_tag",
             "transaction_fts",
             "transaction_fts_segments",
             "transaction_fts_segdir",

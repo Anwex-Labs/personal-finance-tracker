@@ -52,5 +52,8 @@ fun LedgerError.toFieldError(): FieldError? =
         // hides the field for an income and offers only assignable budgets, so this is a guard and its message
         // is form-level (D4g), never a field of the form and never carrying a budget's name.
         is LedgerError.NotAssignable,
+        // A recurring date confirmed after it was skipped, or skipped after it was confirmed (slice E ED5): the
+        // recurring screens (E4) show it as a form-level message; no field of any form is at fault.
+        is LedgerError.AlreadyHandled,
         -> null
     }

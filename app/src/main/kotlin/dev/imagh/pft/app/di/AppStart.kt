@@ -1,6 +1,7 @@
 package dev.imagh.pft.app.di
 
 import dev.imagh.pft.app.security.DbKeyUnavailable
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * How [AppContainer.open] ended, as the rest of the app needs to know it: the services to use, or the
@@ -9,9 +10,14 @@ import dev.imagh.pft.app.security.DbKeyUnavailable
  * start without touching data, as `DatabaseStartup` documents.
  */
 sealed interface AppStart {
-    /** The database is open; [services] is the object graph over it. */
+    /**
+     * The database is open; [services] is the object graph over it, and [catchUpRuns] is the run counter of the
+     * one foreground catch-up trigger the container built (`ForegroundCatchUp.runs`), which screens collect to
+     * reload when a run wrote something.
+     */
     data class Ready(
         val services: AppServices,
+        val catchUpRuns: StateFlow<Int>,
     ) : AppStart
 
     /** The database key cannot be produced; [reason] is a fixed code that is safe to show. */

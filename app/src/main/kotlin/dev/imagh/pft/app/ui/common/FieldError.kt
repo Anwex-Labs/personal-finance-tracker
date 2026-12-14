@@ -43,6 +43,20 @@ sealed interface FieldError {
     data class TooMany(
         val max: Int,
     ) : FieldError
+
+    /** A whole-number field's text is not an ASCII whole number from [min] to [max] (inclusive). */
+    data class OutOfRange(
+        val min: Int,
+        val max: Int,
+    ) : FieldError
+
+    /** A chosen account, category or tag can no longer be used: archived, deleted or gone since the form opened. */
+    data object Unavailable : FieldError
+
+    /** A first date is more than [days] days before today (a new recurring rule's limit). */
+    data class StartTooOld(
+        val days: Int,
+    ) : FieldError
 }
 
 /** The text the user reads for this error, from string resources (never from typed content). */
@@ -58,4 +72,7 @@ internal fun FieldError.message(): String =
         FieldError.InvalidPercent -> stringResource(R.string.field_invalid_percent)
         FieldError.EndsBeforeStart -> stringResource(R.string.field_ends_before_start)
         is FieldError.TooMany -> stringResource(R.string.field_too_many, max)
+        is FieldError.OutOfRange -> stringResource(R.string.field_out_of_range, min, max)
+        FieldError.Unavailable -> stringResource(R.string.field_unavailable)
+        is FieldError.StartTooOld -> stringResource(R.string.field_start_too_old, days)
     }

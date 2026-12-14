@@ -64,7 +64,7 @@ class TabNavigationFlowTest {
         compose.setContent {
             activity = LocalContext.current as ComponentActivity
             PftTheme(ThemePrefs(dynamicColor = false)) {
-                PftRoot(AppContainer({ DatabaseStartup.Ready(database) }))
+                PftRoot(AppContainer({ DatabaseStartup.Ready(database) }, attachCatchUp = {}))
             }
         }
         if (ready == HOME_MARKER) compose.awaitHomeLoaded() else awaitText(ready)

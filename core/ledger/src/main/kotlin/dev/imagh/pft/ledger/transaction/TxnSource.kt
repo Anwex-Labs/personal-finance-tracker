@@ -1,8 +1,10 @@
 package dev.imagh.pft.ledger.transaction
 
 /**
- * Where a transaction came from. Only [MANUAL] has an entry point in slice C; each other source gets
- * its own in the slice that builds it (recurring in E2, SMS and email in M1b, import in I1).
+ * Where a transaction came from. [MANUAL] is written by [TransactionService.create] and
+ * [TransferService.create]; [RECURRING] by [TransactionService.createRecurring] and
+ * [TransferService.createRecurring], which only `:core:recurring` calls. The other sources get their own
+ * entry point in the slice that builds them (SMS and email in M1b, import in I1).
  */
 enum class TxnSource {
     /** Typed in by the user. */

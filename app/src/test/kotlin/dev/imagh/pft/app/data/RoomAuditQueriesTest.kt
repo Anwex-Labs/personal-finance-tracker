@@ -15,7 +15,15 @@ import dev.imagh.pft.ledger.audit.AuditEntry
 import dev.imagh.pft.ledger.audit.AuditSource
 import dev.imagh.pft.ledger.ids.AuditEntryId
 import dev.imagh.pft.ledger.ids.BudgetId
+import dev.imagh.pft.ledger.ids.RecurringRuleId
+import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.money.Paise
+import dev.imagh.pft.recurring.RecurringRule
+import dev.imagh.pft.recurring.RecurringRuleDraft
+import dev.imagh.pft.recurring.RuleKind
+import dev.imagh.pft.recurring.RuleMode
+import dev.imagh.pft.recurring.schedule.Frequency
+import dev.imagh.pft.recurring.schedule.RecurrenceSchedule
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
@@ -30,7 +38,8 @@ import java.time.LocalDate
 
 /**
  * `AuditQueries.forBudget` through the real stack (slice D D4e): a budget's own entries and those of all its limit
- * revisions, oldest first with a total order, and nothing from another budget or another kind of record.
+ * revisions, oldest first with a total order, and nothing from another budget or another kind of record; and
+ * `AuditQueries.forRecurringRule` (slice E E4e): a rule's own entries and its occurrences', the same way.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -174,5 +183,108 @@ class RoomAuditQueriesTest {
             create("Food")
 
             history("no-such-budget") shouldContainExactly emptyList()
+        }
+
+    private val today = LocalDate.of(2026, 12, 8)
+
+    private suspend fun rule(
+        world: QueryWorld,
+        name: String,
+    ): RecurringRule =
+        kit.recurring.create(
+            RecurringRuleDraft(
+                name = name,
+                kind = RuleKind.RECURRING,
+                type = TransactionType.EXPENSE,
+                amount = Paise(649_00),
+                accountId = world.bank.meta.id,
+                toAccountId = null,
+                categoryId = world.groceries.meta.id,
+                tagIds = emptySet(),
+                schedule = RecurrenceSchedule(Frequency.MONTHLY, 1, LocalDate.of(2026, 10, 1), null, null),
+                mode = RuleMode.CONFIRM,
+            ),
+            today,
+        )
+
+    private suspend fun recurringTrail(id: String) = kit.auditQueries.forRecurringRule(RecurringRuleId(id))
+
+    @Test
+    fun `forRecurringRule returns the rule's and its occurrences' entries in time order and none of another rule`() =
+        runSuspending {
+            val world = QueryWorld(kit).start()
+            val rent = rule(world, "Rent")
+            val other = rule(world, "Netflix")
+            kit.clock.advance(Duration.ofMinutes(1))
+            // Two of the rule's dates are handled, one of the other rule's lands between them.
+            kit.recurringCatchUp.skip(rent.meta.id, LocalDate.of(2026, 10, 1), today)
+            kit.clock.advance(Duration.ofMinutes(1))
+            kit.recurringCatchUp.skip(other.meta.id, LocalDate.of(2026, 10, 1), today)
+            kit.clock.advance(Duration.ofMinutes(1))
+            kit.recurringCatchUp.skip(rent.meta.id, LocalDate.of(2026, 11, 1), today)
+            kit.clock.advance(Duration.ofMinutes(1))
+            kit.recurring.pause(rent.meta.id, today)
+
+            val trail = recurringTrail(rent.meta.id.value)
+
+            trail.map { it.entityType to it.action } shouldContainExactly
+                listOf(
+                    "recurring_rule" to AuditAction.CREATE,
+                    "recurring_occurrence" to AuditAction.CREATE,
+                    "recurring_occurrence" to AuditAction.CREATE,
+                    "recurring_rule" to AuditAction.UPDATE,
+                )
+            trail.map { it.at } shouldContainExactly trail.map { it.at }.sorted()
+            val otherOccurrences = kit.occurrenceRepository.forRule(other.meta.id).map { it.meta.id.value }
+            trail.none { it.entityId == other.meta.id.value || it.entityId in otherOccurrences } shouldBe true
+        }
+
+    @Test
+    fun `forRecurringRule keeps a deleted rule's history and breaks a time tie by the entry id`() =
+        runSuspending {
+            val world = QueryWorld(kit).start()
+            val rent = rule(world, "Rent")
+            kit.recurringCatchUp.skip(rent.meta.id, LocalDate.of(2026, 10, 1), today)
+            val occurrence =
+                kit.occurrenceRepository
+                    .forRule(rent.meta.id)
+                    .single()
+                    .meta.id.value
+            kit.recurring.delete(rent.meta.id)
+            val at = Instant.parse("2030-01-01T00:00:00Z")
+            entry("zz-late-id", "recurring_rule", rent.meta.id.value, at)
+            entry("aa-early-id", "recurring_occurrence", occurrence, at)
+
+            val trail = recurringTrail(rent.meta.id.value)
+
+            trail.map { it.action }.contains(AuditAction.DELETE) shouldBe true
+            trail.takeLast(2).map { it.id.value } shouldContainExactly listOf("aa-early-id", "zz-late-id")
+        }
+
+    @Test
+    fun `forRecurringRule ignores another kind of record that shares an id, and an unknown rule is empty`() =
+        runSuspending {
+            val world = QueryWorld(kit).start()
+            val rent = rule(world, "Rent")
+            kit.recurringCatchUp.skip(rent.meta.id, LocalDate.of(2026, 10, 1), today)
+            val occurrence =
+                kit.occurrenceRepository
+                    .forRule(rent.meta.id)
+                    .single()
+                    .meta.id.value
+            val own = recurringTrail(rent.meta.id.value)
+            own.map { it.entityType to it.action } shouldContainExactly
+                listOf(
+                    "recurring_rule" to AuditAction.CREATE,
+                    "recurring_occurrence" to AuditAction.CREATE,
+                )
+            val at = Instant.parse("2030-01-01T00:00:00Z")
+            entry("x-category", "category", rent.meta.id.value, at)
+            entry("x-occurrence-as-rule", "recurring_occurrence", rent.meta.id.value, at)
+            entry("x-rule-as-occurrence", "recurring_rule", occurrence, at)
+            entry("x-category-as-occurrence", "category", occurrence, at)
+
+            recurringTrail(rent.meta.id.value).map { it.id } shouldContainExactly own.map { it.id }
+            recurringTrail("no-such-rule") shouldContainExactly emptyList()
         }
 }

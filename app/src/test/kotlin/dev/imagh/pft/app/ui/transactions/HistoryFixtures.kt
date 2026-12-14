@@ -31,6 +31,7 @@ internal object HistoryFixtures {
         vararg changes: Pair<String, Pair<String?, String?>>,
         user: UserId = akash,
         device: DeviceId = pixel,
+        source: AuditSource = AuditSource.MANUAL,
     ) = AuditEntry(
         id = AuditEntryId(id),
         entityType = subject.first,
@@ -39,7 +40,7 @@ internal object HistoryFixtures {
         changes = changes.associate { (field, pair) -> field to FieldChange(pair.first, pair.second) },
         userId = user,
         deviceId = device,
-        source = AuditSource.MANUAL,
+        source = source,
         at = Instant.parse(at),
     )
 

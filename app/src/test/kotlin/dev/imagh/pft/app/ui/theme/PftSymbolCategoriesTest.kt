@@ -53,6 +53,7 @@ class PftSymbolCategoriesTest {
             PftSymbol.MORE_HORIZ,
             PftSymbol.BACKSPACE,
             PftSymbol.DONUT_SMALL,
+            PftSymbol.REPEAT,
         )
 
     @Test

@@ -19,4 +19,9 @@ internal fun EntityAction.failureRes(): Int =
         EntityAction.REORDER -> R.string.entity_failed_reorder
         EntityAction.VERIFY -> R.string.entity_failed_verify
         EntityAction.PIN_TO_HOME -> R.string.entity_failed_pin_home
+        EntityAction.CONFIRM -> R.string.entity_failed_confirm
+        EntityAction.SKIP -> R.string.entity_failed_skip
+        EntityAction.PAUSE -> R.string.entity_failed_pause
+        EntityAction.RESUME -> R.string.entity_failed_resume
+        EntityAction.CANCEL -> R.string.entity_failed_cancel
     }

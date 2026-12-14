@@ -1,8 +1,15 @@
 package dev.imagh.pft.app.ui.common
 
 import dev.imagh.pft.ledger.audit.AuditEntry
+import dev.imagh.pft.ledger.identity.IdentityService
+import dev.imagh.pft.ledger.ids.AccountId
+import dev.imagh.pft.ledger.ids.CategoryId
 import dev.imagh.pft.ledger.ids.DeviceId
+import dev.imagh.pft.ledger.ids.TagId
 import dev.imagh.pft.ledger.ids.UserId
+import dev.imagh.pft.ledger.query.RecordNames
+import dev.imagh.pft.money.Paise
+import dev.imagh.pft.money.PaiseFormat
 import java.time.Instant
 
 /**
@@ -37,7 +44,7 @@ internal class HistoryNames(
  * @property devices the devices they wrote them on.
  * @property budgets budget ids (a transaction's history, D4g); empty for a history that points at none.
  */
-internal class HistoryRefs(
+internal data class HistoryRefs(
     val accounts: Set<String>,
     val categories: Set<String>,
     val tags: Set<String>,
@@ -45,6 +52,27 @@ internal class HistoryRefs(
     val devices: Set<DeviceId>,
     val budgets: Set<String> = emptySet(),
 )
+
+/**
+ * The names of everything these refs point at, read through [identity] (users and devices) and [names] (accounts,
+ * categories and tags, archived and deleted ones included). A record with no name is left out, so a missing name
+ * reads as the unknown word. Reads only; nothing is logged.
+ *
+ * @param budgetName the name of a budget id, for a history that points at budgets; none by default.
+ */
+internal suspend fun HistoryRefs.resolve(
+    identity: IdentityService,
+    names: RecordNames,
+    budgetName: suspend (String) -> String? = { null },
+): HistoryNames =
+    HistoryNames(
+        accounts = accounts.named { names.account(AccountId(it)) },
+        categories = categories.named { names.category(CategoryId(it)) },
+        tags = tags.named { names.tag(TagId(it)) },
+        users = identity.users().associate { it.id to it.displayName },
+        devices = devices.mapNotNull { id -> identity.device(id)?.let { id to it.label } }.toMap(),
+        budgets = budgets.named(budgetName),
+    )
 
 /**
  * How a moment and a person read.
@@ -83,3 +111,26 @@ internal fun HistoryNames.entryOf(
 /** The name of each id in this set that has one; a blank id (never stored) is skipped, not looked up. */
 internal suspend fun Set<String>.named(lookup: suspend (String) -> String?): Map<String, String> =
     filter { it.isNotBlank() }.mapNotNull { id -> lookup(id)?.let { id to it } }.toMap()
+
+/** The separator the audit trail puts between the ids of a record's categories, tags or other id lists. */
+internal const val ID_SEPARATOR = ","
+
+/** The ids in a stored, comma-joined list; blank pieces are dropped. */
+internal fun ids(raw: String?): List<String> = raw?.split(ID_SEPARATOR).orEmpty().filter { it.isNotBlank() }
+
+/** A stored amount of paise as money ("₹649.00"), or [unknown] when it is missing or not a whole number. */
+internal fun moneyText(
+    raw: String?,
+    unknown: String,
+): String = raw?.toLongOrNull()?.let { PaiseFormat.format(Paise(it)) } ?: unknown
+
+/**
+ * These names ignoring case, then exactly, a record with no name (null) last and read as [unknown]. A total order,
+ * so a list of tags or categories reads the same whatever order its ids were stored in.
+ */
+internal fun List<String?>.inNameOrder(unknown: String): List<String> =
+    sortedWith(
+        compareBy<String?> { it == null }
+            .thenBy(String.CASE_INSENSITIVE_ORDER) { it.orEmpty() }
+            .thenBy { it.orEmpty() },
+    ).map { it ?: unknown }

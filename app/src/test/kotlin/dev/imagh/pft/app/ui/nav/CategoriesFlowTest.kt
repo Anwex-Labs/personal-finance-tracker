@@ -73,7 +73,7 @@ class CategoriesFlowTest {
         compose.setContent {
             activity = LocalContext.current as ComponentActivity
             PftTheme(ThemePrefs(dynamicColor = false)) {
-                PftRoot(AppContainer({ DatabaseStartup.Ready(database) }))
+                PftRoot(AppContainer({ DatabaseStartup.Ready(database) }, attachCatchUp = {}))
             }
         }
         compose.awaitHomeLoaded()

@@ -1,13 +1,11 @@
 package dev.imagh.pft.app.ui.budgets
 
 import dev.imagh.pft.app.ui.common.HistoryNames
-import dev.imagh.pft.app.ui.common.named
+import dev.imagh.pft.app.ui.common.resolve
 import dev.imagh.pft.ledger.audit.AuditEntry
 import dev.imagh.pft.ledger.audit.AuditQueries
 import dev.imagh.pft.ledger.identity.IdentityService
 import dev.imagh.pft.ledger.ids.BudgetId
-import dev.imagh.pft.ledger.ids.CategoryId
-import dev.imagh.pft.ledger.ids.TagId
 import dev.imagh.pft.ledger.query.RecordNames
 
 /**
@@ -34,15 +32,6 @@ internal class BudgetHistorySource(
     suspend fun read(id: BudgetId): BudgetHistoryRead {
         val entries = audit.forBudget(id)
         val refs = BudgetHistoryMapper.referencedIds(entries)
-        return BudgetHistoryRead(
-            entries,
-            HistoryNames(
-                accounts = emptyMap(),
-                categories = refs.categories.named { names.category(CategoryId(it)) },
-                tags = refs.tags.named { names.tag(TagId(it)) },
-                users = identity.users().associate { it.id to it.displayName },
-                devices = refs.devices.mapNotNull { id -> identity.device(id)?.let { id to it.label } }.toMap(),
-            ),
-        )
+        return BudgetHistoryRead(entries, refs.resolve(identity, names))
     }
 }

@@ -127,6 +127,9 @@
     <string name="field_invalid_percent">Enter a whole number from 1 to 100</string>
     <string name="field_ends_before_start">Must be on or after the start date</string>
     <string name="field_too_many">Choose at most %1$d</string>
+    <string name="field_out_of_range">Enter a whole number from %1$d to %2$d</string>
+    <string name="field_unavailable">No longer available. Choose another</string>
+    <string name="field_start_too_old">The first date can be at most %1$d days ago</string>
     <!-- Date field (DateField): the dialog's two buttons. -->
     <string name="date_picker_ok">OK</string>
     <string name="date_picker_cancel">Cancel</string>
@@ -156,6 +159,13 @@
     <string name="home_card_title">Household · %1$s</string>
     <string name="home_recent_title">Recent transactions</string>
     <string name="home_see_all">See all</string>
+    <!-- Home's Upcoming section (slice E, E4f): the title, "See all (4)" when more dates wait than rows are shown, and how far off a date is. -->
+    <string name="home_upcoming">Upcoming</string>
+    <string name="home_upcoming_see_all_count">See all (%1$d)</string>
+    <plurals name="home_upcoming_in_days">
+        <item quantity="one">in %d day</item>
+        <item quantity="other">in %d days</item>
+    </plurals>
     <string name="home_recent_empty">No transactions yet</string>
     <!-- Home's card pager (HomeCardPager, BudgetHomeCard): the budget pages after "This month". -->
     <string name="home_budget_open">Open budget</string>
@@ -176,6 +186,8 @@
     <string name="more_subtitle">%1$s · %2$s</string>
     <string name="more_categories">Categories</string>
     <string name="more_tags">Tags</string>
+    <string name="more_recurring">Recurring</string>
+    <string name="more_recurring_supporting">Rules and subscriptions</string>
     <!-- Budgets list (BudgetsScreen, BudgetRowMapper): the row words, the pills and the fixed messages. -->
     <string name="budgets_title">Budgets</string>
     <string name="budgets_empty">No budgets yet</string>
@@ -292,6 +304,11 @@
     <string name="entity_failed_reorder">Couldn\'t move. Try again.</string>
     <string name="entity_failed_verify">Couldn\'t mark it verified. Try again.</string>
     <string name="entity_failed_pin_home">Couldn\'t change what Home shows. Try again.</string>
+    <string name="entity_failed_confirm">Couldn\'t add it. Try again.</string>
+    <string name="entity_failed_skip">Couldn\'t skip it. Try again.</string>
+    <string name="entity_failed_pause">Couldn\'t pause it. Try again.</string>
+    <string name="entity_failed_resume">Couldn\'t resume it. Try again.</string>
+    <string name="entity_failed_cancel">Couldn\'t cancel it. Try again.</string>
     <string name="entity_delete_in_use">In use by transactions. Archive it instead.</string>
     <string name="accounts_add">Add account</string>
     <string name="accounts_not_found">That account no longer exists</string>
@@ -420,6 +437,167 @@
     <string name="history_change">%1$s %2$s → %3$s</string>
     <!-- "Category Groceries": label and value, for what an added item was added with. -->
     <string name="history_fact">%1$s %2$s</string>
+    <!-- Recurring (slice E): the words of a rule's row. "Every month" and "Every 2 weeks" are plurals so the count agrees. -->
+    <plurals name="recurring_every_day">
+        <item quantity="one">Every day</item>
+        <item quantity="other">Every %d days</item>
+    </plurals>
+    <plurals name="recurring_every_week">
+        <item quantity="one">Every week</item>
+        <item quantity="other">Every %d weeks</item>
+    </plurals>
+    <plurals name="recurring_every_month">
+        <item quantity="one">Every month</item>
+        <item quantity="other">Every %d months</item>
+    </plurals>
+    <plurals name="recurring_every_year">
+        <item quantity="one">Every year</item>
+        <item quantity="other">Every %d years</item>
+    </plurals>
+    <string name="recurring_due">Due %1$s</string>
+    <string name="recurring_next">next %1$s</string>
+    <string name="recurring_no_more_dates">no more dates</string>
+    <string name="recurring_adds_automatically">adds automatically</string>
+    <string name="recurring_asks_you">asks you</string>
+    <string name="recurring_chip_overdue">Overdue</string>
+    <string name="recurring_chip_today">Today</string>
+    <string name="recurring_subscription">Subscription</string>
+    <string name="recurring_paused_since">Paused since %1$s</string>
+    <string name="recurring_cancelled">Cancelled</string>
+    <string name="recurring_couldnt_add">Couldn\'t add automatically</string>
+    <!-- %1$s is the unusable records, already worded: "the account is archived; a tag was deleted". -->
+    <string name="recurring_couldnt_add_because">Couldn\'t add automatically: %1$s</string>
+    <string name="recurring_record_account">the account</string>
+    <string name="recurring_record_destination">the destination account</string>
+    <string name="recurring_record_category">the category</string>
+    <string name="recurring_record_tag">a tag</string>
+    <string name="recurring_state_archived">is archived</string>
+    <string name="recurring_state_deleted">was deleted</string>
+    <string name="recurring_state_missing">no longer exists</string>
+    <string name="recurring_active_count">%1$d active</string>
+    <!-- The Recurring screen (slice E E4b): its title, sections, add button and empty state. -->
+    <string name="recurring_title">Recurring</string>
+    <string name="recurring_needs_you">Needs you</string>
+    <string name="recurring_active">Active</string>
+    <string name="recurring_inactive_header">Paused and cancelled (%1$d)</string>
+    <string name="recurring_add">Add rule</string>
+    <string name="recurring_empty">No recurring rules yet</string>
+
+    <!-- The rule detail (slice E E4d): status, facts, dates and what needs attention. -->
+    <string name="recurring_detail_title">Recurring rule</string>
+    <string name="recurring_detail_more_options">More options</string>
+    <string name="recurring_not_found">That rule no longer exists</string>
+    <string name="recurring_deleted">Rule deleted</string>
+    <string name="recurring_action_pause">Pause</string>
+    <string name="recurring_action_resume">Resume</string>
+    <string name="recurring_action_cancel">Cancel rule</string>
+    <string name="recurring_action_delete">Delete rule</string>
+    <string name="recurring_confirm_early">Confirm early</string>
+    <string name="recurring_detail_active">Active</string>
+    <string name="recurring_detail_paused">Paused</string>
+    <string name="recurring_detail_stopped_since">Stopped since %1$s</string>
+    <string name="recurring_fact_first_due">First due</string>
+    <string name="recurring_fact_category">Category</string>
+    <string name="recurring_fact_tags">Tags</string>
+    <string name="recurring_fact_unknown">Unknown</string>
+    <string name="recurring_fact_ends_on">On %1$s</string>
+    <plurals name="recurring_fact_ends_after">
+        <item quantity="one">After %d time</item>
+        <item quantity="other">After %d times</item>
+    </plurals>
+    <string name="recurring_dates_header">Dates</string>
+    <string name="recurring_dates_next">Next due %1$s</string>
+    <string name="recurring_dates_row">%1$s · %2$s</string>
+    <string name="recurring_date_added">Added</string>
+    <string name="recurring_date_added_deleted">Added, then deleted</string>
+    <string name="recurring_date_skipped">Skipped</string>
+    <string name="recurring_date_waiting">Waiting</string>
+    <string name="recurring_attention">Needs attention: %1$s</string>
+    <string name="recurring_attention_item">%1$s %2$s</string>
+    <string name="recurring_attention_account">account</string>
+    <string name="recurring_attention_destination">destination account</string>
+    <string name="recurring_attention_category">category</string>
+    <string name="recurring_attention_tag">tag</string>
+    <string name="recurring_attention_archived">archived</string>
+    <string name="recurring_attention_deleted">deleted</string>
+    <string name="recurring_attention_missing">missing</string>
+    <!-- The confirm sheet: the two fields and the three buttons. -->
+    <string name="recurring_sheet_amount">Amount</string>
+    <string name="recurring_sheet_date">Date</string>
+    <string name="recurring_confirm">Confirm</string>
+    <string name="recurring_skip">Skip</string>
+    <string name="recurring_edit_rule">Edit rule</string>
+    <!-- The rule form (slice E E4c): titles, fields, choices and the preview line. -->
+    <string name="recurring_form_new_title">New rule</string>
+    <string name="recurring_form_edit_title">Edit rule</string>
+    <string name="recurring_kind_label">Kind</string>
+    <string name="recurring_kind_repeating">Repeating</string>
+    <string name="recurring_name_label">Name</string>
+    <string name="recurring_provider_label">Provider</string>
+    <string name="recurring_amount_label">Amount</string>
+    <string name="recurring_every_label">Every</string>
+    <string name="recurring_unit_label">Unit</string>
+    <string name="recurring_unit_sheet_title">Choose unit</string>
+    <plurals name="recurring_unit_day">
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
+    </plurals>
+    <plurals name="recurring_unit_week">
+        <item quantity="one">week</item>
+        <item quantity="other">weeks</item>
+    </plurals>
+    <plurals name="recurring_unit_month">
+        <item quantity="one">month</item>
+        <item quantity="other">months</item>
+    </plurals>
+    <plurals name="recurring_unit_year">
+        <item quantity="one">year</item>
+        <item quantity="other">years</item>
+    </plurals>
+    <string name="recurring_starts_label">First due on</string>
+    <string name="recurring_repeats_label">Repeats</string>
+    <string name="recurring_fixed_note">These are fixed once a rule is added. To change them, cancel it and add another.</string>
+    <string name="recurring_ends_label">Ends</string>
+    <string name="recurring_ends_sheet_title">When does it end?</string>
+    <string name="recurring_ends_never">Never</string>
+    <string name="recurring_ends_on_date">On a date</string>
+    <string name="recurring_ends_after_count">After a number of times</string>
+    <string name="recurring_ends_on_label">Ends on</string>
+    <string name="recurring_count_label">Number of times</string>
+    <string name="recurring_mode_label">When due</string>
+    <string name="recurring_mode_confirm">Ask me first</string>
+    <string name="recurring_mode_auto">Add automatically</string>
+    <string name="recurring_mode_confirm_hint">Each date waits in Needs you until you confirm it.</string>
+    <string name="recurring_mode_auto_hint">Each date is added to your transactions as soon as it falls due.</string>
+    <!-- The preview under the schedule: "Next: Mon, Jan 5" (%1$s is the formatted date). -->
+    <string name="recurring_preview_next">Next: %1$s</string>
+    <plurals name="recurring_preview_past_wait">
+        <item quantity="one">%d past date will wait for you</item>
+        <item quantity="other">%d past dates will wait for you</item>
+    </plurals>
+    <plurals name="recurring_preview_past_added">
+        <item quantity="one">%d past date will be added now</item>
+        <item quantity="other">%d past dates will be added now</item>
+    </plurals>
+    <string name="recurring_preview_today_wait">It falls due today and will wait for you</string>
+    <string name="recurring_preview_today_added">It falls due today and will be added now</string>
+    <!-- The recurring rule detail's History section (RecurringHistoryMapper); titles and phrases also use history_*. -->
+    <string name="recurring_detail_history">History</string>
+    <string name="recurring_history_paused">Paused</string>
+    <string name="recurring_history_cancelled">Cancelled</string>
+    <string name="recurring_history_resumed">Resumed</string>
+    <!-- "Resumed · 2 dates skipped": the dates inside the pause that the resume recorded as skipped. -->
+    <plurals name="recurring_history_resumed_skipping">
+        <item quantity="one">Resumed · %d date skipped</item>
+        <item quantity="other">Resumed · %d dates skipped</item>
+    </plurals>
+    <string name="recurring_history_status">Status</string>
+    <!-- "1 Dec: skipped": a due date and what became of it. -->
+    <string name="recurring_history_dated">%1$s: %2$s</string>
+    <string name="recurring_history_added_automatically">added automatically</string>
+    <string name="recurring_history_confirmed">you confirmed</string>
+    <string name="recurring_history_skipped">skipped</string>
+    <string name="recurring_history_waiting">waiting for you</string>
     <string name="history_none">none</string>
     <string name="history_unknown">unknown</string>
     <!-- "by Akash on Pixel": %1$s is the household member, %2$s the device. -->

@@ -1,7 +1,7 @@
 # Data model
 
-The Room database `pft.db`: tables, conventions and the version table. Status: **schema v7 (plan
-slice D3)**. Each later slice adds its tables through its own migration and a migration test and
+The Room database `pft.db`: tables, conventions and the version table. Status: **schema v8 (plan
+slice E3)**. Each later slice adds its tables through its own migration and a migration test and
 updates this file in the same PR. The full table plan is in
 `docs/plans/2026-10-28-m1a-core-ledger.md` §4; the encryption layer (SQLCipher, Keystore key) is
 A4b and is described in [persistence-and-security.md](persistence-and-security.md).
@@ -37,7 +37,7 @@ missing column only when **the holder table exists in the database and is listed
 `AuditedTables.notEntityTables`** (with its reason), and the sample audits the key; a misspelt table, an
 unlisted table or a stale entry each fails. Join tables are not ledger entities: no meta columns, no
 `AuditedTables.all` entry, and their rows are replaced rather than tombstoned (the audited diff of the
-owning entity is the record). E3's `recurring_rule.tag_ids` will use the same convention.
+owning entity is the record). `recurring_rule.tag_ids` (E3) uses the same convention.
 
 ## Entity-relationship diagram
 
@@ -48,7 +48,7 @@ after any schema change with `python3 tools/erdiagram/erdiagram.py` (the push ho
 
 <!-- BEGIN GENERATED: er-diagram (tools/erdiagram) -->
 
-_Generated from `7.json` (schema v7) by `tools/erdiagram`. Do not edit by hand — run `python3 tools/erdiagram/erdiagram.py` after a schema change._
+_Generated from `8.json` (schema v8) by `tools/erdiagram`. Do not edit by hand — run `python3 tools/erdiagram/erdiagram.py` after a schema change._
 
 ```mermaid
 erDiagram
@@ -205,6 +205,47 @@ erDiagram
         TEXT budget_id PK,FK
         TEXT transaction_id PK,FK
     }
+    recurring_rule {
+        TEXT name
+        TEXT kind
+        TEXT type
+        INTEGER amount
+        TEXT account_id FK
+        TEXT to_account_id FK "nullable"
+        TEXT category_id FK "nullable"
+        TEXT frequency
+        INTEGER repeat_every
+        TEXT start_date
+        TEXT end_date "nullable"
+        INTEGER max_count "nullable"
+        TEXT mode
+        TEXT status
+        TEXT status_since "nullable"
+        TEXT id PK
+        INTEGER created_at
+        INTEGER updated_at
+        TEXT created_by_user_id
+        TEXT created_on_device_id
+        INTEGER deleted_at "nullable"
+        INTEGER archived_at "nullable"
+    }
+    recurring_rule_tag {
+        TEXT rule_id PK,FK
+        TEXT tag_id PK,FK
+    }
+    recurring_occurrence {
+        TEXT rule_id FK
+        TEXT due_date
+        TEXT state
+        TEXT transaction_id FK "nullable"
+        TEXT id PK
+        INTEGER created_at
+        INTEGER updated_at
+        TEXT created_by_user_id
+        TEXT created_on_device_id
+        INTEGER deleted_at "nullable"
+        INTEGER archived_at "nullable"
+    }
 
     user_profile ||--o{ device : "user_id"
     category ||--o{ category : "parent_id"
@@ -220,6 +261,13 @@ erDiagram
     budget ||--o{ budget_revision : "budget_id"
     budget ||--o{ budget_transaction : "budget_id"
     ledger_transaction ||--o{ budget_transaction : "transaction_id"
+    account ||--o{ recurring_rule : "account_id"
+    account ||--o{ recurring_rule : "to_account_id"
+    category ||--o{ recurring_rule : "category_id"
+    recurring_rule ||--o{ recurring_rule_tag : "rule_id"
+    tag ||--o{ recurring_rule_tag : "tag_id"
+    recurring_rule ||--o{ recurring_occurrence : "rule_id"
+    ledger_transaction ||--o{ recurring_occurrence : "transaction_id"
 ```
 
 <!-- END GENERATED: er-diagram -->
@@ -460,6 +508,33 @@ them.
   dangling references, that the v6 rows and audit triggers survive, and that the FTS sync triggers are
   still present.
 
+## Version 8 (E3)
+
+| Table | Columns | Notes |
+|---|---|---|
+| `recurring_rule` | `MetaColumns`; `name`; `kind` (RECURRING/SUBSCRIPTION, enum name); `type` (EXPENSE/INCOME/TRANSFER); `amount` (INTEGER, positive paise); `account_id`; `to_account_id` (null unless TRANSFER); `category_id` (null); `frequency` (enum name); `repeat_every` (INTEGER); `start_date` (ISO `yyyy-MM-dd`); `end_date` (ISO, null); `max_count` (INTEGER, null); `mode` (AUTO/CONFIRM); `status` (enum name); `status_since` (ISO, null) | One row per rule, the Room twin of core's `RecurringRule`. PK `id`, foreign keys `account_id` and `to_account_id` to `account` and `category_id` to `category` (no `onDelete`), an index on each of the three. `archived_at` is unused (always null). The tags are **not** here (see `recurring_rule_tag`). **No `CHECK`** |
+| `recurring_rule_tag` | `rule_id`, `tag_id` | A rule's tags. **Join table, not a ledger entity** (no meta columns, listed in `AuditedTables.notEntityTables`), audited as the rule's `tag_ids` through `keysStoredIn` on `recurring_rule` (the convention described above). PK `(rule_id, tag_id)`, foreign keys to `recurring_rule` and `tag`, index on `tag_id`. `RoomRecurringRuleRepository` writes it in the same `runner.inTransaction` as the rule row |
+| `recurring_occurrence` | `MetaColumns`; `rule_id`; `due_date` (ISO date); `state` (enum name); `transaction_id` (null) | One row per `(rule, due date)`: what became of that date (waiting, created, skipped). PK `id` (deterministic from the rule and the date, ED6), foreign keys `rule_id` to `recurring_rule` and `transaction_id` to `ledger_transaction` (no `onDelete`). **Unique** index `(rule_id, due_date)`, and an index on `transaction_id` |
+
+- **`ledger_transaction` is unchanged.** The plan's first idea, a `recurring_rule_id` column on the
+  transaction, was rejected (plan §2.2 item 2: a second source of truth, a new audited field on every
+  transaction read path, and an `ALTER` on the full-text content table). The link from a generated
+  transaction to its rule is `recurring_occurrence.transaction_id`, which is **indexed** so "which rule made
+  this transaction" is a lookup, not a scan.
+- **The unique index is the one constraint the database enforces.** `(rule_id, due_date)` keeps two
+  concurrent catch-ups from writing a date twice. A duplicate surfaces as `SQLiteConstraintException` on
+  **insert and on update** (an update that moves an occurrence onto a date its rule already has). The
+  catch-up rolls that date back and retries it next time.
+- **No `CHECK`, no `ON DELETE`: the rules live in core and the mappers.** `RecurringRuleMapper` and
+  `OccurrenceMapper` **fail closed** (`IllegalStateException` naming the column, never the value) on an
+  unknown enum name, an unparsable date, a non-positive amount or `repeat_every`, a TRANSFER without
+  `to_account_id`, an ACTIVE rule with `status_since`, both `end_date` and `max_count`, and a CREATED
+  occurrence without a `transaction_id` (or any other state with one).
+- **FTS.** The migration writes no full-text content table, so it needs no `rebuild`.
+- **Migration `7 -> 8`** is the three `CREATE TABLE` statements with their indexes and foreign keys (a
+  parent before its child), copied from the exported `schemas/.../8.json`. It seeds nothing and changes no
+  old row. `MigrationTest` checks it the way it checks `6 -> 7`.
+
 ## Version table
 
 | Version | Slice | Adds |
@@ -471,8 +546,8 @@ them.
 | 5 | C1c | `ledger_transaction`, `transaction_line`, `transaction_line_tag` (built) |
 | 6 | C3b | `transaction_fts`, `transaction_line_fts` (built) |
 | 7 | D3 | `budget`, `budget_category`, `budget_tag`, `budget_revision`, `budget_transaction` (built) |
-| 8 | E3 | `recurring_rule`, `recurring_occurrence` |
+| 8 | E3 | `recurring_rule`, `recurring_rule_tag`, `recurring_occurrence` (built; `ledger_transaction` unchanged) |
 | 9 | F2 | `loan`; `ledger_transaction.loan_id`, `neutralised_by_loan_id` |
 | 10 | G1 | `goal`; `ledger_transaction.goal_id` |
 
-`tag` has its own migration (v4, slice B5a; plan 2026-11-10 D3), so every later slice is one version higher than the M1a plan first numbered it (C1 is v5 … G1 is v10); the M1a plan and the itemised-transactions plan were renumbered to match in the B-final PR. Only the rows up to the full-text indexes (v6) are built; the rest are planned (M1a plan §4). Versions 5 and 6 follow the itemised-transactions amendment (`docs/plans/2026-11-10-itemised-transactions.md` §4): category and tags live on transaction lines, whose amounts always sum to the transaction amount. Those plans still write `CHECK (amount > 0)` and `CHECK (position > 0)` for the new tables: per the rule above, C1 enforces them in core and the mappers instead (version 5 above).
+`tag` has its own migration (v4, slice B5a; plan 2026-11-10 D3), so every later slice is one version higher than the M1a plan first numbered it (C1 is v5 … G1 is v10); the M1a plan and the itemised-transactions plan were renumbered to match in the B-final PR. Only the rows up to the recurring tables (v8) are built; the rest are planned (M1a plan §4). Versions 5 and 6 follow the itemised-transactions amendment (`docs/plans/2026-11-10-itemised-transactions.md` §4): category and tags live on transaction lines, whose amounts always sum to the transaction amount. Those plans still write `CHECK (amount > 0)` and `CHECK (position > 0)` for the new tables: per the rule above, C1 enforces them in core and the mappers instead (version 5 above).

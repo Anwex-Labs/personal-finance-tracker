@@ -62,6 +62,7 @@ enum class PftSymbol(
     MORE_HORIZ("more_horiz", R.drawable.sym_more_horiz),
     BACKSPACE("backspace", R.drawable.sym_backspace),
     DONUT_SMALL("donut_small", R.drawable.sym_donut_small),
+    REPEAT("repeat", R.drawable.sym_repeat),
 
     // Food and drink
     RESTAURANT("restaurant", R.drawable.sym_restaurant),

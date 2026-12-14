@@ -10,11 +10,11 @@ Standing rules and gotchas distilled from the learnings log, split by topic so a
 
 | Part | What it covers | Size |
 |---|---|---|
-| [`digest/testing.md`](digest/testing.md) | Robolectric and Compose tests, the hang, proving tests bite, goldens | 15 KB |
+| [`digest/testing.md`](digest/testing.md) | Robolectric and Compose tests, the hang, proving tests bite, goldens | 18 KB |
 | [`digest/compose-ui.md`](digest/compose-ui.md) | the design system, theming, accessibility and TalkBack | 11 KB |
 | [`digest/forms-and-lists.md`](digest/forms-and-lists.md) | form state and the save shape, lists, tabs, navigation | 10 KB |
 | [`digest/data-and-core.md`](digest/data-and-core.md) | Room, migrations, SQLCipher, core and ledger rules, logging and privacy | 16 KB |
-| [`digest/build.md`](digest/build.md) | Gradle, detekt, ktlint, dependencies, APK size and release shrink | 10 KB |
+| [`digest/build.md`](digest/build.md) | Gradle, detekt, ktlint, dependencies, APK size and release shrink | 12 KB |
 | [`digest/process.md`](digest/process.md) | git, commits, worktrees, docs and plans | 3 KB |
 
 ## Keeping it current

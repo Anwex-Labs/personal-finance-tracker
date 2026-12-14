@@ -112,3 +112,26 @@ value class BudgetRevisionId(
         require(value.isNotBlank()) { "BudgetRevisionId must not be blank" }
     }
 }
+
+/** Identifies a recurring rule (slice E): a template and a schedule that generate transactions. */
+@JvmInline
+value class RecurringRuleId(
+    override val value: String,
+) : EntityId {
+    init {
+        require(value.isNotBlank()) { "RecurringRuleId must not be blank" }
+    }
+}
+
+/**
+ * Identifies one occurrence of a recurring rule (slice E): what became of one due date. Deterministic
+ * (`NameBasedId`), so two devices that handle the same due date derive the same id.
+ */
+@JvmInline
+value class OccurrenceId(
+    override val value: String,
+) : EntityId {
+    init {
+        require(value.isNotBlank()) { "OccurrenceId must not be blank" }
+    }
+}

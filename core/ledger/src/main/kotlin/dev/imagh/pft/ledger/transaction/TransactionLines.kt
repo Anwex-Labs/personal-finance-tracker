@@ -1,5 +1,6 @@
 package dev.imagh.pft.ledger.transaction
 
+import dev.imagh.pft.ledger.audit.AuditSource
 import dev.imagh.pft.ledger.audit.AuditedWriter
 import dev.imagh.pft.ledger.category.CategoryKind
 import dev.imagh.pft.ledger.category.CategoryRepository
@@ -68,6 +69,8 @@ class TransactionLines(
      * CREATE each), after checking their references: everything on a new line is new.
      *
      * @return the lines, by position.
+     * @param source what the CREATE entries of the lines are audited as: [AuditSource.MANUAL] unless the
+     *   transaction was generated (`:core:recurring`).
      * @throws LedgerError.NotFound a draft names a line id: a new transaction has no lines yet.
      * @throws LedgerError.NotFound / [LedgerError.Deleted] / [LedgerError.Archived] for a category or tag.
      * @throws LedgerError.KindMismatch if a category is not of the transaction's kind.
@@ -77,8 +80,9 @@ class TransactionLines(
     internal suspend fun create(
         transaction: LedgerTransaction,
         drafts: List<LineDraft>,
+        source: AuditSource = AuditSource.MANUAL,
     ): List<TransactionLine> =
-        write(transaction, drafts, existing = emptyList()) { position ->
+        write(transaction, drafts, existing = emptyList(), source) { position ->
             NameBasedId.of("transaction-line", transaction.meta.id.value, position.toString())
         }
 
@@ -97,7 +101,8 @@ class TransactionLines(
     internal suspend fun reconcile(
         transaction: LedgerTransaction,
         drafts: List<LineDraft>,
-    ): List<TransactionLine> = write(transaction, drafts, liveLinesOf(transaction.meta.id)) { ids.next() }
+    ): List<TransactionLine> =
+        write(transaction, drafts, liveLinesOf(transaction.meta.id), AuditSource.MANUAL) { ids.next() }
 
     /** The live lines of [id], by position, then by id, so the order never depends on the store. */
     internal suspend fun liveLinesOf(id: TransactionId): List<TransactionLine> =
@@ -143,13 +148,14 @@ class TransactionLines(
 
     /**
      * The shared body of [create] and [reconcile]: one write per draft in order (an update of the
-     * [existing] line it names, or a new line whose id [newId] makes from its position), a
-     * tombstone for each of [existing] that no draft names, then the sum check.
+     * [existing] line it names, or a new line whose id [newId] makes from its position and whose CREATE is
+     * audited as [source]), a tombstone for each of [existing] that no draft names, then the sum check.
      */
     private suspend fun write(
         transaction: LedgerTransaction,
         drafts: List<LineDraft>,
         existing: List<TransactionLine>,
+        source: AuditSource,
         newId: (position: Int) -> String,
     ): List<TransactionLine> {
         if (transaction.type == TransactionType.TRANSFER) requireTransferShape(drafts)
@@ -161,7 +167,7 @@ class TransactionLines(
                 requireCategory(transaction.type, draft.categoryId, changed = before?.categoryId != draft.categoryId)
                 requireNewTags(draft.tagIds - (before?.tagIds ?: emptySet()))
                 if (before == null) {
-                    writer.create(lines, TransactionLineId(newId(position))) { meta ->
+                    writer.create(lines, TransactionLineId(newId(position)), source) { meta ->
                         TransactionLine(
                             meta,
                             transaction.meta.id,

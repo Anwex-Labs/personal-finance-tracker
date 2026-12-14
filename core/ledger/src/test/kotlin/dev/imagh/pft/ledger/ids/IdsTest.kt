@@ -36,6 +36,13 @@ class IdsTest :
             shouldThrow<IllegalArgumentException> { BudgetRevisionId("") }
         }
 
+        test("recurring rule and occurrence ids keep their text and reject a blank one") {
+            RecurringRuleId("r-1").value shouldBe "r-1"
+            OccurrenceId("o-1").value shouldBe "o-1"
+            shouldThrow<IllegalArgumentException> { RecurringRuleId(" ") }
+            shouldThrow<IllegalArgumentException> { OccurrenceId("") }
+        }
+
         test("ids of different entities are distinct types with equal text") {
             (UserId("same") as EntityId).value shouldBe (DeviceId("same") as EntityId).value
             (UserId("same") as Any == DeviceId("same") as Any) shouldBe false

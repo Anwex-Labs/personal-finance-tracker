@@ -327,6 +327,13 @@ What you type is never written to the log or shown in an error, and no search te
 route. The text is turned into plain words by the ledger module before it reaches the database, and is passed as a
 parameter, never joined into a query, so no typed text can change what the query does.
 
+## Recurring transactions
+
+A transaction made from a recurring rule (see [Recurring](recurring.md)) has the source **Recurring**, shown in the
+detail's "Added by" line. It is an ordinary transaction in every other way: you can edit it, mark it verified (one
+that a rule added by itself starts as **Needs review**) and delete it, with the same history and Undo. Deleting it
+does **not** bring it back: the rule remembers that the date was handled and never creates it a second time.
+
 ## Home
 
 Home is the first tab. Nothing is drawn until your name, this month's figures and your latest transactions have all
