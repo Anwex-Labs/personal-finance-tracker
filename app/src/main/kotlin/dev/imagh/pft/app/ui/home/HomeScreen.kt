@@ -1,14 +1,11 @@
 package dev.imagh.pft.app.ui.home
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -16,12 +13,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,8 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -93,7 +84,13 @@ internal fun HomeScreen(
             item(key = GREETING_KEY) { GreetingHeader(state.greeting, state.userName, actions = actions) }
             item(key = CARD_KEY) { HomeCard(state, locale, navigation) }
             item(key = ACTIONS_KEY) { QuickActionRow(quickActions, Modifier.padding(top = PftTheme.spacing.xl)) }
-            item(key = RECENT_KEY) { RecentHeader(showSeeAll = state.recent.isNotEmpty(), navigation.onSeeAll) }
+            item(key = RECENT_KEY) {
+                HomeSectionHeader(
+                    stringResource(R.string.home_recent_title),
+                    seeAll = stringResource(R.string.home_see_all).takeIf { state.recent.isNotEmpty() },
+                    onSeeAll = navigation.onSeeAll,
+                )
+            }
             recentItems(state, texts, navigation)
         }
         // Room below the last item for the floating tab bar (zero, and so no item, wherever it is not drawn).
@@ -195,32 +192,6 @@ private fun LazyListScope.recentItems(
                 }
             }
         DayGroup(day.day, state.today, rows)
-    }
-}
-
-/** "Recent transactions" (a heading) and, when there is something to see, "See all". */
-@Composable
-private fun RecentHeader(
-    showSeeAll: Boolean,
-    onSeeAll: () -> Unit,
-) {
-    val spacing = PftTheme.spacing
-    Row(
-        Modifier.fillMaxWidth().padding(start = spacing.gutter + spacing.xs, end = spacing.gutter, top = spacing.xl),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-    ) {
-        Text(
-            stringResource(R.string.home_recent_title),
-            Modifier.weight(1f).semantics { heading() },
-            color = MaterialTheme.colorScheme.onSurface,
-            style = MaterialTheme.typography.titleSmall,
-        )
-        if (showSeeAll) {
-            // onSurface, not the default primary: app text is never the brand colour (digest "Compose UI").
-            val colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
-            TextButton(onSeeAll, colors = colors) { Text(stringResource(R.string.home_see_all)) }
-        }
     }
 }
 

@@ -26,10 +26,10 @@ import dev.imagh.pft.app.DevHeaderActions
 import dev.imagh.pft.app.devRoutes
 import dev.imagh.pft.app.di.AppServices
 import dev.imagh.pft.app.ui.common.LocalTabBarClearance
+import dev.imagh.pft.app.ui.common.NEVER_TICKS
 import dev.imagh.pft.app.ui.more.MoreRoute
 import dev.imagh.pft.app.ui.setup.SetupRoute
 import dev.imagh.pft.app.ui.theme.PftMotion
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.time.Clock
 
@@ -226,6 +226,3 @@ internal fun NavController.selectTab(tab: Tab) {
 
 /** Whether this destination is, or sits inside, the graph [graph]. */
 private fun NavDestination?.isIn(graph: String): Boolean = this?.hierarchy?.any { it.route == graph } == true
-
-/** The run counter of a host with no foreground trigger: it never ticks, so nothing reloads on it. */
-private val NEVER_TICKS: StateFlow<Int> = MutableStateFlow(0)
