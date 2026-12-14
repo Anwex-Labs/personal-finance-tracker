@@ -1,8 +1,8 @@
 # Recurring
 
-Status: **Partly built (plan slice E, step E4e):** the Recurring screen, the "Needs you" list, the confirm sheet,
-the create and edit form, a rule's detail with Pause, Resume, Cancel and Delete, and its History. Home's
-Upcoming arrives in a later step (E4f), and this page grows with it. PRD: R-1 to R-5. Plan:
+Status: **Built (plan slice E, step E4f):** the Recurring screen, the "Needs you" list, the confirm sheet,
+the create and edit form, a rule's detail with Pause, Resume, Cancel and Delete, its History, and Upcoming on Home.
+PRD: R-1 to R-5. Plan:
 [2026-12-07-m1a-slice-e-recurring.md](../plans/2026-12-07-m1a-slice-e-recurring.md); the look is in
 [2026-12-07-m1a-slice-e-recurring-mockups.html](../plans/2026-12-07-m1a-slice-e-recurring-mockups.html).
 
@@ -135,10 +135,28 @@ archived or deleted, or its category or a tag is gone. The date then waits under
 automatically". Its sheet says why ("the account is archived") without naming anything, and offers **Edit rule**
 instead of Confirm, so a date is never added to the wrong place. Fix the rule, and the date can be confirmed.
 
+## Home: Upcoming
+
+Home shows an **Upcoming** section between the quick actions and "Recent transactions", but only when something
+needs it: a date waiting for you (including an overdue one) or a date due within the next 7 days. With neither, Home
+looks as it did before.
+
+- **Rows.** At most three, the dates waiting for you first (the oldest first, so an overdue one leads), then the
+  ones due soon. A row is the same as under **Needs you** (the rule's name, "Due 1 Dec", its amount and an
+  **Overdue** or **Today** chip), and a date not yet due also reads "in 3 days" ("in 1 day").
+- **See all.** The link at the top right opens the Recurring screen, and Back returns to Home. It reads
+  **See all (4)** when more dates are waiting or due soon than the three shown.
+- **Tap a row** to open the same sheet as on the Recurring screen, over Home: **Confirm**, **Skip**, confirm a date
+  early, or **Edit rule** for a date the app could not add by itself (it opens the rule's form). After a
+  Confirm or Skip the row goes and, for a Confirm, the transaction appears under Recent. If it fails, the sheet
+  says so ("Couldn't add it. Try again.") and keeps what you typed.
+- **Staying current.** Home also refreshes when the app comes to the foreground and adds dates by itself, so a date
+  just added shows under Recent without leaving the screen.
+
 ## Staying current
 
 Due dates are generated when the app comes to the foreground. If that happens while the screen is open, the
-screen refreshes by itself; it also refreshes whenever you come back to it.
+screen refreshes by itself; it also refreshes whenever you come back to it. Home does the same.
 
 ## For TalkBack
 
