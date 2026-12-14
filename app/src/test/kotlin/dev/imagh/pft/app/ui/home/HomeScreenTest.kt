@@ -87,7 +87,9 @@ class HomeScreenTest {
                         onSeeAll = { seeAll++ },
                         onOpenBudget = {},
                         onOpenBudgets = { budgets++ },
+                        upcoming = UpcomingNavigation({}, {}),
                     ),
+                    onOpenDue = {},
                     actions = actions,
                 )
             }
@@ -264,7 +266,11 @@ class HomeScreenTest {
                 CompositionLocalProvider(LocalTabBarClearance provides BAR_CLEARANCE) {
                     HomeScreen(
                         LOADED,
-                        HomeNavigation(onAdd = {}, onOpen = {}, onSeeAll = {}, onOpenBudget = {}, onOpenBudgets = {}),
+                        HomeNavigation(onAdd = {
+                        }, onOpen = {
+                        }, onSeeAll = {
+                        }, onOpenBudget = {}, onOpenBudgets = {}, upcoming = UpcomingNavigation({}, {})),
+                        onOpenDue = {},
                     )
                 }
             }

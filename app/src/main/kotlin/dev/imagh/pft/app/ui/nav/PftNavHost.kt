@@ -90,7 +90,8 @@ import java.time.Clock
  *   with "That transaction no longer exists".
  *
  * - **More to Recurring** is a push (see [recurringRoutes]) to a direct child of `MAIN`, so the bar is hidden on it
- *   and Back returns to More; Home's "See all" will push it too. The Recurring list reloads when [catchUpRuns] ticks.
+ *   and Back returns to More; Home's "See all" pushes it too. The Recurring list and Home reload when [catchUpRuns]
+ *   ticks.
  *
  * - **Transactions to search** is a push (see [transactionsTabRoot], [searchRoute]) from the tab's Search action; the
  *   bar is hidden on it. A result's row tap pushes the detail, Back from the detail returns to the search with its
@@ -107,9 +108,9 @@ import java.time.Clock
  * @param clock gives the clock for each read of the Transactions tab: its instant is "now" and its zone is the
  *   user's. Production asks the system for both every time, so a device zone change shows on the next read;
  *   a test passes a fixed one.
- * @param catchUpRuns the foreground catch-up's run counter (`ForegroundCatchUp.runs`), which the Recurring list reloads
- *   on. The default never ticks, for a host with no trigger (a test that calls `catchUp` itself and ticks its own
- *   counter passes one).
+ * @param catchUpRuns the foreground catch-up's run counter (`ForegroundCatchUp.runs`), which the Recurring list and
+ *   Home reload on. The default never ticks, for a host with no trigger (a test that calls `catchUp` itself and ticks
+ *   its own counter passes one).
  */
 @Composable
 fun PftNavHost(
@@ -174,7 +175,7 @@ private fun PftNavGraph(
         }
         navigation(route = Routes.MAIN, startDestination = Tab.HOME.graph) {
             navigation(route = Tab.HOME.graph, startDestination = Tab.HOME.root) {
-                homeTabRoot(navController, services, clock) { DevHeaderActions(navController::navigate) }
+                homeTabRoot(navController, services, clock, catchUpRuns) { DevHeaderActions(navController::navigate) }
                 devRoutes()
             }
             navigation(route = Tab.TRANSACTIONS.graph, startDestination = Tab.TRANSACTIONS.root) {

@@ -34,6 +34,10 @@ import dev.imagh.pft.app.ui.budgets.budgetTexts
 import dev.imagh.pft.app.ui.common.DayGroup
 import dev.imagh.pft.app.ui.common.EmptyState
 import dev.imagh.pft.app.ui.common.LocalTabBarClearance
+import dev.imagh.pft.app.ui.recurring.ConfirmOccurrenceSheet
+import dev.imagh.pft.app.ui.recurring.ConfirmSheetDriver
+import dev.imagh.pft.app.ui.recurring.RecurringActions
+import dev.imagh.pft.app.ui.recurring.rememberSheetFailure
 import dev.imagh.pft.app.ui.theme.PftSymbol
 import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.app.ui.transactions.DeletedTransactionUndo
@@ -42,6 +46,8 @@ import dev.imagh.pft.app.ui.transactions.RowTexts
 import dev.imagh.pft.app.ui.transactions.TransactionRowMapper
 import dev.imagh.pft.app.ui.transactions.rowTexts
 import dev.imagh.pft.ledger.transaction.TransactionType
+import dev.imagh.pft.recurring.DueItem
+import kotlinx.coroutines.flow.StateFlow
 import java.time.Clock
 import java.time.format.TextStyle
 import java.util.Locale
@@ -49,7 +55,8 @@ import java.util.Locale
 /**
  * Home (plan C4d, CR D9): a plain list that starts with the [GreetingHeader], then the [BalanceCard] with this
  * month's spend (a pager of "This month" and the pinned budgets once there are any, plan D4f), the [QuickActionRow]
- * (exactly Expense, Income and Transfer: Budgets arrives with D4h) and
+ * (exactly Expense, Income and Transfer: Budgets arrives with D4h), the **Upcoming** section (plan E4f, ED15: only
+ * when a date waits or falls due within a week, up to three rows and a "See all" to the Recurring screen) and
  * "Recent transactions": the newest five entries in [DayGroup]s whose day headers carry **no** totals (CR D6),
  * with "See all" opening the Transactions tab. With no entries at all the list says so and offers Add (an
  * expense). Home has no title bar and no More button (More is a tab), and the attribution line
@@ -65,6 +72,7 @@ import java.util.Locale
  *
  * @param state what to show.
  * @param navigation where the quick actions, a row and "See all" go.
+ * @param onOpenDue opens the confirm sheet for a tapped Upcoming row; the caller hosts the sheet.
  * @param actions the caller's extra header actions (only `HeaderIconButton`s, UI-14); the debug build
  *   puts its design-catalogue button here, release passes nothing.
  */
@@ -72,6 +80,7 @@ import java.util.Locale
 internal fun HomeScreen(
     state: HomeUiState,
     navigation: HomeNavigation,
+    onOpenDue: (DueItem) -> Unit,
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
@@ -84,6 +93,9 @@ internal fun HomeScreen(
             item(key = GREETING_KEY) { GreetingHeader(state.greeting, state.userName, actions = actions) }
             item(key = CARD_KEY) { HomeCard(state, locale, navigation) }
             item(key = ACTIONS_KEY) { QuickActionRow(quickActions, Modifier.padding(top = PftTheme.spacing.xl)) }
+            if (state.upcoming.shown) {
+                item(key = UPCOMING_KEY) { UpcomingSection(state, onOpenDue, navigation.upcoming.onOpenRecurring) }
+            }
             item(key = RECENT_KEY) {
                 HomeSectionHeader(
                     stringResource(R.string.home_recent_title),
@@ -101,6 +113,7 @@ internal fun HomeScreen(
 private const val GREETING_KEY = "home-greeting"
 private const val CARD_KEY = "home-card"
 private const val ACTIONS_KEY = "home-actions"
+private const val UPCOMING_KEY = "home-upcoming"
 private const val RECENT_KEY = "home-recent"
 private const val EMPTY_KEY = "home-recent-empty"
 private const val CLEARANCE_KEY = "home-clearance"
@@ -204,12 +217,16 @@ private fun LazyListScope.recentItems(
  * - **Not found.** When the detail was opened for a transaction that no longer exists, the caller sets
  *   [Returned.notFound] and this shows "That transaction no longer exists", then calls [Returned.onNotFoundShown].
  *   The message sits above the floating tab bar.
+ * - **Upcoming sheet (E4f).** A tap on an Upcoming row opens the shared [ConfirmOccurrenceSheet] over Home
+ *   ([HomeViewModel.sheetDriver]); a failed Confirm or Skip says so inside the open sheet (or in the snackbar when
+ *   none is open) with the action's fixed message ([rememberSheetFailure]).
  * - **Undo (C5a).** When the detail deleted a transaction the caller sets [Returned.deleted] to its id and this
  *   offers Undo ([DeletedTransactionUndo]) above the tab bar; Undo restores it through the ViewModel and Home
  *   reads again.
  *
  * @param services the open object graph the ViewModel is built over.
  * @param clock gives the clock for each read ("now", the zone and the greeting's hour).
+ * @param catchUpRuns the foreground catch-up's run counter: Home reads again when it ticks (plan ED14).
  * @param navigation where the quick actions, a row and "See all" go.
  * @param returned what the detail left for Home: a not-found message and a delete to offer Undo for.
  * @param actions the caller's extra header actions, passed on to [HomeScreen].
@@ -218,30 +235,34 @@ private fun LazyListScope.recentItems(
 internal fun HomeRoute(
     services: AppServices,
     clock: () -> Clock,
+    catchUpRuns: StateFlow<Int>,
     navigation: HomeNavigation,
     returned: Returned,
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    val factory = remember(services) { HomeViewModel.factory(services, clock) }
+    val factory = remember(services) { HomeViewModel.factory(services, clock, catchUpRuns) }
     val viewModel: HomeViewModel = viewModel(factory = factory)
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel) {
         viewModel.onResume()
         onPauseOrDispose {}
     }
+    val snackbars = remember { SnackbarHostState() }
     val latest by rememberUpdatedState(navigation)
     val stable =
-        remember {
+        remember(viewModel) {
             HomeNavigation(
                 { latest.onAdd(it) },
                 { latest.onOpen(it) },
                 { latest.onSeeAll() },
                 { latest.onOpenBudget(it) },
                 { latest.onOpenBudgets() },
+                UpcomingNavigation({ latest.upcoming.onOpenRecurring() }, { latest.upcoming.onEditRule(it) }),
             )
         }
-    val snackbars = remember { SnackbarHostState() }
+    val sheetActions = remember(viewModel) { sheetActionsOf(viewModel.sheetDriver) { latest } }
+    val sheetFailure = rememberSheetFailure(state.failedAction, state.sheet, snackbars, viewModel::failureShown)
     val notFoundText = stringResource(R.string.transactions_not_found)
     LaunchedEffect(returned.notFound) {
         if (returned.notFound) {
@@ -257,8 +278,30 @@ internal fun HomeRoute(
         onNoticeShown = viewModel::noticeShown,
     )
     Box(modifier) {
-        HomeScreen(state, stable, Modifier.fillMaxSize(), actions)
+        HomeScreen(state, stable, viewModel.sheetDriver::open, Modifier.fillMaxSize(), actions)
         val above = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
         SnackbarHost(snackbars, above.padding(bottom = LocalTabBarClearance.current))
     }
+    state.sheet?.let { ConfirmOccurrenceSheet(it, state.today, sheetActions, failure = sheetFailure) }
 }
+
+/**
+ * What the confirm sheet does on Home: its fields, Confirm and Skip go to the ViewModel's [driver], and a blocked
+ * date's "Edit rule" closes the sheet and opens the form. Home opens the sheet from the rows themselves
+ * ([HomeNavigation.onOpenDue]), so the "open a waiting date" action the shared set asks for does nothing.
+ */
+private fun sheetActionsOf(
+    driver: ConfirmSheetDriver,
+    navigation: () -> HomeNavigation,
+): RecurringActions =
+    RecurringActions(
+        openDue = {},
+        changeSheet = driver::change,
+        dismissSheet = driver::dismiss,
+        confirm = driver::confirm,
+        skip = driver::skip,
+        editRule = {
+            driver.dismiss()
+            navigation().upcoming.onEditRule(it)
+        },
+    )
