@@ -43,6 +43,12 @@ class IdsTest :
             shouldThrow<IllegalArgumentException> { OccurrenceId("") }
         }
 
+        test("a loan id keeps its text and rejects a blank one") {
+            LoanId("l-1").value shouldBe "l-1"
+            shouldThrow<IllegalArgumentException> { LoanId(" ") }
+            shouldThrow<IllegalArgumentException> { LoanId("") }
+        }
+
         test("ids of different entities are distinct types with equal text") {
             (UserId("same") as EntityId).value shouldBe (DeviceId("same") as EntityId).value
             (UserId("same") as Any == DeviceId("same") as Any) shouldBe false
