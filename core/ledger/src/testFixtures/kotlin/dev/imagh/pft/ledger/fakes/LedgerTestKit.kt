@@ -8,6 +8,7 @@ import dev.imagh.pft.ledger.category.CategoryService
 import dev.imagh.pft.ledger.identity.Identity
 import dev.imagh.pft.ledger.identity.IdentityService
 import dev.imagh.pft.ledger.ids.Uuid7
+import dev.imagh.pft.ledger.loan.LoanService
 import dev.imagh.pft.ledger.settings.SettingsService
 import dev.imagh.pft.ledger.setup.FirstRunService
 import dev.imagh.pft.ledger.tag.TagService
@@ -53,6 +54,9 @@ class LedgerTestKit {
     /** Transaction lines (items). */
     val transactionLineRepository = InMemoryTransactionLineRepository(store, transactionRepository)
 
+    /** Loans (slice F). */
+    val loanRepository = InMemoryLoanRepository(store)
+
     /** The budgets a transaction may be assigned to; declare each one a test uses (plan BD14). */
     val assignableBudgets = InMemoryAssignableBudgets()
 
@@ -70,6 +74,9 @@ class LedgerTestKit {
 
     /** Accounts: create, edit, archive, delete, restore and the lists. */
     val accounts = AccountService(store, writer, accountRepository, transactionRepository, ids)
+
+    /** Loans: create, edit, close, reopen, delete, restore and get. */
+    val loans = LoanService(writer, loanRepository, ids)
 
     /** Categories: create, edit, reorder, archive, delete, restore, the picker list and the defaults. */
     val categories = CategoryService(store, writer, categoryRepository, transactionLineRepository, ids)
