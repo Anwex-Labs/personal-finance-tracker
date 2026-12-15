@@ -1084,3 +1084,10 @@ each entry short: what we learned, why it matters, and how to apply it next time
 - **Not verified:** colour (amber, red, chips) is not in the accessibility tree, and neither is "See all (N)" with more than three rows (covered by `HomeUpcomingFlowTest`); the AUTO-budget count of a generated transaction (covered by tests).
 - **Decisions beyond the plan:** none.
 - **Counts at E-final:** see the PR description (a full `check --no-build-cache` on this branch, tests cleared first).
+
+### 2026-12-14 — F0: slice F is re-planned against the code, not built from the outline
+- **Learning:** (1) **An outline written three slices ago misses the code's size limits**: `TransactionService` and `RecurringService` are at detekt's constructor and function limits, so the loan writes go to two small new classes (`LoanLinks`, `EmiRuleWriter`) instead of new methods. (2) **A derived "excluded" rule must be applied wherever the number is read**: converted purchases leave spending totals, budgets and account balances, three reads, not only budgets. (3) **Fields added to existing tables fail the audit-columns test until their columns exist**, so the link fields and migration v9 ship together. (4) **First `ALTER TABLE`**, on the table behind transaction search: the plan names a fallback (drop the new foreign key, never rebuild the table).
+- **Design:** no code. The slice F plan (`docs/plans/2026-12-14-m1a-slice-f-loans.md`), approved with every §12 default; pointers and the amended v9 row in the M1a plan; the Loan-chip note in the slice C plan.
+- **Why:** the owner approved the plan before any loan code exists, so the briefs for F1..F-final cite one document by section.
+- **How to apply:** brief each F step from the slice F plan §6 and its decisions (FD1..FD17), not from the M1a outline; open F1 on a `feat/m1a-loans` base cut from `main` at `91d137c` or later.
+- **Decisions beyond the plan:** none.

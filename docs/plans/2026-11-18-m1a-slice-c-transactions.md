@@ -42,7 +42,7 @@ Abbreviations: **M1a** = the M1a plan, **IT** = the itemised plan, **B** = [`202
    | Category tiles, amount range, Income/Expense, account chips | covered (`categoryIds`, `amountMin/Max`, `types`, `accountIds`) | C5c UI only |
    | Upcoming, subscription, repeating; paid / not paid / skipped | — | slice E (recurring, E3/E4) |
    | Budget chip | — | slice D (D4) |
-   | Loan chip | — | slice F |
+   | Loan chip | — | slice F: not in the add form or the filter (slice F plan §12 Q6, approved); the transaction detail links loans instead |
    | Goal chip | — | slice G |
    | State chips (verified/unverified) | covered (`states`) | UI hidden in M1a (every manual entry is verified); shown from M1b |
 
