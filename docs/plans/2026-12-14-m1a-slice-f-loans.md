@@ -228,6 +228,11 @@ This plan reviews them against the code and is the **one** document an agent is 
   - App: none (nothing wired yet).
 - **Green:** `core/ledger/src/main/kotlin/dev/imagh/pft/ledger/loan/{Loan,LoanDraft,LoanEdit,LoanRepository,LoanService,LoanProgress,LoanLimits}.kt`; `LoanId` in `ids/Ids.kt` (+ `IdsTest`); `InMemoryLoanRepository` in testFixtures; ledger README (`loan/`, `LoanLimits`).
 - **Refactor:** none.
+- **As built (F1):**
+  - `LoanService(writer, loans, ids)` has three constructor parameters, not four: every write is one `AuditedWriter` call, so FD3's `runner` was unused (detekt) and is dropped. Later PRs construct it this way, including `AppServices` in F2.
+  - Draft refusals reuse existing errors (`InvalidRange` for year, tenure, rate and EMIs paid; `AmountNotPositive` / `AmountTooLarge` for amounts); F1 adds no new `LedgerError`.
+  - Close and reopen are audited UPDATEs of `closed_on` only, not new audit actions, so F6d's `LoanHistoryMapper` must read "Closed" / "Reopened" from a `closed_on` null-to-date / date-to-null change.
+  - `LoanProgress.of` trusts the caller to pass the live linked expenses; it counts the list as given.
 
 ### Step F2 — Room v9 and the fields it carries. Uses §4, FD4 (fields and init only), FD9, FD16
 - **Red:**
@@ -240,6 +245,7 @@ This plan reviews them against the code and is the **one** document an agent is 
 - **Green:** `app/src/main/kotlin/dev/imagh/pft/app/data/loan/{LoanEntity,LoanDao,LoanMapper,RoomLoanRepository}.kt`; `LedgerTransactionEntity` + mapper; `RecurringRuleEntity` + mapper; `PftDatabase` (`VERSION = 9`, entity, DAO, KDoc version list); `Migrations.MIGRATION_8_9` + `ALL`; `app/schemas/.../9.json`; `SampleDatabase`; `AuditedTables`; `AppServices` gains `loanRepository` and `loans`; core: `LedgerTransaction` fields + init + KDoc, `RecurringRule.loanId` + init, `RuleKind.EMI`, the `ManagedByLoan` checks; app: the `RuleKind.EMI` branches (`RecurringEditFields.kt:66-69` label "EMI", `RecurringEditRules.kt:50-51` unreachable for EMI, documented), `LedgerErrorMapping.kt` + string.
 - **Instrumented:** `EncryptedMigrationTest` + `EncryptedDatabaseTest` together on `pft35`; they must fail with "A migration from 1 to 9 was required but not found" when the migration is removed.
 - **Refactor:** none.
+- **Carried from F1:** `LoanRepository` needs `allLive(): List<Loan>` (live loans, any order) on the interface, the fake (`InMemoryLoanRepository`) and the Room implementation, because F4's `LoanOverview.lists()` needs it and FD8 lists no such read.
 
 ### Step F3a — Links. Uses FD4, FD5, FD16
 - **Red:**

@@ -113,6 +113,16 @@ value class BudgetRevisionId(
     }
 }
 
+/** Identifies a [dev.imagh.pft.ledger.loan.Loan] (slice F): a borrowing repaid in monthly EMIs. */
+@JvmInline
+value class LoanId(
+    override val value: String,
+) : EntityId {
+    init {
+        require(value.isNotBlank()) { "LoanId must not be blank" }
+    }
+}
+
 /** Identifies a recurring rule (slice E): a template and a schedule that generate transactions. */
 @JvmInline
 value class RecurringRuleId(
