@@ -1,0 +1,33 @@
+# Loans and EMIs
+
+Status: **In progress (plan slice F). F1 only: core, no screens yet.** The loan record and its progress calculation exist in
+`:core:ledger`, but nothing is visible in the app: no Loans screen, no form, no way to link an expense. Later steps of the
+plan add the database table, links, the EMI schedule and the screens, and this page grows with them.
+PRD: LN-1 to LN-3. Plan: [2026-12-14-m1a-slice-f-loans.md](../plans/2026-12-14-m1a-slice-f-loans.md).
+
+A loan is a borrowing repaid in monthly EMIs: a home loan, a car loan, a phone on EMI. The household's aim is to see, for
+each loan, how many EMIs are paid, how many are left and how much remains to pay.
+
+## What a loan holds
+
+A lender (required), an optional name ("Home loan"), an optional four-digit loan-account fragment, the EMI amount, the
+date of the loan's first EMI, and, when known, the tenure in months, the principal and the yearly interest rate. A loan
+that started before the app records how many EMIs were already paid before tracking.
+
+## Behaviour
+
+- **Fixed at creation.** The first EMI date and the number of EMIs paid before tracking cannot be edited later: they decide
+  the dates of the EMI schedule. To change them, delete the loan and create it again.
+- **Closed, not archived.** A loan is closed (with the day it was closed) and can be reopened. Editing a closed loan keeps
+  it closed. Delete is reversible (restore brings it back as it was, open or closed).
+- **Tenure.** Between 1 and 600 months. Editing the tenure to the EMIs already paid before tracking, or fewer, is refused.
+  With no tenure the loan has no EMIs-left, amount-left, last-date or progress figures ("unknown").
+- **Rate.** 0% to 100% a year, kept in hundredths of a percent. A rate of 0 is a no-cost EMI.
+- **Progress is derived, never stored.** EMIs paid are those before tracking plus the live expenses linked to the loan, so
+  a deleted EMI drops out and a restored one returns. The amount left is the EMI times the EMIs left (no amortisation,
+  no interest split). The last EMI date counts months from the first EMI date, clamped to a short month (a 31 January
+  start ends on 28 or 29 February in that year).
+- **An itemised EMI counts its whole amount.** An EMI that was split into items still counts as one EMI of its full amount.
+- **Audited.** Create, edit, close, reopen, delete and restore are each recorded in the audit trail; an edit that changes
+  nothing records nothing. Deleting a loan does not touch the expenses already linked to it.
+- **Refusals.** A bad value is refused with a fixed message that never repeats what was typed.
