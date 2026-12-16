@@ -15,6 +15,7 @@ import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.money.Paise
 import dev.imagh.pft.recurring.fakes.InMemoryOccurrenceRepository
 import dev.imagh.pft.recurring.fakes.InMemoryRecurringRuleRepository
+import dev.imagh.pft.recurring.loan.EmiRuleWriter
 import dev.imagh.pft.recurring.schedule.Frequency
 import dev.imagh.pft.recurring.schedule.RecurrenceSchedule
 import io.kotest.assertions.throwables.shouldThrow
@@ -32,6 +33,17 @@ internal class RecurringFixture private constructor() {
     val occurrenceRepository = InMemoryOccurrenceRepository(kit.store)
     val templateCheck = RecurringTemplateCheck(kit.accountRepository, kit.categoryRepository, kit.tagRepository)
     val service = serviceWith(ruleRepository)
+
+    /** Writes a loan's EMI rule (slice F, plan FD10). */
+    val emiRules =
+        EmiRuleWriter(
+            kit.writer,
+            RecurringStores(ruleRepository, occurrenceRepository),
+            templateCheck,
+            kit.categoryRepository,
+            kit.ids,
+        )
+
     val catchUp = catchUpWith(occurrenceRepository)
     val trail get() = kit.store.auditLog.entries
 
