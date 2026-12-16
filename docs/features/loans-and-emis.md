@@ -32,6 +32,21 @@ entered late); a deleted loan cannot. Once an expense is linked it can still be 
 longer be made an income until it is unlinked. **No user-facing behaviour yet**: no screen offers a link until the
 transaction detail gains its loan actions.
 
+## Loan reads (F4)
+
+What the Loans screens will show, computed on every read and stored nowhere. **No screen yet**: the list and detail come
+with F6a to F6c.
+
+- **The list** is split into open and closed loans. Each section is ordered by name (or the lender when there is no
+  name), ignoring case, then by id, so equal names keep a stable order. Each row carries the loan's progress.
+- **The detail** shows the newest 24 EMIs, newest first, plus the total number of EMIs (the basis for an "and n earlier"
+  line). Progress counts **all** live EMIs linked to the loan, not just the 24 shown.
+- **The converted purchase** is shown apart from the EMIs and counts toward neither the progress nor the EMI count.
+- **Deleted and restored EMIs.** A deleted EMI drops out of the list, the count and the progress; a restored one returns,
+  because nothing is stored.
+- **Closed and deleted loans.** A closed loan has a detail (and stays in the Closed section). A deleted loan has no detail
+  and is in neither section.
+
 ## Behaviour
 
 - **Fixed at creation.** The first EMI date and the number of EMIs paid before tracking cannot be edited later: they decide

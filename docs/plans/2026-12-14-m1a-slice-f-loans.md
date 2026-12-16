@@ -290,6 +290,8 @@ This plan reviews them against the code and is the **one** document an agent is 
 - **Red:** `LoanOverviewTest`: `lists` puts open and closed loans in their sections, ordered by name key then id, each with its progress; `detail` holds the newest 24 EMIs newest first with the total count, the converted purchase, and the progress counting only live linked expenses (a deleted EMI drops out, a restored one returns); `detail` of a deleted loan is null; a read writes nothing.
 - **Green:** `loan/{LoanOverview,LoanLists,LoanSummary,LoanDetail}.kt`; `AppServices.loanOverview`.
 - **Refactor:** ledger README "Public interface" complete for `loan/`.
+- **As built (F4):** the reads split `linkedToLoan` by column in core; progress counts the full EMI list before the 24-row cut.
+  - Status: **built** (full `check` green: 8040 tests, 0 failed).
 
 ### Step F5a — The EMI schedule. Uses FD9, FD10, FD11
 - **Red:**
