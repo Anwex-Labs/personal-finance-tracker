@@ -9,6 +9,7 @@ import dev.imagh.pft.ledger.identity.Identity
 import dev.imagh.pft.ledger.identity.IdentityService
 import dev.imagh.pft.ledger.ids.Uuid7
 import dev.imagh.pft.ledger.loan.LoanLinks
+import dev.imagh.pft.ledger.loan.LoanOverview
 import dev.imagh.pft.ledger.loan.LoanService
 import dev.imagh.pft.ledger.settings.SettingsService
 import dev.imagh.pft.ledger.setup.FirstRunService
@@ -81,6 +82,9 @@ class LedgerTestKit {
 
     /** Links a transaction to a loan as an EMI or as the purchase converted into it, and unlinks it. */
     val loanLinks = LoanLinks(writer, transactionRepository, loanRepository)
+
+    /** The loan list and a loan's detail, with progress: reads only. */
+    val loanOverview = LoanOverview(store, loanRepository, transactionRepository)
 
     /** Categories: create, edit, reorder, archive, delete, restore, the picker list and the defaults. */
     val categories = CategoryService(store, writer, categoryRepository, transactionLineRepository, ids)

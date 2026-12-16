@@ -31,6 +31,7 @@ import dev.imagh.pft.ledger.category.CategoryService
 import dev.imagh.pft.ledger.identity.IdentityService
 import dev.imagh.pft.ledger.ids.Uuid7
 import dev.imagh.pft.ledger.loan.LoanLinks
+import dev.imagh.pft.ledger.loan.LoanOverview
 import dev.imagh.pft.ledger.loan.LoanService
 import dev.imagh.pft.ledger.query.RecordNames
 import dev.imagh.pft.ledger.query.SpendingQueries
@@ -151,6 +152,12 @@ class AppServices(
      * converts a purchase); **no `ui/` code calls it yet**: F7a's transaction detail will.
      */
     val loanLinks = LoanLinks(writer, transactionRepository, loanRepository)
+
+    /**
+     * The Loans list and a loan's detail with its progress (slice F4): reads only, each in one transaction. Progress
+     * is counted from the live linked transactions at read time, never stored.
+     */
+    val loanOverview = LoanOverview(runner, loanRepository, transactionRepository)
 
     /** Validates the categories and tags a budget's scope adds (slice D D2b). */
     private val budgetScopeCheck = BudgetScopeCheck(categoryRepository, tagRepository)
