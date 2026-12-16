@@ -73,14 +73,14 @@ Package `dev.imagh.pft.recurring`.
 | API | Behaviour |
 |-----|-----------|
 | `RecurringRule` | The rule: name, `kind`, `type`, `amount`, accounts, `categoryId`, `tagIds`, the schedule as flat fields (`frequency`, `repeatEvery`, `startDate`, `endDate`, `maxCount`; `schedule` offers them as a `RecurrenceSchedule`), `mode`, `status`, `statusSince`. `init` fails closed: a transfer has a destination and no category, other types have no destination, a subscription is an expense, `statusSince` is null exactly when ACTIVE, and the schedule passes `schedule.validated()` (so a bad one is `LedgerError.InvalidRange`, not `IllegalArgumentException`). Amount positivity is the service's check (and the Room mapper's in E3). |
-| `RuleKind`, `RuleMode`, `RuleStatus` | `RECURRING` / `SUBSCRIPTION`; `AUTO` / `CONFIRM`; `ACTIVE` / `PAUSED` / `CANCELLED`. |
+| `RuleKind`, `RuleMode`, `RuleStatus` | `RECURRING` / `SUBSCRIPTION` / `EMI` (F2: a loan's instalment, always an expense, managed from its loan); `AUTO` / `CONFIRM`; `ACTIVE` / `PAUSED` / `CANCELLED`. |
 | `RecurringRuleDraft`, `RecurringRuleEdit` | What the user enters for a new rule, and for an edit (name, amount, accounts, category, tags, end or count, mode). Untrusted until validated. |
 | `Occurrence`, `OccurrenceState` | What became of one due date: `PENDING`, `CREATED` or `SKIPPED`. `transactionId` is set exactly when CREATED. At most one per `(rule, due date)`. |
 | `RecurringRuleRepository`, `OccurrenceRepository` | The store interfaces Room implements in `app` (E3). |
 | `RecurringStores(rules, occurrences)` | Holds both stores, so a service constructor stays within detekt's limit. |
 | `RecurringTemplateCheck(accounts, categories, tags)` | Public class with `internal` operations (so `RecurringService`'s public constructor can take it): `requireNew` refuses a new reference that is missing, deleted or archived (a category also of the wrong kind); `problems` reads which references of a rule are unusable now. |
 | `TemplateProblem(record, recordId, state)` | One unusable reference: `TemplateRecord` (`ACCOUNT`, `DESTINATION`, `CATEGORY`, `TAG`), the id (never a name), and `ProblemState` (`MISSING`, `DELETED`, `ARCHIVED`; DELETED wins over ARCHIVED). |
-| `RecurringService(runner, writer, stores, templateCheck, ids)` | `create(draft, today)`, `edit(id, edit)`, `delete(id)`, `restore(id)`, `get(id)`, `pause(id, today)`, `resume(id, today)`, `cancel(id, today)`. |
+| `RecurringService(runner, writer, stores, templateCheck, ids)` | `create(draft, today)`, `edit(id, edit)`, `delete(id)`, `restore(id)`, `get(id)`, `pause(id, today)`, `resume(id, today)`, `cancel(id, today)`. **EMI rules (F2, FD9):** `RecurringRule.loanId` is set exactly when the kind is `EMI` (fixed at creation, audited `loan_id`), and its `init` also requires an EMI to be an expense. `RecurringRuleDraft.validated()` refuses an `EMI` draft first, with `LedgerError.ManagedByLoan`, and `create`, `edit`, `delete` and `restore` refuse an EMI rule (deleted or not) with the same error, before anything is written (no row, no audit entry); `pause`, `resume` and `cancel` still work on it. Only the loan's own writer (a later slice F PR) creates or changes an EMI rule. |
 | `RecurringOverview(...)` | The reads (below): `lists(today)`, `upcoming(today, days)`, `home(today)`, `detail(id, today)`. |
 | `DueItem(rule, dueDate, overdue, blocked)` | One date the user may act on. |
 | `RuleSummary(rule, nextDue)` | One row of the active or inactive list. |
@@ -163,7 +163,7 @@ household scale; E3 kept them as they are.
 
 ## Data it owns
 
-The rules and their occurrences (the Room tables are `recurring_rule`, `recurring_rule_tag` and `recurring_occurrence`, schema v8, in `app`). Every write goes through
+The rules and their occurrences (the Room tables are `recurring_rule`, `recurring_rule_tag` and `recurring_occurrence`, schema v8, in `app`; v9 adds `recurring_rule.loan_id`). Every write goes through
 `AuditedWriter`, so each create, edit, delete and restore is audited under the types `recurring_rule` and
 `recurring_occurrence`. A CREATE entry omits null fields; `tag_ids` is the ids sorted by text and joined with
 `,` (null when there are none), so the same set always audits the same way. Enums are audited by name, dates
