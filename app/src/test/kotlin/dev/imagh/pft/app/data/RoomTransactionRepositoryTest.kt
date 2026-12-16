@@ -12,6 +12,7 @@ import dev.imagh.pft.budget.period.BudgetSchedule
 import dev.imagh.pft.budget.period.PeriodType
 import dev.imagh.pft.ledger.ids.BudgetId
 import dev.imagh.pft.ledger.ids.TransactionId
+import dev.imagh.pft.ledger.loan.LoanDraft
 import dev.imagh.pft.ledger.query.LedgerEntry
 import dev.imagh.pft.ledger.query.TimeWindow
 import dev.imagh.pft.ledger.query.TransactionFilter
@@ -402,6 +403,64 @@ class RoomTransactionRepositoryTest {
         }
 
     @Test
+    fun `linkedToLoan fills the budgets of an EMI and of a converted purchase, both read back`() =
+        runSuspending {
+            start()
+            val loan = newLoan("HDFC Bank")
+            val emi = spend(setOf(goa), title = "EMI")
+            val purchase = spend(setOf(goa, wedding), title = "Phone")
+            kit.loanLinks.linkEmi(emi.transaction.meta.id, loan)
+            kit.loanLinks.markConverted(purchase.transaction.meta.id, loan)
+
+            val read = kit.transactionRepository.linkedToLoan(loan)
+
+            read.associate { it.meta.id.value to it.budgetIds } shouldBe
+                mapOf(emi.id() to setOf(goa), purchase.id() to setOf(goa, wedding))
+            read.associate { it.meta.id.value to (it.loanId to it.neutralisedByLoanId) } shouldBe
+                mapOf(emi.id() to (loan to null), purchase.id() to (null to loan))
+        }
+
+    @Test
+    fun `linkedToLoan leaves out deleted, unlinked and other loans' rows, and ignores the loan's own state`() =
+        runSuspending {
+            start()
+            val loan = newLoan("HDFC Bank")
+            val other = newLoan("ICICI Bank")
+            val kept = spend(setOf(goa), title = "EMI 1")
+            val gone = spend(setOf(goa), title = "EMI 2")
+            val ofOther = spend(null, title = "Other loan")
+            val freed = spend(null, title = "Freed")
+            spend(null, title = "Never linked")
+            kit.loanLinks.linkEmi(kept.transaction.meta.id, loan)
+            kit.loanLinks.linkEmi(gone.transaction.meta.id, loan)
+            kit.loanLinks.linkEmi(ofOther.transaction.meta.id, other)
+            kit.loanLinks.linkEmi(freed.transaction.meta.id, loan)
+            kit.loanLinks.unlink(freed.transaction.meta.id)
+            kit.transactions.delete(gone.transaction.meta.id)
+
+            kit.transactionRepository.linkedToLoan(loan).map { it.meta.id.value } shouldBe listOf(kept.id())
+            kit.transactionRepository.linkedToLoan(other).map { it.meta.id.value } shouldBe listOf(ofOther.id())
+
+            // A deleted loan's links stay until they are cleared (plan §12 Q7).
+            kit.loans.delete(loan)
+            kit.transactionRepository.linkedToLoan(loan).map { it.meta.id.value } shouldBe listOf(kept.id())
+            kit.transactions.restore(gone.transaction.meta.id)
+            kit.transactionRepository
+                .linkedToLoan(loan)
+                .map { it.meta.id.value }
+                .toSet() shouldBe setOf(kept.id(), gone.id())
+        }
+
+    @Test
+    fun `linkedToLoan of a loan with nothing linked is empty`() =
+        runSuspending {
+            start()
+            spend(null)
+
+            kit.transactionRepository.linkedToLoan(newLoan("HDFC Bank")).shouldBeEmpty()
+        }
+
+    @Test
     fun `a read of nothing stays empty`() =
         runSuspending {
             start()
@@ -409,6 +468,11 @@ class RoomTransactionRepositoryTest {
             kit.spendingQueries.spendingBetween(TimeWindow.ALL).shouldBeEmpty()
             kit.transactionQueries.recent(5).shouldBeEmpty()
         }
+
+    private suspend fun newLoan(lender: String) =
+        kit.loans
+            .create(LoanDraft(lender, emiAmount = Paise(rs(2_500)), firstEmiDate = LocalDate.of(2026, 12, 5)))
+            .meta.id
 
     private fun draftOf(
         saved: TransactionWithLines,
