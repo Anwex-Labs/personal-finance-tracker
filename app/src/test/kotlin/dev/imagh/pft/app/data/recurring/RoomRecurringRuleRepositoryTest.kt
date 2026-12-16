@@ -12,6 +12,7 @@ import dev.imagh.pft.ledger.ids.TagId
 import dev.imagh.pft.ledger.loan.LoanDraft
 import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.money.Paise
+import dev.imagh.pft.recurring.RecurringRule
 import dev.imagh.pft.recurring.RuleKind
 import dev.imagh.pft.recurring.RuleStatus
 import io.kotest.assertions.throwables.shouldThrow
@@ -283,6 +284,30 @@ class RoomRecurringRuleRepositoryTest {
             repo.get(stored.meta.id) shouldBe stored
             repo.get(stored.meta.id)!!.loanId shouldBe loan.meta.id
             repo.allLive() shouldBe listOf(stored)
+        }
+
+    @Test
+    fun `rulesOfLoan returns that loan's rules with deleted ones, and no other loan's or plain rule`() =
+        runSuspending {
+            kit.initialise()
+            val bank = fixtures.account("HDFC")
+            val food = fixtures.category("Food")
+            val work = fixtures.tag("Work")
+            val loan = kit.loans.create(loanDraft)
+            val other = kit.loans.create(loanDraft.copy(lender = "SBI"))
+
+            fun emi(owner: LoanId) = { rule: RecurringRule -> rule.copy(kind = RuleKind.EMI, loanId = owner) }
+            val live = fixtures.insertRule("rule-1", bank.meta.id, food.meta.id, setOf(work.meta.id), emi(loan.meta.id))
+            fixtures.insertRule("rule-2", bank.meta.id, build = emi(loan.meta.id))
+            val tombstone = kit.writer.delete(repo, RecurringRuleId("rule-2"))
+            fixtures.insertRule("rule-3", bank.meta.id, build = emi(other.meta.id))
+            fixtures.insertRule("rule-4", bank.meta.id)
+
+            val found = repo.rulesOfLoan(loan.meta.id)
+
+            found.sortedBy { it.meta.id.value } shouldBe listOf(live, tombstone)
+            found.first { it.meta.id == live.meta.id }.tagIds shouldBe setOf(work.meta.id)
+            repo.rulesOfLoan(LoanId("ghost")) shouldBe emptyList()
         }
 
     @Test
