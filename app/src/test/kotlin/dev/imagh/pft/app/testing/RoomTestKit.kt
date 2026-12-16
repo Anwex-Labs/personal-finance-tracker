@@ -115,6 +115,9 @@ class RoomTestKit(
     /** Links a transaction to a loan as an EMI or as the purchase converted into it, and unlinks it. */
     val loanLinks = services.loanLinks
 
+    /** The loan list and a loan's detail with progress: reads only. */
+    val loanOverview = services.loanOverview
+
     /** Recurring rules: create, edit, pause, resume, cancel, delete and restore. */
     val recurring = services.recurring
 
