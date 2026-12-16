@@ -1,6 +1,6 @@
 # Loans and EMIs
 
-Status: **In progress (plan slice F). F1 (core) and F2 (database): no screens yet.** The loan record and its progress calculation exist in
+Status: **In progress (plan slice F). F1 (core), F2 (database) and F3a (links): no screens yet.** The loan record and its progress calculation exist in
 `:core:ledger`, but nothing is visible in the app: no Loans screen, no form, no way to link an expense. Later steps of the
 plan add links, the EMI schedule and the screens, and this page grows with them.
 PRD: LN-1 to LN-3. Plan: [2026-12-14-m1a-slice-f-loans.md](../plans/2026-12-14-m1a-slice-f-loans.md).
@@ -22,6 +22,15 @@ Existing data is untouched: every new column is empty on an old row, and search 
 a new kind of recurring rule; the recurring screens do not offer it, and editing or deleting an EMI rule outside its loan
 is refused ("This is managed from its loan"). **No user-facing behaviour is added yet**: nothing in the app creates a loan,
 a link or an EMI rule until the later steps.
+
+## Links (F3a)
+
+An expense can be tied to a loan in two ways: as one of the loan's **EMIs**, or as a purchase that was **converted** into
+the loan (a phone bought on a card, then moved to EMI). It cannot be both, and only an expense can be either: an income or
+a transfer is refused. A link can be moved to another loan or removed, and a closed loan can still be linked (a last EMI
+entered late); a deleted loan cannot. Once an expense is linked it can still be edited (amount, title, items), but it can no
+longer be made an income until it is unlinked. **No user-facing behaviour yet**: no screen offers a link until the
+transaction detail gains its loan actions.
 
 ## Behaviour
 
