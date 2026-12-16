@@ -15,10 +15,13 @@ import java.time.Instant
  *
  * **The sum invariant** (hardcoded, CLAUDE.md §3.8): a live transaction has at least one live line,
  * and its live lines' amounts add up exactly to [amount]. [TransactionService] and
- * [TransferService] are the only writers of both, and both write lines through [TransactionLines], which
- * checks the sum before anything is committed ([Breakdown], then a re-read).
+ * [TransferService] are the only writers of the payment facts and the lines, and both write lines through
+ * [TransactionLines], which checks the sum before anything is committed ([Breakdown], then a re-read). The loan
+ * links ([loanId], [neutralisedByLoanId]) are written by `dev.imagh.pft.ledger.loan.LoanLinks` alone, as an
+ * audited UPDATE that changes those two fields and nothing else (so the sum cannot be affected).
  *
- * Built only by [TransactionService] and [TransferService], which validate and trim the values.
+ * Built only by [TransactionService] and [TransferService], which validate and trim the values (a link is set
+ * afterwards, by copying a stored one).
  *
  * @param type expense, income or a transfer leg.
  * @param direction [Direction.OUT] for an expense, [Direction.IN] for an income; a transfer leg stores
@@ -41,7 +44,7 @@ import java.time.Instant
  *   that counts by assignment takes the whole amount. Audited as the single key `budget_ids` (the ids
  *   sorted as text and joined with `,`, null for none) and stored in the join table `budget_transaction`.
  * @param loanId the loan this expense is an EMI of (slice F, plan FD4), or null. Only an expense can be one.
- *   Audited as `loan_id`. Written only by the loan-link service, never by [TransactionService].
+ *   Audited as `loan_id`. Written only by `LoanLinks`, never by [TransactionService] (which keeps it).
  * @param neutralisedByLoanId the loan this purchase was converted into (slice F, FD4), or null: the purchase is
  *   then left out of totals, budgets and balances because the loan's EMIs stand for it. Only an expense can be
  *   converted. Audited as `neutralised_by_loan_id`. An EMI is never itself converted, so at most one of the two
