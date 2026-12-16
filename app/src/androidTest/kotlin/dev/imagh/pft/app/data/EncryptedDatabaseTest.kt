@@ -234,6 +234,39 @@ class EncryptedDatabaseTest {
     }
 
     @Test
+    fun theLoanLinkColumnsAreEnforcedOnTheEncryptedDatabase() {
+        // Slice F (v9): `ledger_transaction.loan_id` and `neutralised_by_loan_id` refer to `loan(id)`; the SQLCipher
+        // engine must refuse a link to a loan that does not exist, as the framework SQLite does in the unit tests.
+        val db = open().openHelper.writableDatabase
+        db.execSQL(
+            "INSERT INTO account (id, created_at, updated_at, created_by_user_id, created_on_device_id, name, " +
+                "type, currency, opening_balance) VALUES ('a1', 1, 1, 'u1', 'd1', 'Cash', 'CASH', 'INR', 0)",
+        )
+        db.execSQL(
+            "INSERT INTO loan (id, created_at, updated_at, created_by_user_id, created_on_device_id, lender, " +
+                "emi_amount, first_emi_date, emis_before_tracking) VALUES ('l1', 1, 1, 'u1', 'd1', 'HDFC', 450000, " +
+                "'2026-12-05', 0)",
+        )
+
+        fun insert(
+            id: String,
+            loanId: String?,
+            neutralisedBy: String?,
+        ) = db.execSQL(
+            "INSERT INTO ledger_transaction (id, created_at, updated_at, created_by_user_id, " +
+                "created_on_device_id, type, direction, amount, occurred_at, account_id, state, source, loan_id, " +
+                "neutralised_by_loan_id) VALUES (?, 1, 1, 'u1', 'd1', 'EXPENSE', 'OUT', 500, 1, 'a1', 'VERIFIED', " +
+                "'MANUAL', ?, ?)",
+            arrayOf(id, loanId, neutralisedBy),
+        )
+
+        insert("t1", "l1", null)
+        insert("t2", null, "l1")
+        assertThrows(SQLiteException::class.java) { insert("t3", "no-such-loan", null) }
+        assertThrows(SQLiteException::class.java) { insert("t4", null, "no-such-loan") }
+    }
+
+    @Test
     fun aLostTriggerIsRepairedWhenTheEncryptedDatabaseIsReopened() {
         val first = open()
         first.openHelper.writableDatabase.execSQL("DROP TRIGGER ${AuditTriggers.NO_UPDATE}")

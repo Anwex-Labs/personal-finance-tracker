@@ -1,5 +1,6 @@
 package dev.imagh.pft.app.data
 
+import android.database.sqlite.SQLiteException
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.imagh.pft.app.data.account.AccountMapper
 import dev.imagh.pft.app.security.AndroidKeystoreKek
@@ -17,6 +18,7 @@ import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -172,6 +174,36 @@ class EncryptedMigrationTest {
             )
         runBlocking { db.accountDao().insert(AccountMapper.toRow(account)) }
         assertEquals(account, runBlocking { db.accountDao().byId("acc-1") }?.let(AccountMapper::toModel))
+    }
+
+    @Test
+    fun theMigratedEncryptedDatabaseHasTheLoanTableAndItsLinkColumnsEnforced() {
+        // v9 (slice F) adds the link columns with `ALTER TABLE ... ADD COLUMN ... REFERENCES`, never a rebuild
+        // (the transaction table is the full-text content table): SQLCipher's engine must accept it, keep the
+        // column null on every old row, and enforce the key on the added columns of a **migrated** database.
+        createEncryptedV1()
+
+        val sqlite = open().openHelper.writableDatabase
+
+        fun columns(table: String) =
+            sqlite.query("SELECT name FROM pragma_table_info(?)", arrayOf(table)).use { c ->
+                generateSequence { if (c.moveToNext()) c.getString(0) else null }.toSet()
+            }
+        assertTrue(columns("loan").containsAll(setOf("lender", "emi_amount", "first_emi_date", "closed_on")))
+        assertTrue(columns("ledger_transaction").containsAll(setOf("loan_id", "neutralised_by_loan_id")))
+        assertTrue(columns("recurring_rule").contains("loan_id"))
+        sqlite.execSQL(
+            "INSERT INTO account (id, created_at, updated_at, created_by_user_id, created_on_device_id, name, " +
+                "type, currency, opening_balance) VALUES ('a1', 1, 1, 'u1', 'd1', 'Cash', 'CASH', 'INR', 0)",
+        )
+        assertThrows(SQLiteException::class.java) {
+            sqlite.execSQL(
+                "INSERT INTO ledger_transaction (id, created_at, updated_at, created_by_user_id, " +
+                    "created_on_device_id, type, direction, amount, occurred_at, account_id, state, source, " +
+                    "loan_id) VALUES ('t1', 1, 1, 'u1', 'd1', 'EXPENSE', 'OUT', 500, 1, 'a1', 'VERIFIED', " +
+                    "'MANUAL', 'no-such-loan')",
+            )
+        }
     }
 
     private companion object {
