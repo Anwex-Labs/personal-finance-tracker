@@ -125,6 +125,8 @@ class FieldStateTest {
                 LedgerError.NotAssignable(),
                 LedgerError.AlreadyHandled(),
                 LedgerError.ManagedByLoan(),
+                LedgerError.LoanLinked(),
+                LedgerError.NotLinkable(),
             )
 
         formLevel.forEach { assertNull(it.toFieldError(), it::class.simpleName) }

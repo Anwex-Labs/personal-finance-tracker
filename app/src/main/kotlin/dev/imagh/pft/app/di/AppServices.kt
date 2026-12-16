@@ -30,6 +30,7 @@ import dev.imagh.pft.ledger.audit.AuditedWriter
 import dev.imagh.pft.ledger.category.CategoryService
 import dev.imagh.pft.ledger.identity.IdentityService
 import dev.imagh.pft.ledger.ids.Uuid7
+import dev.imagh.pft.ledger.loan.LoanLinks
 import dev.imagh.pft.ledger.loan.LoanService
 import dev.imagh.pft.ledger.query.RecordNames
 import dev.imagh.pft.ledger.query.SpendingQueries
@@ -143,6 +144,13 @@ class AppServices(
      * the loan's EMI schedule in step; calling close or delete here would leave the schedule running.
      */
     val loans = LoanService(writer, loanRepository, ids)
+
+    /**
+     * Ties a transaction to a loan as an EMI or as the purchase converted into it, and unlinks it (slice F3a): the
+     * only writer of those two fields. Core calls it (catch-up links the EMIs it generates, `LoanScheduleService`
+     * converts a purchase); **no `ui/` code calls it yet**: F7a's transaction detail will.
+     */
+    val loanLinks = LoanLinks(writer, transactionRepository, loanRepository)
 
     /** Validates the categories and tags a budget's scope adds (slice D D2b). */
     private val budgetScopeCheck = BudgetScopeCheck(categoryRepository, tagRepository)

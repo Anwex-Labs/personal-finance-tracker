@@ -58,5 +58,12 @@ fun LedgerError.toFieldError(): FieldError? =
         // An EMI rule edited, deleted or restored through the recurring screens (slice F, FD9): those screens do not
         // offer it (F8 sends the user to the loan), so this is a guard with a form-level message, never a field.
         is LedgerError.ManagedByLoan,
+        // An EMI or converted purchase edited into an income, or linked the other way (slice F, FD4, FD5): no screen
+        // can do either until the transaction detail offers loan actions (F7), which says "Unlink it from its loan
+        // first" or hides the action. A guard now, with a form-level message and no field.
+        is LedgerError.LoanLinked,
+        // An income offered to a loan as an EMI or a converted purchase: the loan actions (F7) are offered on an
+        // expense only, so this is a guard, never a field.
+        is LedgerError.NotLinkable,
         -> null
     }

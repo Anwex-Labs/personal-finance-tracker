@@ -39,6 +39,9 @@ import dev.imagh.pft.ledger.validation.Validation
  * - a manual entry is [TxnSource.MANUAL] and [TxnState.VERIFIED] (L-6); the direction follows the type;
  * - an edit keeps the state, source and message facts, refuses a transfer leg ([LedgerError.IsTransfer]),
  *   and audits only the fields that changed (an edit that changes nothing writes nothing);
+ * - a transaction tied to a loan (an EMI or a converted purchase, plan FD4) keeps both link fields through an edit,
+ *   delete and restore, and **cannot become an income** while either is set ([LedgerError.LoanLinked]); this
+ *   service never sets or clears them, `dev.imagh.pft.ledger.loan.LoanLinks` does;
  * - delete and restore act on the transaction row only: its lines stay as they are, so a restore brings
  *   back exactly the lines it had (IT §3.3 rule 7). A restore is refused ([LedgerError.Deleted]) when its
  *   account, or the category or tag of a live line, was deleted since: deleting a transaction frees them
@@ -120,6 +123,7 @@ class TransactionService(
      *
      * @throws LedgerError.NotFound / [LedgerError.Deleted] for an unknown or deleted transaction.
      * @throws LedgerError.IsTransfer for a transfer leg, or a draft that would make one.
+     * @throws LedgerError.LoanLinked for a draft that would make an income of an EMI or a converted purchase.
      * @throws LedgerError.NotFound (`transaction_line`) for a draft line id that is not one of its live lines.
      * @throws LedgerError the validation and reference errors of [create], for what changed (a budget is
      *   checked only when it is added; the type check and the size limit apply to the resulting set).
@@ -134,6 +138,12 @@ class TransactionService(
             val txn =
                 writer.update(transactions, id) { old ->
                     if (old.type == TransactionType.TRANSFER) throw LedgerError.IsTransfer()
+                    // A linked expense (an EMI, a converted purchase) stays an expense; the copy keeps the links.
+                    if (valid.type != TransactionType.EXPENSE &&
+                        (old.loanId != null || old.neutralisedByLoanId != null)
+                    ) {
+                        throw LedgerError.LoanLinked()
+                    }
                     if (valid.accountId != old.accountId) Validation.requireLive(accounts.get(valid.accountId), ACCOUNT)
                     // Null keeps what is stored (BD16); only the ids that are new are looked up.
                     val budgetIds = valid.budgetIds ?: old.budgetIds

@@ -112,8 +112,8 @@ This plan reviews them against the code and is the **one** document an agent is 
 - `TransactionService.edit` keeps both fields (its `old.copy` does not name them) and, **before** the copy, refuses `valid.type != EXPENSE` while either is set with the new `LedgerError.LoanLinked` ("Unlink it from its loan first"). No new parameter or function.
 - `TransferService` never sets them; delete and restore leave them as they are.
 
-**FD5 — `LoanLinks(runner, writer, transactions: TransactionRepository, loans: LoanRepository)`** in `loan/`, the only writer of the two fields:
-- `linkEmi(transactionId, loanId, source: AuditSource = MANUAL)`, `markConverted(transactionId, loanId)`, `unlink(transactionId)`. Each is one `runner.inTransaction` and one audited UPDATE of the transaction (entity `ledger_transaction`), through `writer.update(transactions, id, source) { it.copy(...) }`; amount, lines and payment facts are untouched, so the sum invariant is not in play.
+**FD5 — `LoanLinks(writer, transactions: TransactionRepository, loans: LoanRepository)`** (three parameters; built in F3a, see its "As built") in `loan/`, the only writer of the two fields:
+- `linkEmi(transactionId, loanId, source: AuditSource = MANUAL)`, `markConverted(transactionId, loanId)`, `unlink(transactionId)`. Each is one audited UPDATE of the transaction (all checks run inside the writer's one transaction, so no `runner`) (entity `ledger_transaction`), through `writer.update(transactions, id, source) { it.copy(...) }`; amount, lines and payment facts are untouched, so the sum invariant is not in play.
 - Rules: the transaction is live (`NotFound`/`Deleted`); a transfer leg is `IsTransfer`; an income is the new `LedgerError.NotLinkable` ("Only an expense can be linked to a loan"); the loan is live (`NotFound`/`Deleted`; a **closed** loan may be linked, for a last EMI recorded late); `linkEmi` on a converted purchase and `markConverted` on an EMI are `LoanLinked`; the same link again is a no-op (nothing written); linking to another loan moves it (one UPDATE); `unlink` of an unlinked transaction is a no-op.
 - `source` exists so catch-up can audit an unattended link as `RECURRING`; KDoc says only `:core:recurring` passes anything but MANUAL.
 - `LedgerTransaction`'s KDoc is amended: `TransactionService` and `TransferService` write the payment facts and lines; `LoanLinks` writes only the two link fields.
@@ -170,7 +170,7 @@ This plan reviews them against the code and is the **one** document an agent is 
 
 **FD15 — Configuration (CLAUDE.md §3.5).** Static limits are typed constants in `LoanLimits` (ledger README): `MAX_TENURE_MONTHS = 600`, `MAX_RATE_BPS = 10_000`, `DETAIL_ROWS = 24`. Per-loan values and the schedule's mode are DB data, audited. No new setting.
 
-**FD16 — Errors and logs.** New `LedgerError`s: `LoanLinked`, `NotLinkable` (F3a), `ManagedByLoan` (F2), each mapped in `LedgerErrorMapping.kt` with a string in the PR that adds it (digest `data-and-core.md`). `LogEvent.EntityKind.LOAN`; `EntityAction.CLOSE`, `REOPEN`, `LINK_LOAN`, `UNLINK_LOAN`, `CONVERT` (numbers and enums only), added by the PR that first emits them, with `LogEventShapeTest` samples.
+**FD16 — Errors and logs.** New `LedgerError`s: `LoanLinked`, `NotLinkable` (F3a), `ManagedByLoan` (F2), each mapped in `LedgerErrorMapping.kt` (digest `data-and-core.md`); a form-level error maps to `null` and its string comes with the first UI that can show it (see the F2 and F3a "As built" notes). `LogEvent.EntityKind.LOAN`; `EntityAction.CLOSE`, `REOPEN`, `LINK_LOAN`, `UNLINK_LOAN`, `CONVERT` (numbers and enums only), added by the PR that first emits them, with `LogEventShapeTest` samples.
 
 **FD17 — Abstraction check.** New interface: `LoanRepository` only (the core → Room persistence boundary every entity has; a Room implementation and an in-memory fake). New repository reads on existing interfaces: `TransactionRepository.linkedToLoan`, `RecurringRuleRepository.rulesOfLoan`. Everything else is concrete: `LoanService`, `LoanLinks`, `LoanOverview`, `EmiRuleWriter`, `LoanScheduleService`, the pure `LoanProgress`. Two shared blocks are promoted because a second or third consumer arrives: `ui/common/DigitsText` (budgets, recurring, loans) and `RecordNames.loan` (transaction history; loan names). `InMemoryLoanRepository` goes in `:core:ledger` testFixtures because ledger and recurring tests both use it. **Rejected:** a `loan_link` table (FD4); a generic "link a transaction to X" port (one kind of link until goals, which add their own column in G1); a loan account type (M1a Q1); amortisation.
 
@@ -261,6 +261,12 @@ This plan reviews them against the code and is the **one** document an agent is 
   - `LedgerErrorMappingTest`: `LoanLinked`, `NotLinkable`.
 - **Green:** `loan/LoanLinks.kt`; the guard in `TransactionService.edit`; `TransactionRepository.linkedToLoan` + fake + `RoomTransactionRepository` + one `TransactionDao` `@Query` (bound argument) joined to `budget_transaction`; `AppServices.loanLinks`; errors + mapping.
 - **Refactor:** none (`TransactionService` stays at nine functions).
+- **As built (F3a):**
+  - `LoanLinks(writer, transactions, loans)` has three constructor parameters, not four: every check runs inside the writer's one `AuditedWriter.update`, so FD5's `runner` was unused and is dropped. F5a/F5b and `AppServices` construct it this way (`AppServices.loanLinks`; no `ui/` caller yet, F7a's transaction detail will call it).
+  - `linkedToLoan` has **two** `TransactionDao` queries, not one: the rows, and the `budget_transaction` rows through a plain `JOIN` on the same predicate (not `IN (:ids)`: an open-ended loan has no bound on its EMIs), both in one `runner.inTransaction`.
+  - `LoanLinked` and `NotLinkable` are form-level: they map to `null` in `LedgerErrorMapping.kt` and carry no string yet (as `ManagedByLoan`). The mapping check is in `FieldStateTest`, not a `LedgerErrorMappingTest` (none exists); the user text comes with F7/F8.
+  - Opposite-link order: transaction live, transfer leg, income, loan live (a closed loan is linkable), opposite link; `unlink` works even when the loan is deleted.
+  - Status: **built** (full `check` 7994 tests, 0 failed).
 
 ### Step F3b — Converted purchases leave totals, budgets and balances. Uses FD6. Parallel with F3a
 - **Red:**
@@ -324,6 +330,7 @@ This plan reviews them against the code and is the **one** document an agent is 
   - `TransactionLoanFlowTest`: an expense's overflow offers Link to a loan and Converted to EMI; linking shows "EMI · Home loan" (tap → loan detail) and the loan's EMIs list gains it; Unlink removes both; Converted to EMI → pick a loan → the fact reads "Converted to EMI · iPhone EMI", Home's spent drops by the amount; New loan from this purchase → the form prefilled (lender, principal, first EMI a month on, pays from), save → the loan exists with the purchase converted; an income and a transfer offer none of these; a linked expense whose loan is deleted reads "deleted loan", not tappable, and still offers Unlink.
   - `TransactionHistoryMapperTest`: "Linked to loan Home loan", "Unlinked from loan", "Converted to EMI · iPhone EMI", "Conversion undone"; an unknown loan id reads "unknown".
 - **Green:** `ui/transactions` detail fact, overflow actions and `ui/loans/LoanPickerSheet.kt`; the form's `convert=` prefill; `TransactionHistoryMapper` columns; `RecordNames.loans`; `EntityAction.LINK_LOAN`, `UNLINK_LOAN`, `CONVERT`.
+- **Forward note from F3a (LoanLinked is reachable from the edit form):** once a link exists (F5b catch-up or this step), the edit form for a stored expense still offers Income in `typeOptions` (`TransactionEditRules.kt`), so Edit, Income, Save on a linked EMI or a converted purchase reaches `LoanLinked`, which `launchSave` shows as a retryable "Couldn't save" and logs as `entity_save_failed`. This step must drop INCOME from `typeOptions` for a linked or converted expense, or show "Unlink it from its loan first"; **its Red must cover it** (a `TransactionEditRulesTest` case and a flow case: edit a linked expense, no Income option, nothing logged).
 - **Phases:** state and history mapper; detail, sheet and form prefill; goldens; docs.
 
 ### Step F7b — The "Converted to EMI" chip on rows. Uses FD6, FD13
@@ -348,7 +355,7 @@ This plan reviews them against the code and is the **one** document an agent is 
 | F0 | this plan and the pointers | `main` | — | T0 docs only | one document |
 | F1 | loan entity, `LoanService`, `LoanProgress` | base | F0 | T2 entity pattern, pure calculator | one entity, core only |
 | F2 | Room v9; link and loan fields on transactions and rules; `RuleKind.EMI`; `ManagedByLoan` | base | F1 | T3 schema, first `ALTER TABLE` on the FTS content table | one migration and the fields it carries |
-| F3a | `LoanLinks`, edit guard, `linkedToLoan` | base | F2 | T3 writes on transaction rows; `data/` | links only |
+| F3a | `LoanLinks`, edit guard, `linkedToLoan` (built) | base | F2 | T3 writes on transaction rows; `data/` | links only |
 | F3b | converted purchases out of totals, spending, balances | base | F2 (parallel with F3a) | T3 money invariants (double count); `data/` | one exclusion rule in three reads |
 | F4 | `LoanOverview` reads | base | F3a | T2 reads over fakes | reads only |
 | F5a | `EmiRuleWriter`, `LoanScheduleService`, `rulesOfLoan` | base | F3a, F4 | T3 atomic loan + rule writes; `data/` | schedule lifecycle only |
