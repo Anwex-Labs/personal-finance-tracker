@@ -300,6 +300,16 @@ This plan reviews them against the code and is the **one** document an agent is 
   - `RecurringRuleRepository.rulesOfLoan`: fake and Room (`RoomRecurringRuleRepositoryTest`), deleted rules included.
 - **Green:** `core/recurring/src/main/kotlin/dev/imagh/pft/recurring/loan/{EmiSchedule,EmiRuleWriter,LoanScheduleService}.kt`; `rulesOfLoan` (repository, fake, Room DAO query); `AppServices.emiRules`, `loanSchedules`; recurring README.
 - **Refactor:** none.
+- **As built (F5a):**
+  - `edit(schedule = null)` still syncs name, amount and count of an existing rule (FD11 says "when schedule is set"); with no rule, `edit` never creates one (`addSchedule` does).
+  - `addSchedule` on a closed loan is `InvalidRange`, on a deleted loan `NotFound`; `close` on a deleted loan reports `Deleted` (in the KDoc).
+  - `reopen` resumes the rule only if the loan was actually closed, so a paused rule stays paused.
+  - `EmiRuleWriter.ofLoan(loanId)` is the fifth function (sorted by id, deleted included). `sync` throws `IllegalArgumentException` (fixed message) for another loan's rule; `create` with no Loan EMI category throws `IllegalStateException`.
+  - `requireStartNotTooOld` in `RecurringRuleDraft` went from private to internal, body unchanged.
+  - `restore` restores every deleted EMI rule of the loan, as FD11 says. A second live rule is unreachable through the app: `create` refuses it and a deleted loan takes no new rule.
+  - **Forward notes.** F6b/F6c: `InvalidRange` has three meanings in `addSchedule` (start too old, a live rule exists, loan closed); show "Set how many EMIs were already paid" only for the first. F6c: `addSchedule` ignores EMIs already linked to the loan (e.g. a 12-month loan, first EMI 5 Jan 2026, 0 paid before, three manual EMIs linked Jan-Mar, `addSchedule` on 10 Apr builds a rule from 5 Jan with count 12, so catch-up would duplicate Jan-Mar and progress would reach 15 of 12; once the start is more than 366 days back it is refused for good, because paid-before EMIs are fixed, Q4). This needs a decision before F6c (for example, start after the latest linked EMI, or count the linked EMIs). F8: the Recurring screens may resume a cancelled EMI rule while its loan is closed, and `reopen` resumes a rule the user paused or cancelled before closing: decide there.
+  - Month-end EMI day: dates drift on the 29th to 31st when the start month is shorter (31 Oct 2025, 4 paid, starts 28 Feb 2026 and stays on the 28th); pinned by a test, owner decision in §12 Q12.
+  - Status: **built** (full `check` count: see PR).
 
 ### Step F5b — Catch-up and confirm link EMIs. Uses FD12
 - **Red** (`RecurringCatchUpEmiTest`, real ledger over `LedgerTestKit`; then Room):
@@ -485,3 +495,4 @@ Sixteen PRs, one session each (CLAUDE.md §8). F3a and F3b can run in parallel; 
 | Q9 | An HTML mockup of the screens for your review before F6a? | **Yes** |
 | Q10 | Loan fields: lender required, name optional (the title is the name, else the lender); the loan-account fragment exactly four digits as for accounts; the rate as a percentage with up to two decimals, 0 allowed (no-cost EMI); tenure 1–600 months? | **Yes** |
 | Q11 | Default "When due" for a new EMI schedule: "Ask me first" (as for recurring rules)? | **Yes** |
+| Q12 | **Pending, for the owner.** Month-end EMI day: a rule's dates anchor on its start date, so a first EMI on 31 Oct 2025 with 4 paid starts 28 Feb 2026 and stays on the 28th through 28 Aug 2027, while `LoanProgress.lastEmiDate` says 31 Aug 2027. Amounts, EMI count and month are right; dates are off by up to 3 days (loans on the 31st with EMIs paid before tracking, about 5 start months in 12; on the 30th only February), and M1b matching an EMI to its SMS or email could miss. Every fix needs an anchor-day field on `recurring_rule` (migration plus an `OccurrenceEngine` change, T3); moving the start earlier would back-date a paid EMI or mark it SKIPPED, which is wrong data. Not urgent before F6b (no UI creates EMI rules yet, and the true day is recoverable from `loan.firstEmiDate` through `loan_id`), but to be decided before F6b. Add the anchor day to `recurring_rule` in a later migration? | **Pending**; proposal: Yes |

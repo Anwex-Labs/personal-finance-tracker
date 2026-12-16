@@ -47,6 +47,26 @@ with F6a to F6c.
 - **Closed and deleted loans.** A closed loan has a detail (and stays in the Closed section). A deleted loan has no detail
   and is in neither section.
 
+## EMI schedule (F5a)
+
+What a loan's schedule will do for the user once the screens land. **No screen yet**: the loan form and detail come
+with F6 (the schedule is created, changed and ended only through the loan, never from the Recurring screens).
+
+- **A schedule is optional.** Choose the account the EMIs are paid from and whether each EMI is logged automatically or
+  waits for your confirmation. Everything else comes from the loan: the name, the EMI amount, the EMI day and the
+  number of EMIs left (tenure minus EMIs paid before tracking).
+- **It starts at the first EMI not yet paid**, so an old loan does not create years of past EMIs. If that date is more
+  than a year ago, you are asked to say how many EMIs were already paid.
+- **One schedule per loan.** Editing the loan's name, EMI amount or tenure updates the schedule; EMIs already created
+  are never changed.
+- **Closing a loan stops its schedule; reopening resumes it**, and the dates in between show as skipped so nothing
+  disappears. A closed loan cannot be given a schedule until it is reopened.
+- **Deleting a loan deletes its schedule, and restoring brings both back.** A loan whose EMIs are all paid is not
+  closed for you; you choose "Close loan".
+- **Known limit (open decision).** The schedule keeps the day of its first date. A first EMI on the 29th to 31st, when
+  the first unpaid EMI falls in a shorter month, moves to that month's last day and stays there (a 31 Oct 2025 first
+  EMI with 4 paid starts on 28 Feb 2026 and stays on the 28th).
+
 ## Behaviour
 
 - **Fixed at creation.** The first EMI date and the number of EMIs paid before tracking cannot be edited later: they decide

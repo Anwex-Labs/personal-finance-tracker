@@ -161,6 +161,41 @@ A rule's *next due* date is the first date from today on with no occurrence row,
 skipped early is passed over. The reads load every live rule and then its occurrences (N+1), which is fine at
 household scale; E3 kept them as they are.
 
+**A loan's EMI schedule (slice F, F5a; package `recurring/loan`, plan FD9 to FD11).** `RecurringService` refuses to
+create, edit, delete or restore a rule of kind `EMI` (`ManagedByLoan`), so a loan's schedule has its own writers.
+
+| API | Behaviour |
+|-----|-----------|
+| `EmiSchedule(accountId, mode)` | What the user chooses for a schedule: the account the EMIs are paid from and the mode (AUTO or CONFIRM). Everything else comes from the loan. |
+| `EmiRuleWriter(writer, stores, templateCheck, categories, ids)` | `create(loan, schedule, today)`, `sync(rule, loan, schedule)`, `delete(rule)`, `restore(rule)` and `ofLoan(loanId)` (every rule of the loan, deleted ones included, sorted by id). Each write is one `AuditedWriter` call; the checks before it only read, so a refusal writes nothing. **The app does not call it**: `LoanScheduleService` does, inside the loan's transaction. |
+| `LoanScheduleService(runner, loans, links, recurring, emiRules)` | The app's one entry for a loan and its schedule: `create`, `edit`, `addSchedule`, `close`, `reopen`, `delete`, `restore` and `scheduleOf`. **Each is one `runner.inTransaction`**, so the loan, its rule and a converted purchase are written together or not at all. No `ui/` code calls `LoanService` for these (its `close` or `delete` would leave the schedule running). |
+| `RecurringRuleRepository.rulesOfLoan(loanId)` | Every rule whose `loan_id` is the loan, **deleted ones included**, in no particular order; a loan has at most one live EMI rule. Room serves it from the existing `loan_id` index (no schema change). |
+
+**The rule built for an EMI.** Its name is the loan's display name; it is an EXPENSE of the loan's EMI amount from
+`EmiSchedule.accountId` in the system "Loan EMI" category, no tags, MONTHLY, every 1, ACTIVE, in the chosen mode.
+The **start** is `AnchoredDates.monthsFrom(firstEmiDate, emisBeforeTracking)`, the first EMI not yet paid, so a 2019
+loan with 80 EMIs paid starts this year. `maxCount` is `tenureMonths - emisBeforeTracking`, or none for a loan with
+no tenure. The usual 366-day start limit applies (a start older than that is refused with `InvalidRange`, and the
+user is asked how many EMIs were already paid), and a loan has **one live rule**: a second `create` is refused.
+
+- **`sync`** is one audited UPDATE of whichever of `name`, `amount`, `max_count`, `account_id` and `mode` changed;
+  nothing changed writes nothing (no audit entry). The account is checked live and unarchived only when it changes, so
+  a rule whose account was archived since can still be re-synced. Start date, category, status and the EMIs already
+  created are never touched. `LoanScheduleService.edit` re-syncs name, amount and count (the count follows a changed tenure) even when no
+  `EmiSchedule` is passed, and then the rule keeps its own account and mode; a loan with no rule is only edited (`edit`
+  never creates one, `addSchedule` does).
+- **Close** cancels the rule since the closing day and **reopen** resumes it, recording the dates inside the closure as
+  SKIPPED so they stay visible (plan §12 Q8); both use `RecurringService`'s own status functions.
+- **Delete** tombstones the loan and its live rule; **restore** brings back the loan and every deleted EMI rule of
+  that loan (exact, because nothing else deletes one). Both go through `EmiRuleWriter` only.
+- **`addSchedule`** is refused on a closed loan (reopen it first). A loan whose EMIs are all paid is not closed by
+  itself; the detail offers "Close loan".
+
+**Known limit (open decision for the owner, not fixed here).** A rule's dates are anchored on its **start date**
+and cannot remember the loan's real day. A loan whose first EMI is on the 29th to 31st and whose start month is
+shorter loses that day: a first EMI on 31 Oct 2025 with 4 EMIs paid starts on 28 Feb 2026 and stays on the 28th
+(its next EMI falls on 28 Mar instead of 31 Mar). Fixing it needs the rule to carry an anchor day apart from its start.
+
 ## Data it owns
 
 The rules and their occurrences (the Room tables are `recurring_rule`, `recurring_rule_tag` and `recurring_occurrence`, schema v8, in `app`; v9 adds `recurring_rule.loan_id`). Every write goes through
@@ -205,7 +240,12 @@ The year limits (1 to 9999) are the range `BudgetSchedule` and `TransactionFilte
 ./gradlew :core:recurring:check    # tests, ktlint, detekt and the 90% JaCoCo line-coverage floor
 ```
 
-Tests are Kotest `FunSpec`s under `src/test/kotlin/dev/imagh/pft/recurring/`. E2d has `RuleDatesTest` (pure),
+Tests are Kotest `FunSpec`s under `src/test/kotlin/dev/imagh/pft/recurring/`. To run only this module's tests through
+the agent runner, use `runner.py start <worktree> <tag> :core:recurring:test`. The EMI schedule (F5a) has tests under
+`loan/` (the rule's dates, count and limits, `sync`, and `LoanScheduleService`'s lifecycle); its atomicity is proved
+with `fakes/FailingRuleWrites`, a rule store that fails on every insert and update once `armed` is set. A refusal
+test shows the service's transaction only when the refusal comes after a write (`create`, `edit`); for `close`,
+`reopen`, `delete` and `restore` nothing can be refused after the loan is written, so those need a store that fails. `app` repeats the proof at real Room (`RoomLoanScheduleIntegrationTest`). E2d has `RuleDatesTest` (pure),
 `RecurringStatusTest` (pause, resume, cancel, including resume's atomicity with a store that fails on the Nth
 skipped insert) and `RecurringOverviewTest` (the reads; one test compares rules, occurrences and audit before
 and after all four to show a read never writes). Catch-up (E2c) has

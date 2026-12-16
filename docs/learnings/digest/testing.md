@@ -58,6 +58,9 @@ Part of the digest (`docs/learnings/DIGEST.md` is the index). Each bullet ends w
 - A "second tap ignored" test must settle the database and the main looper (`awaitSettled`, `awaitMain`) before asserting, or the mutant that drops the guard survives; an expired-Undo flow test needs a second destination, because popping the list kills its entry and saved state; for a rule deleted while its detail is open the edit form pops silently, so open Edit and wait for the notice [2026-12-08]
 - Wait for **every** text the next assertions rely on, not only the first one that appears (the "That budget no longer exists" message shows before the list's empty state): a test that fails only in the full `check` and passes alone is a missing wait [2026-12-14]
 - Assert an audit trail through an entity-type filter (`LoanFixture.loanTrail()`): first-run setup rows share the log. A fail-closed message test needs a distinctive number per case, or a message that leaks the value passes. (2026-12-14)
+- The fake `TransactionRunner` rolls back stores and audit together, so core rollback tests are real; prove the same at real Room too (`RoomLoanScheduleIntegrationTest`) [2026-12-16]
+- A refusal test shows a composed service's transaction only when the refusal comes after a write (`create`, `edit`); for close, reopen, delete and restore nothing can be refused after the loan is written, so use a store that fails (`FailingRuleWrites`) [2026-12-16]
+- `runner.py start <worktree> <tag> :core:recurring:test` runs one core module's tests [2026-12-16]
 
 ## Goldens (Roborazzi)
 - Native graphics only; `roborazzi.test.verify=true` makes `check` verify; record with `./gradlew :app:recordRoborazziDebug` (add `--tests '*FooScreenshotTest'` to record one class). Release and debug unit-test variants must render identically [2026-10-29, 2026-11-14]
