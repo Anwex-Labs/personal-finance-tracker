@@ -1,6 +1,7 @@
 package dev.imagh.pft.recurring
 
 import dev.imagh.pft.ledger.ids.AccountId
+import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.matchers.shouldHaveCompleteAuditFields
 import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.ledger.validation.LedgerError
@@ -46,7 +47,16 @@ class RecurringRuleTest :
                         "mode" to "AUTO",
                         "status" to "ACTIVE",
                         "status_since" to null,
+                        "loan_id" to null,
                     )
+            }
+
+            test("an EMI rule audits its loan id and its kind") {
+                val rule = aRule(kind = RuleKind.EMI, loanId = "loan-7")
+
+                rule.shouldHaveCompleteAuditFields()
+                rule.auditFields()["loan_id"] shouldBe "loan-7"
+                rule.auditFields()["kind"] shouldBe "EMI"
             }
 
             test("a paused rule with an end date audits its status and the date it began") {
@@ -111,6 +121,40 @@ class RecurringRuleTest :
                 }
             }
 
+            test("an EMI rule without a loan") {
+                shouldThrow<IllegalArgumentException> { aRule(kind = RuleKind.EMI, loanId = null) }
+            }
+
+            test("a loan id on a rule that is not an EMI, whatever its kind") {
+                shouldThrow<IllegalArgumentException> { aRule(kind = RuleKind.RECURRING, loanId = "loan-1") }
+                shouldThrow<IllegalArgumentException> { aRule(kind = RuleKind.SUBSCRIPTION, loanId = "loan-1") }
+            }
+
+            test("an EMI that is income") {
+                shouldThrow<IllegalArgumentException> {
+                    aRule(kind = RuleKind.EMI, loanId = "loan-1", type = TransactionType.INCOME)
+                }
+            }
+
+            test("an EMI that is a transfer") {
+                shouldThrow<IllegalArgumentException> {
+                    aRule(
+                        kind = RuleKind.EMI,
+                        loanId = "loan-1",
+                        type = TransactionType.TRANSFER,
+                        toAccountId = "a2",
+                        categoryId = null,
+                    )
+                }
+            }
+
+            test("the EMI messages name no loan") {
+                val error =
+                    shouldThrow<IllegalArgumentException> { aRule(kind = RuleKind.RECURRING, loanId = "loan-private") }
+
+                error.message!!.contains("loan-private") shouldBe false
+            }
+
             test("a paused rule that does not say since when") {
                 shouldThrow<IllegalArgumentException> { aRule(status = RuleStatus.PAUSED, statusSince = null) }
             }
@@ -146,6 +190,8 @@ class RecurringRuleTest :
             aRule(type = TransactionType.TRANSFER, toAccountId = "a2", categoryId = null).toAccountId shouldBe
                 AccountId("a2")
             aRule(kind = RuleKind.SUBSCRIPTION).kind shouldBe RuleKind.SUBSCRIPTION
+            aRule(kind = RuleKind.EMI, loanId = "loan-1").loanId shouldBe LoanId("loan-1")
+            aRule().loanId shouldBe null
             aRule(status = RuleStatus.PAUSED, statusSince = day(2026, 12, 1)).status shouldBe RuleStatus.PAUSED
             aRule(status = RuleStatus.CANCELLED, statusSince = day(2026, 12, 1)).status shouldBe RuleStatus.CANCELLED
         }

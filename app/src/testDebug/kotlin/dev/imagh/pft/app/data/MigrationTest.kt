@@ -2,6 +2,7 @@ package dev.imagh.pft.app.data
 
 import android.database.sqlite.SQLiteConstraintException
 import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.test.core.app.ApplicationProvider
 import dev.imagh.pft.app.testing.AuditedTables
 import dev.imagh.pft.app.testing.MigrationTestSupport
 import dev.imagh.pft.app.testing.TestDatabase
@@ -60,6 +61,7 @@ class MigrationTest {
         columnsOf(db, "recurring_rule").isNotEmpty() shouldBe true
         columnsOf(db, "recurring_rule_tag").isNotEmpty() shouldBe true
         columnsOf(db, "recurring_occurrence").isNotEmpty() shouldBe true
+        columnsOf(db, "loan").isNotEmpty() shouldBe true
     }
 
     @Test
@@ -70,9 +72,9 @@ class MigrationTest {
     }
 
     @Test
-    fun `the migrations so far are 1 to 2, 2 to 3, 3 to 4, 4 to 5, 5 to 6, 6 to 7 and 7 to 8`() {
+    fun `the migrations so far are 1 to 2, 2 to 3, 3 to 4, 4 to 5, 5 to 6, 6 to 7, 7 to 8 and 8 to 9`() {
         Migrations.ALL.map { it.startVersion to it.endVersion } shouldBe
-            listOf(1 to 2, 2 to 3, 3 to 4, 4 to 5, 5 to 6, 6 to 7, 7 to 8)
+            listOf(1 to 2, 2 to 3, 3 to 4, 4 to 5, 5 to 6, 6 to 7, 7 to 8, 8 to 9)
     }
 
     @Test
@@ -738,6 +740,209 @@ class MigrationTest {
         triggers.size shouldBe 8
     }
 
+    @Test
+    fun `migrate8To9 creates the loan table empty and adds the three link columns, null on every old row`() {
+        support.createAt(8, seed = ::seedV8)
+
+        val db = support.migrateTo(9, Migrations.MIGRATION_8_9)
+
+        db.version shouldBe 9
+        // Room lists the embedded meta columns last; the order is not part of the contract, the set is.
+        columnsOf(db, "loan").toSet() shouldBe metaColumns + loanColumns
+        columnsOf(db, "ledger_transaction").toSet() shouldBe metaColumns + transactionColumns + loanLinkColumns
+        columnsOf(db, "recurring_rule").toSet() shouldBe metaColumns + recurringRuleColumns + ruleLoanColumn
+        db.query("SELECT COUNT(*) FROM loan").use {
+            it.moveToFirst() shouldBe true
+            it.getInt(0) shouldBe 0
+        }
+        // Both old transactions and the old rule are still there, with every new column null.
+        db
+            .query(
+                "SELECT COUNT(*), COUNT(loan_id), COUNT(neutralised_by_loan_id) FROM ledger_transaction",
+            ).use {
+                it.moveToFirst() shouldBe true
+                listOf(it.getInt(0), it.getInt(1), it.getInt(2)) shouldBe listOf(2, 0, 0)
+            }
+        db.query("SELECT COUNT(*), COUNT(loan_id) FROM recurring_rule").use {
+            it.moveToFirst() shouldBe true
+            listOf(it.getInt(0), it.getInt(1)) shouldBe listOf(1, 0)
+        }
+        db.query("SELECT title FROM ledger_transaction WHERE id = 'x1'").use {
+            it.moveToFirst() shouldBe true
+            it.getString(0) shouldBe "Swiggy order"
+        }
+        db.query("SELECT name FROM recurring_rule WHERE id = 'r1'").use {
+            it.moveToFirst() shouldBe true
+            it.getString(0) shouldBe "Rent"
+        }
+        support.auditRowCount(db) shouldBe 1
+    }
+
+    @Test
+    fun `the migrated loan columns have the indexes and keys the entities declare`() {
+        support.createAt(8, seed = ::seedV8)
+        val db = support.migrateTo(9, Migrations.MIGRATION_8_9)
+
+        indexesOf(db, "ledger_transaction") shouldBe
+            setOf(
+                "index_ledger_transaction_occurred_at",
+                "index_ledger_transaction_account_id_occurred_at",
+                "index_ledger_transaction_transfer_group_id",
+                "index_ledger_transaction_loan_id",
+                "index_ledger_transaction_neutralised_by_loan_id",
+            )
+        indexesOf(db, "recurring_rule") shouldBe
+            setOf(
+                "index_recurring_rule_account_id",
+                "index_recurring_rule_to_account_id",
+                "index_recurring_rule_category_id",
+                "index_recurring_rule_loan_id",
+            )
+        indexesOf(db, "loan") shouldBe emptySet()
+        foreignKeysOf(db, "ledger_transaction") shouldBe
+            setOf(
+                Triple("account_id", "account", "id"),
+                Triple("loan_id", "loan", "id"),
+                Triple("neutralised_by_loan_id", "loan", "id"),
+            )
+        foreignKeysOf(db, "recurring_rule") shouldBe
+            setOf(
+                Triple("account_id", "account", "id"),
+                Triple("to_account_id", "account", "id"),
+                Triple("category_id", "category", "id"),
+                Triple("loan_id", "loan", "id"),
+            )
+        foreignKeysOf(db, "loan") shouldBe emptySet()
+    }
+
+    @Test
+    fun `the migrated link columns refuse a loan that does not exist and accept one that does`() {
+        support.createAt(8, seed = ::seedV8)
+        val db = support.migrateTo(9, Migrations.MIGRATION_8_9)
+        db.execSQL("PRAGMA foreign_keys = ON")
+
+        fun insertLoan(id: String) =
+            db.execSQL(
+                "INSERT INTO loan (id, created_at, updated_at, created_by_user_id, created_on_device_id, lender, " +
+                    "emi_amount, first_emi_date, emis_before_tracking) VALUES (?, 1, 1, 'u1', 'd1', 'HDFC', 450000, " +
+                    "'2026-12-05', 0)",
+                arrayOf(id),
+            )
+
+        fun insertTransaction(
+            id: String,
+            loanId: String?,
+            neutralisedBy: String?,
+        ) = db.execSQL(
+            "INSERT INTO ledger_transaction (id, created_at, updated_at, created_by_user_id, " +
+                "created_on_device_id, type, direction, amount, occurred_at, account_id, state, source, loan_id, " +
+                "neutralised_by_loan_id) VALUES (?, 1, 1, 'u1', 'd1', 'EXPENSE', 'OUT', 500, 1, 'a1', 'VERIFIED', " +
+                "'MANUAL', ?, ?)",
+            arrayOf(id, loanId, neutralisedBy),
+        )
+
+        fun insertRule(
+            id: String,
+            loanId: String?,
+        ) = db.execSQL(
+            "INSERT INTO recurring_rule (id, created_at, updated_at, created_by_user_id, created_on_device_id, " +
+                "name, kind, type, amount, account_id, frequency, repeat_every, start_date, mode, status, loan_id) " +
+                "VALUES (?, 1, 1, 'u1', 'd1', 'EMI', 'EMI', 'EXPENSE', 450000, 'a1', 'MONTHLY', 1, '2026-12-05', " +
+                "'AUTO', 'ACTIVE', ?)",
+            arrayOf(id, loanId),
+        )
+
+        shouldThrow<SQLiteConstraintException> { insertTransaction("t0", "missing", null) }
+        shouldThrow<SQLiteConstraintException> { insertTransaction("t0", null, "missing") }
+        shouldThrow<SQLiteConstraintException> { insertRule("r0", "missing") }
+        insertLoan("l1")
+        insertTransaction("t1", "l1", null)
+        insertTransaction("t2", null, "l1")
+        insertRule("r2", "l1")
+        // The loan is referenced: it cannot be removed (rows are tombstoned, never deleted).
+        shouldThrow<SQLiteConstraintException> { db.execSQL("DELETE FROM loan WHERE id = 'l1'") }
+    }
+
+    @Test
+    fun `migrate8To9 leaves the full-text content-sync triggers in place and they still fire on the altered table`() {
+        support.createAt(8, seed = ::seedV8)
+
+        val db = support.migrateTo(9, Migrations.MIGRATION_8_9)
+
+        // The eight triggers seeded at v8 are not dropped by 8 to 9, and the title written at v8 is still indexed.
+        ftsTriggerNames(db) shouldBe AuditedTables.ftsSyncTriggers
+        matches(db, "transaction_fts", "\"swi*\"") shouldBe setOf("x1")
+        assertTriggersMaintainTheIndex(db)
+    }
+
+    @Test
+    fun `a v8 file database opens through PftDatabase at v9 and its search still works`() {
+        support.createAt(8, seed = ::seedV8)
+
+        // The production path: Room drops its content-sync triggers before the migration and recreates them after.
+        val pft =
+            PftDatabase.create(ApplicationProvider.getApplicationContext(), name = MigrationTestSupport.NAME)
+        try {
+            val db = pft.openHelper.writableDatabase
+
+            db.version shouldBe 9
+            // Room recreated its eight content-sync triggers, and the audit triggers are reinstalled on open.
+            ftsTriggerNames(db) shouldBe AuditedTables.ftsSyncTriggers
+            auditTriggerNames(db) shouldBe AuditTriggers.TRIGGER_NAMES.toSet()
+            matches(db, "transaction_fts", "\"swi*\"") shouldBe setOf("x1")
+            db.query("SELECT COUNT(*), COUNT(loan_id), COUNT(neutralised_by_loan_id) FROM ledger_transaction").use {
+                it.moveToFirst() shouldBe true
+                listOf(it.getInt(0), it.getInt(1), it.getInt(2)) shouldBe listOf(2, 0, 0)
+            }
+            assertTriggersMaintainTheIndex(db)
+        } finally {
+            pft.close()
+        }
+    }
+
+    /** A new, an edited and a deleted transaction each reach the index: the sync triggers fired. */
+    private fun assertTriggersMaintainTheIndex(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "INSERT INTO ledger_transaction (id, created_at, updated_at, created_by_user_id, created_on_device_id, " +
+                "type, direction, amount, occurred_at, account_id, title, state, source) " +
+                "VALUES ('x9', 1, 1, 'u1', 'd1', 'EXPENSE', 'OUT', 500, 1, 'a1', 'Zomato dinner', 'VERIFIED', " +
+                "'MANUAL')",
+        )
+        matches(db, "transaction_fts", "\"zomato*\"") shouldBe setOf("x9")
+        db.execSQL("UPDATE ledger_transaction SET title = 'Blinkit order' WHERE id = 'x9'")
+        matches(db, "transaction_fts", "\"blinkit*\"") shouldBe setOf("x9")
+        indexRows(db, "transaction_fts", "\"zomato*\"") shouldBe 0
+        db.execSQL("DELETE FROM ledger_transaction WHERE id = 'x9'")
+        indexRows(db, "transaction_fts", "\"blinkit*\"") shouldBe 0
+    }
+
+    private fun ftsTriggerNames(db: SupportSQLiteDatabase): Set<String> = triggerNames(db, "room_fts_content_sync_%")
+
+    private fun auditTriggerNames(db: SupportSQLiteDatabase): Set<String> = triggerNames(db, "audit_entry_%")
+
+    private fun triggerNames(
+        db: SupportSQLiteDatabase,
+        pattern: String,
+    ): Set<String> =
+        db.query("SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE ?", arrayOf(pattern)).use {
+            generateSequence { if (it.moveToNext()) it.getString(0) else null }.toSet()
+        }
+
+    private fun seedV8(db: SupportSQLiteDatabase) {
+        seedV7(db)
+        db.execSQL(
+            "INSERT INTO ledger_transaction (id, created_at, updated_at, created_by_user_id, " +
+                "created_on_device_id, type, direction, amount, occurred_at, account_id, title, state, source) " +
+                "VALUES ('x2', 1, 1, 'u1', 'd1', 'EXPENSE', 'OUT', 1500000, 1, 'a1', 'Rent', 'VERIFIED', 'MANUAL')",
+        )
+        db.execSQL(
+            "INSERT INTO recurring_rule (id, created_at, updated_at, created_by_user_id, created_on_device_id, " +
+                "name, kind, type, amount, account_id, frequency, repeat_every, start_date, mode, status) " +
+                "VALUES ('r1', 1, 1, 'u1', 'd1', 'Rent', 'RECURRING', 'EXPENSE', 1500000, 'a1', 'MONTHLY', 1, " +
+                "'2026-12-01', 'AUTO', 'ACTIVE')",
+        )
+    }
+
     private fun seedV7(db: SupportSQLiteDatabase) {
         seedV6(db)
         db.execSQL(
@@ -799,6 +1004,24 @@ class MigrationTest {
             "status" to "TEXT",
             "status_since" to "TEXT",
         )
+
+    private val loanColumns =
+        setOf(
+            "lender" to "TEXT",
+            "name" to "TEXT",
+            "account_fragment" to "TEXT",
+            "emi_amount" to "INTEGER",
+            "first_emi_date" to "TEXT",
+            "tenure_months" to "INTEGER",
+            "emis_before_tracking" to "INTEGER",
+            "principal" to "INTEGER",
+            "interest_rate_bps" to "INTEGER",
+            "closed_on" to "TEXT",
+        )
+
+    private val loanLinkColumns = setOf("loan_id" to "TEXT", "neutralised_by_loan_id" to "TEXT")
+
+    private val ruleLoanColumn = setOf("loan_id" to "TEXT")
 
     private val occurrenceColumns =
         setOf(

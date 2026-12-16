@@ -20,7 +20,7 @@ private const val ACCOUNT = "account"
  * What the user entered for a new rule, **untrusted until [RecurringService.create] has validated it**.
  *
  * @param name required; trimmed and length-checked. Not unique. For a subscription it is the provider.
- * @param kind recurring or subscription.
+ * @param kind recurring or subscription; an EMI draft is refused (see [validated]).
  * @param type EXPENSE, INCOME or TRANSFER.
  * @param amount what each generated transaction is for, positive and at most the ledger's maximum.
  * @param accountId the account the money leaves (expense, transfer) or arrives in (income).
@@ -48,6 +48,8 @@ data class RecurringRuleDraft(
  * This draft with the name trimmed and everything checked that does not need the database (pure): what
  * [RecurringService] goes on to check the references of.
  *
+ * @throws LedgerError.ManagedByLoan for an EMI draft: an EMI rule is created only by its loan (slice F, FD9),
+ *   and this is checked before anything else.
  * @throws LedgerError.BlankName / [LedgerError.NameTooLong] for the name.
  * @throws LedgerError.AmountNotPositive / [LedgerError.AmountTooLarge] for the amount.
  * @throws LedgerError.KindMismatch for a subscription that is not an expense.
@@ -58,6 +60,7 @@ data class RecurringRuleDraft(
  *   more than [RecurringLimits.MAX_PAST_START_DAYS] days before [today] (366 days ago is fine).
  */
 internal fun RecurringRuleDraft.validated(today: LocalDate): RecurringRuleDraft {
+    if (kind == RuleKind.EMI) throw LedgerError.ManagedByLoan()
     val checkedName = Validation.requireName(name, LedgerLimits.MAX_NAME_LENGTH)
     Validation.requireAmount(amount)
     requireRuleShape(kind, type, accountId, toAccountId, categoryId)

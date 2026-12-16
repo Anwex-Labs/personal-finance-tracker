@@ -3,6 +3,7 @@ package dev.imagh.pft.app.data.recurring
 import dev.imagh.pft.app.data.common.MetaMapper
 import dev.imagh.pft.ledger.ids.AccountId
 import dev.imagh.pft.ledger.ids.CategoryId
+import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.RecurringRuleId
 import dev.imagh.pft.ledger.ids.TagId
 import dev.imagh.pft.ledger.transaction.TransactionType
@@ -30,8 +31,9 @@ import java.time.format.DateTimeParseException
  *
  * What the mapper checks (plan §4): an unknown `kind`/`type`/`frequency`/`mode`/`status`, an unparsable date, a
  * non-positive `amount` or `repeat_every`, both `end_date` and `max_count`, a transfer without `to_account_id` or
- * with a `category_id`, a `to_account_id` on anything else, a subscription that is not an expense, and
- * `status_since` set for an ACTIVE rule or missing for a PAUSED or CANCELLED one. A schedule that passes all of
+ * with a `category_id`, a `to_account_id` on anything else, a subscription or EMI that is not an expense, an EMI
+ * without `loan_id` (or a `loan_id` on any other kind), and `status_since` set for an ACTIVE rule or missing for a
+ * PAUSED or CANCELLED one. A schedule that passes all of
  * these but is still outside the limits (a step over 99, an end before the start, a count over 1,200) is refused
  * by the schedule's own check and reported without naming a column or a value.
  */
@@ -55,6 +57,7 @@ object RecurringRuleMapper {
             mode = model.mode.name,
             status = model.status.name,
             statusSince = model.statusSince?.toString(),
+            loanId = model.loanId?.value,
         )
 
     /**
@@ -102,13 +105,15 @@ object RecurringRuleMapper {
             mode = mode,
             status = status,
             statusSince = statusSince,
+            loanId = row.loanId?.let(::LoanId),
         )
     }
 
     /**
      * The destination account, the category and the kind must tell the type's story (plan ED4): a transfer has a
-     * destination and no category, any other type has no destination, and a subscription is an expense. Each is
-     * its own check so a mutation of any one rule fails on its own.
+     * destination and no category, any other type has no destination, a subscription and an EMI are expenses, and a
+     * rule has a loan exactly when it is an EMI (FD9). Each is its own check so a mutation of any one rule fails on
+     * its own.
      */
     private fun requireTemplateConsistent(
         kind: RuleKind,
@@ -123,6 +128,13 @@ object RecurringRuleMapper {
         }
         check(kind != RuleKind.SUBSCRIPTION || type == TransactionType.EXPENSE) {
             "A recurring rule row's column kind disagrees with its column type"
+        }
+        check(kind != RuleKind.EMI || type == TransactionType.EXPENSE) {
+            "A recurring rule row's column kind disagrees with its column type"
+        }
+        check(kind != RuleKind.EMI || row.loanId != null) { "A recurring rule row is missing column loan_id" }
+        check(kind == RuleKind.EMI || row.loanId == null) {
+            "A recurring rule row has an unexpected value in column loan_id"
         }
     }
 

@@ -532,6 +532,7 @@
     <string name="recurring_form_edit_title">Edit rule</string>
     <string name="recurring_kind_label">Kind</string>
     <string name="recurring_kind_repeating">Repeating</string>
+    <string name="recurring_kind_emi">EMI</string>
     <string name="recurring_name_label">Name</string>
     <string name="recurring_provider_label">Provider</string>
     <string name="recurring_amount_label">Amount</string>

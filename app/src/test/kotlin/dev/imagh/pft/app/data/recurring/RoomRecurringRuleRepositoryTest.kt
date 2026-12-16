@@ -6,9 +6,13 @@ import dev.imagh.pft.app.testing.TestDatabase
 import dev.imagh.pft.app.testing.runSuspending
 import dev.imagh.pft.ledger.ids.AccountId
 import dev.imagh.pft.ledger.ids.CategoryId
+import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.RecurringRuleId
 import dev.imagh.pft.ledger.ids.TagId
+import dev.imagh.pft.ledger.loan.LoanDraft
 import dev.imagh.pft.ledger.transaction.TransactionType
+import dev.imagh.pft.money.Paise
+import dev.imagh.pft.recurring.RuleKind
 import dev.imagh.pft.recurring.RuleStatus
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
@@ -35,6 +39,9 @@ class RoomRecurringRuleRepositoryTest {
     private val kit = RoomTestKit(database)
     private val fixtures = RecurringTestFixtures(kit)
     private val repo = fixtures.ruleRepository
+
+    private val loanDraft =
+        LoanDraft("HDFC Bank", emiAmount = Paise(450_000), firstEmiDate = LocalDate.of(2026, 12, 5))
 
     @After
     fun closeDatabase() = database.close()
@@ -259,6 +266,64 @@ class RoomRecurringRuleRepositoryTest {
             }
 
             fixtures.count("recurring_rule") shouldBe 0
+        }
+
+    @Test
+    fun `an EMI rule with its loan id round-trips`() =
+        runSuspending {
+            kit.initialise()
+            val bank = fixtures.account("HDFC")
+            val loan = kit.loans.create(loanDraft)
+
+            val stored =
+                fixtures.insertRule("rule-1", bank.meta.id) {
+                    it.copy(kind = RuleKind.EMI, loanId = loan.meta.id)
+                }
+
+            repo.get(stored.meta.id) shouldBe stored
+            repo.get(stored.meta.id)!!.loanId shouldBe loan.meta.id
+            repo.allLive() shouldBe listOf(stored)
+        }
+
+    @Test
+    fun `an EMI rule that points at a missing loan is refused by the foreign key`() =
+        runSuspending {
+            kit.initialise()
+            val bank = fixtures.account("HDFC")
+
+            shouldThrow<SQLiteConstraintException> {
+                fixtures.insertRule("rule-1", bank.meta.id) { it.copy(kind = RuleKind.EMI, loanId = LoanId("ghost")) }
+            }
+
+            fixtures.count("recurring_rule") shouldBe 0
+            kit.trailOf("recurring_rule", "rule-1") shouldBe emptyList()
+        }
+
+    @Test
+    fun `a stored EMI row without a loan id and a stored loan id on a plain rule fail every read path closed`() =
+        runSuspending {
+            kit.initialise()
+            val bank = fixtures.account("HDFC")
+            val loan = kit.loans.create(loanDraft)
+            val emi = fixtures.insertRule("emi-1", bank.meta.id) { it.copy(kind = RuleKind.EMI, loanId = loan.meta.id) }
+            val db = database.openHelper.writableDatabase
+
+            // kind = EMI with no loan_id.
+            db.execSQL("UPDATE recurring_rule SET loan_id = NULL WHERE id = 'emi-1'")
+            val missing = shouldThrow<IllegalStateException> { repo.get(emi.meta.id) }
+            val missingAll = shouldThrow<IllegalStateException> { repo.allLive() }
+            // loan_id set on a rule that is not an EMI.
+            db.execSQL(
+                "UPDATE recurring_rule SET kind = 'RECURRING', loan_id = ? WHERE id = 'emi-1'",
+                arrayOf(loan.meta.id.value),
+            )
+            val extra = shouldThrow<IllegalStateException> { repo.getLive(emi.meta.id) }
+            val extraAll = shouldThrow<IllegalStateException> { repo.allLive() }
+
+            listOf(missing, missingAll, extra, extraAll).forEach { failure ->
+                failure.message.orEmpty() shouldContain "column loan_id"
+                failure.message.orEmpty() shouldNotContain loan.meta.id.value
+            }
         }
 
     @Test

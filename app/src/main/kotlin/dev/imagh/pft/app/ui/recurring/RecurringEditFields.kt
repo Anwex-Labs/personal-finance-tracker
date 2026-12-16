@@ -67,6 +67,9 @@ private fun kindLabelRes(kind: RuleKind): Int =
     when (kind) {
         RuleKind.RECURRING -> R.string.recurring_kind_repeating
         RuleKind.SUBSCRIPTION -> R.string.recurring_subscription
+        // Only here so the `when` is exhaustive: the form routes an EMI rule's edit to its loan (slice F, F8)
+        // and never shows one, and EMI is not in [KIND_CHOICES].
+        RuleKind.EMI -> R.string.recurring_kind_emi
     }
 
 /**

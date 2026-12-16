@@ -52,6 +52,13 @@ class RecurringRuleDraftTest :
                 }
             }
 
+            test("an EMI draft is refused as managed by its loan, whatever its type, even an otherwise valid one") {
+                shouldThrow<LedgerError.ManagedByLoan> { aDraft(kind = RuleKind.EMI).validated(TODAY) }
+                shouldThrow<LedgerError.ManagedByLoan> {
+                    aDraft(kind = RuleKind.EMI, type = TransactionType.INCOME).validated(TODAY)
+                }
+            }
+
             test("a subscription that is an expense is fine") {
                 aDraft(kind = RuleKind.SUBSCRIPTION).validated(TODAY)
             }
