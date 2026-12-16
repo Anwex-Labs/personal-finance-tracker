@@ -5,6 +5,7 @@ import dev.imagh.pft.app.data.QueryWorld.Companion.rs
 import dev.imagh.pft.app.testing.RoomTestKit
 import dev.imagh.pft.app.testing.TestDatabase
 import dev.imagh.pft.app.testing.runSuspending
+import dev.imagh.pft.ledger.ids.TransactionId
 import dev.imagh.pft.ledger.query.SearchPage
 import dev.imagh.pft.ledger.query.TimeWindow
 import dev.imagh.pft.ledger.transaction.LineDraft
@@ -196,5 +197,64 @@ class RoomSpendingQueriesTest {
             w.row("plain", ist(2026, 11, 2))
 
             ids() shouldContainExactly listOf("odd", "plain")
+        }
+
+    @Test
+    fun `a converted purchase is absent and an EMI is present, and unlink brings the purchase back`() =
+        runSuspending {
+            w.start()
+            val loan = w.newLoan()
+            val plain = w.spend(ist(2026, 11, 3), w.item(rs(100))).id()
+            val purchase =
+                w
+                    .spend(ist(2026, 11, 4), w.item(rs(5_000)))
+                    .transaction.meta.id
+            val emi =
+                w
+                    .spend(ist(2026, 11, 5), w.item(rs(700)))
+                    .transaction.meta.id
+            ids() shouldContainExactly listOf(emi.value, purchase.value, plain)
+
+            kit.loanLinks.markConverted(purchase, loan)
+            kit.loanLinks.linkEmi(emi, loan)
+
+            ids() shouldContainExactly listOf(emi.value, plain)
+
+            kit.loanLinks.unlink(purchase)
+
+            ids() shouldContainExactly listOf(emi.value, purchase.value, plain)
+        }
+
+    @Test
+    fun `an itemised converted purchase adds none of its lines`() =
+        runSuspending {
+            w.start()
+            val loan = w.newLoan()
+            val split =
+                w.spend(ist(2026, 11, 3), w.item(rs(60), w.groceries, w.trip), w.item(rs(40), w.dining))
+            val other = w.spend(ist(2026, 11, 4), w.item(rs(10), w.groceries))
+            kit.loanLinks.markConverted(split.transaction.meta.id, loan)
+
+            val read = kit.spendingQueries.spendingBetween(everything)
+
+            read.map { it.transaction.meta.id.value } shouldContainExactly listOf(other.id())
+            read.sumOf { entry -> entry.lines.sumOf { it.amount.value } } shouldBe rs(10)
+        }
+
+    @Test
+    fun `converted purchases among more rows than a search fetches are left out and the rest all come back`() =
+        runSuspending {
+            w.start()
+            val loan = w.newLoan()
+            val count = SearchPage.FETCH_ROWS + 20
+            val converted = (1..count).filter { it % 10 == 0 }.map { "e-%04d".format(it) }
+            val expected = (1..count).map { "e-%04d".format(it) } - converted.toSet()
+            (1..count).forEach { w.rowWithLine("e-%04d".format(it), ist(2026, 11, 10), amount = rs(1)) }
+            converted.forEach { kit.loanLinks.markConverted(TransactionId(it), loan) }
+
+            val read = kit.spendingQueries.spendingBetween(everything)
+
+            read.map { it.transaction.meta.id.value } shouldContainExactlyInAnyOrder expected
+            read.sumOf { entry -> entry.lines.sumOf { it.amount.value } } shouldBe rs(1) * expected.size
         }
 }

@@ -38,7 +38,10 @@ import java.time.ZoneId
  * transactions and lines are never read.
  *
  * It is also core's [SpendingQueries] (slice D D2a): [spendingBetween] reuses the same [read] with a fixed
- * expense-only filter, so it adds no SQL of its own.
+ * expense-only filter, so it adds no SQL of its own beyond the fixed converted-purchase exclusion that
+ * [TransactionQuerySql.Reads.SPENDING] switches on (slice F FD6): a converted purchase is not spending, so no
+ * budget counts it.
+ * Core's `Totals.of` and [TransactionQueryDao.directionTotals] apply the same rule to totals and balances.
  */
 class RoomTransactionQueries(
     private val dao: TransactionQueryDao,
@@ -108,14 +111,20 @@ class RoomTransactionQueries(
 
     /**
      * The live expenses in [window] with all their live lines, newest first, **uncapped**
-     * ([TransactionQuerySql.NO_LIMIT]).
+     * ([TransactionQuerySql.NO_LIMIT]), **never a converted purchase** (FD6; an EMI is read like any expense).
      * The type is bound through the same `IN (?)` as any filter, never written into the SQL. With only expenses
      * selected no transfer entry can come back, so the cast to [LedgerEntry.Single] drops nothing.
      */
     override suspend fun spendingBetween(window: TimeWindow): List<LedgerEntry.Single> =
         runner.inTransaction {
-            read(window, EXPENSES_ONLY, emptySet(), TransactionSort.DEFAULT, TransactionQuerySql.NO_LIMIT)
-                .filterIsInstance<LedgerEntry.Single>()
+            read(
+                window,
+                EXPENSES_ONLY,
+                emptySet(),
+                TransactionSort.DEFAULT,
+                TransactionQuerySql.NO_LIMIT,
+                reads = TransactionQuerySql.Reads.SPENDING,
+            ).filterIsInstance<LedgerEntry.Single>()
         }
 
     private suspend fun read(
@@ -124,8 +133,9 @@ class RoomTransactionQueries(
         scope: Set<CategoryId>,
         sort: TransactionSort,
         limit: Int,
+        reads: TransactionQuerySql.Reads = TransactionQuerySql.Reads.LISTING,
     ): List<LedgerEntry> {
-        val match = TransactionQuerySql.match(window, filter, scope)
+        val match = TransactionQuerySql.match(window, filter, scope, reads)
         val budgetsOf =
             dao
                 .budgetLinks(TransactionQuerySql.budgetLinks(match, sort, limit))
