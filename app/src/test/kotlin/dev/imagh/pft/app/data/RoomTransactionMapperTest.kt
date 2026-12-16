@@ -10,6 +10,7 @@ import dev.imagh.pft.ledger.ids.AccountId
 import dev.imagh.pft.ledger.ids.BudgetId
 import dev.imagh.pft.ledger.ids.CategoryId
 import dev.imagh.pft.ledger.ids.DeviceId
+import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.TagId
 import dev.imagh.pft.ledger.ids.TransactionId
 import dev.imagh.pft.ledger.ids.TransactionLineId
@@ -66,6 +67,8 @@ class RoomTransactionMapperTest {
         amount: Long = 123_450,
         state: String = "UNVERIFIED",
         source: String = "RECURRING",
+        loanId: String? = null,
+        neutralisedByLoanId: String? = null,
     ) = LedgerTransactionEntity(
         meta = metaColumns,
         type = type,
@@ -81,6 +84,8 @@ class RoomTransactionMapperTest {
         sourceMessageId = "msg-9",
         accountFragment = "4321",
         transferGroupId = "group-1",
+        loanId = loanId,
+        neutralisedByLoanId = neutralisedByLoanId,
     )
 
     /** A transaction row read with no budget rows: the budgets come from `budget_transaction`, not the row. */
@@ -158,6 +163,15 @@ class RoomTransactionMapperTest {
     }
 
     @Test
+    fun `an unknown type with a link set still fails closed naming the type column`() {
+        val message = failure { read(txnRow(type = "LOAN_SECRET", loanId = "loan-SECRET-1")) }
+
+        message shouldContain "column type"
+        message shouldNotContain "loan_id"
+        message shouldNotContain "SECRET"
+    }
+
+    @Test
     fun `an unknown direction fails closed naming the column, not the value`() {
         val message = failure { read(txnRow(direction = "SIDEWAYS_SECRET")) }
 
@@ -194,6 +208,64 @@ class RoomTransactionMapperTest {
     @Test
     fun `the smallest positive amount is accepted`() {
         read(txnRow(amount = 1)).amount shouldBe Paise(1)
+    }
+
+    // Loan links (slice F, FD4) ---------------------------------------------------------------------
+
+    private val expense = transaction.copy(type = TransactionType.EXPENSE, direction = Direction.OUT)
+
+    @Test
+    fun `an EMI and a converted purchase map their loan column to the row and back`() {
+        val emi = expense.copy(loanId = LoanId("loan-1"))
+        val converted = expense.copy(neutralisedByLoanId = LoanId("loan-2"))
+
+        LoanLinkRow.of(LedgerTransactionMapper.toRow(emi)) shouldBe LoanLinkRow("loan-1", null)
+        LoanLinkRow.of(LedgerTransactionMapper.toRow(converted)) shouldBe LoanLinkRow(null, "loan-2")
+        read(txnRow(type = "EXPENSE", direction = "OUT", loanId = "loan-1")) shouldBe emi
+        read(txnRow(type = "EXPENSE", direction = "OUT", neutralisedByLoanId = "loan-2")) shouldBe converted
+        LoanLinkRow.of(LedgerTransactionMapper.toRow(expense)) shouldBe LoanLinkRow(null, null)
+    }
+
+    @Test
+    fun `a row with both link columns set fails closed naming both columns, not the loans`() {
+        val message =
+            failure {
+                read(txnRow(type = "EXPENSE", loanId = "loan-SECRET-1", neutralisedByLoanId = "loan-SECRET-2"))
+            }
+
+        message shouldContain "column loan_id"
+        message shouldContain "column neutralised_by_loan_id"
+        message shouldNotContain "SECRET"
+    }
+
+    @Test
+    fun `an EMI link on a row that is not an expense fails closed naming the column, not the loan`() {
+        for (type in listOf("INCOME", "TRANSFER")) {
+            val message = failure { read(txnRow(type = type, loanId = "loan-SECRET-1")) }
+
+            message shouldContain "column loan_id"
+            message shouldNotContain "SECRET"
+        }
+    }
+
+    @Test
+    fun `a converted-purchase link on a row that is not an expense fails closed naming the column, not the loan`() {
+        for (type in listOf("INCOME", "TRANSFER")) {
+            val message = failure { read(txnRow(type = type, neutralisedByLoanId = "loan-SECRET-1")) }
+
+            message shouldContain "column neutralised_by_loan_id"
+            message shouldNotContain "SECRET"
+        }
+    }
+
+    /** The two link columns of a row, so a test compares just them. */
+    private data class LoanLinkRow(
+        val loanId: String?,
+        val neutralisedByLoanId: String?,
+    ) {
+        companion object {
+            fun of(row: LedgerTransactionEntity) = LoanLinkRow(row.loanId, row.neutralisedByLoanId)
+        }
     }
 
     // Lines -------------------------------------------------------------------------------------

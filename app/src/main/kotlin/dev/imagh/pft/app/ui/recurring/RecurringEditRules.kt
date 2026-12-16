@@ -49,6 +49,10 @@ private fun RecurringEditUiState.afterFixedField(change: RecurringEditChange): R
             when (change.kind) {
                 RuleKind.SUBSCRIPTION -> copy(kind = change.kind).withType(TransactionType.EXPENSE)
                 RuleKind.RECURRING -> copy(kind = change.kind)
+                // Unreachable: the form offers RECURRING and SUBSCRIPTION only, and an EMI rule is managed from its
+                // loan (core refuses it with ManagedByLoan). Ignored rather than adopted, so a stray change cannot
+                // turn a new rule into an EMI without a loan.
+                RuleKind.EMI -> this
             }
         is RecurringEditChange.Type -> if (isSubscription) this else withType(change.type)
         is RecurringEditChange.Every -> copy(every = every.edit(change.text))

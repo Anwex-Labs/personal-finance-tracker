@@ -22,12 +22,14 @@ import dev.imagh.pft.ledger.ids.BudgetId
 import dev.imagh.pft.ledger.ids.BudgetRevisionId
 import dev.imagh.pft.ledger.ids.CategoryId
 import dev.imagh.pft.ledger.ids.DeviceId
+import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.OccurrenceId
 import dev.imagh.pft.ledger.ids.RecurringRuleId
 import dev.imagh.pft.ledger.ids.TagId
 import dev.imagh.pft.ledger.ids.TransactionId
 import dev.imagh.pft.ledger.ids.TransactionLineId
 import dev.imagh.pft.ledger.ids.UserId
+import dev.imagh.pft.ledger.loan.Loan
 import dev.imagh.pft.ledger.settings.AppSetting
 import dev.imagh.pft.ledger.tag.Tag
 import dev.imagh.pft.ledger.transaction.Direction
@@ -229,6 +231,24 @@ object AuditedTables {
                     dueDate = LocalDate.of(2026, 11, 1),
                     state = OccurrenceState.CREATED,
                     transactionId = TransactionId("txn-1"),
+                ),
+            ),
+            // Every column of `loan` is audited, none allowlisted. The sample sets every optional field (name,
+            // fragment, tenure, principal, rate, closing day) so a column audited only when set cannot hide.
+            AuditedTable(
+                "loan",
+                Loan(
+                    EntityMeta(LoanId("loan-1"), at, at, UserId("user-1"), DeviceId("device-1")),
+                    lender = "HDFC Bank",
+                    name = "Home loan",
+                    accountFragment = "4321",
+                    emiAmount = Paise(4_512_300),
+                    firstEmiDate = LocalDate.of(2019, 4, 5),
+                    tenureMonths = 240,
+                    emisBeforeTracking = 92,
+                    principal = Paise(500_000_000),
+                    interestRateBps = 850,
+                    closedOn = LocalDate.of(2026, 12, 1),
                 ),
             ),
             AuditedTable("sample_thing", SampleThing(meta, "Chai", Paise(2_500), "hot")),

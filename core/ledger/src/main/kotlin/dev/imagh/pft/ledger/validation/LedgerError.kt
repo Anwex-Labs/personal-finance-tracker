@@ -159,4 +159,11 @@ sealed class LedgerError(
      * not this error. The message names no rule and no date.
      */
     class AlreadyHandled : LedgerError("This date has already been handled")
+
+    /**
+     * A recurring rule is an EMI, which belongs to its loan (slice F, FD9): it cannot be created, edited, deleted
+     * or restored on its own, only through the loan that owns it. Pausing, resuming and cancelling stay allowed.
+     * The message names no rule and no loan.
+     */
+    class ManagedByLoan : LedgerError("This is managed from its loan")
 }

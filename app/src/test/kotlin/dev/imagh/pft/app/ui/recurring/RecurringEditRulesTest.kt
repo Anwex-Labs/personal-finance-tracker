@@ -79,6 +79,14 @@ class RecurringEditRulesTest {
     }
 
     @Test
+    fun `an EMI kind is never adopted by the form, because an EMI rule is managed from its loan`() {
+        val form = blank.all(RecurringEditChange.Kind(RuleKind.SUBSCRIPTION), RecurringEditChange.Kind(RuleKind.EMI))
+
+        form.kind shouldBe RuleKind.SUBSCRIPTION
+        blank.all(RecurringEditChange.Kind(RuleKind.EMI)).kind shouldBe RuleKind.RECURRING
+    }
+
+    @Test
     fun `back to repeating lets the type change again`() {
         val form =
             blank.all(

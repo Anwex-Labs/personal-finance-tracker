@@ -1,8 +1,8 @@
 # Loans and EMIs
 
-Status: **In progress (plan slice F). F1 only: core, no screens yet.** The loan record and its progress calculation exist in
+Status: **In progress (plan slice F). F1 (core) and F2 (database): no screens yet.** The loan record and its progress calculation exist in
 `:core:ledger`, but nothing is visible in the app: no Loans screen, no form, no way to link an expense. Later steps of the
-plan add the database table, links, the EMI schedule and the screens, and this page grows with them.
+plan add links, the EMI schedule and the screens, and this page grows with them.
 PRD: LN-1 to LN-3. Plan: [2026-12-14-m1a-slice-f-loans.md](../plans/2026-12-14-m1a-slice-f-loans.md).
 
 A loan is a borrowing repaid in monthly EMIs: a home loan, a car loan, a phone on EMI. The household's aim is to see, for
@@ -13,6 +13,15 @@ each loan, how many EMIs are paid, how many are left and how much remains to pay
 A lender (required), an optional name ("Home loan"), an optional four-digit loan-account fragment, the EMI amount, the
 date of the loan's first EMI, and, when known, the tenure in months, the principal and the yearly interest rate. A loan
 that started before the app records how many EMIs were already paid before tracking.
+
+## Where loans are stored (F2)
+
+The database (schema v9) now has a `loan` table, and three nullable link columns: `loan_id` and `neutralised_by_loan_id` on
+a transaction (an EMI of the loan; a purchase converted into it) and `loan_id` on a recurring rule (set for an EMI rule).
+Existing data is untouched: every new column is empty on an old row, and search still finds old transactions. An EMI is
+a new kind of recurring rule; the recurring screens do not offer it, and editing or deleting an EMI rule outside its loan
+is refused ("This is managed from its loan"). **No user-facing behaviour is added yet**: nothing in the app creates a loan,
+a link or an EMI rule until the later steps.
 
 ## Behaviour
 

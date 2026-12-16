@@ -67,6 +67,9 @@ class RoomTestKit(
     /** Recurring occurrences, one row per rule and due date. */
     val occurrenceRepository = services.occurrenceRepository
 
+    /** Loans. */
+    val loanRepository = services.loanRepository
+
     /** Transactions. */
     val transactionRepository = services.transactionRepository
 
@@ -105,6 +108,9 @@ class RoomTestKit(
 
     /** Budgets: create, edit, archive, unarchive, delete, restore, read, list and the assignable list. */
     val budgets = services.budgets
+
+    /** Loans: create, edit, close, reopen, delete, restore and read one. */
+    val loans = services.loans
 
     /** Recurring rules: create, edit, pause, resume, cancel, delete and restore. */
     val recurring = services.recurring

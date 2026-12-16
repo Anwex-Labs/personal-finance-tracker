@@ -4,10 +4,12 @@ import dev.imagh.pft.ledger.entity.EntityMeta
 import dev.imagh.pft.ledger.ids.AccountId
 import dev.imagh.pft.ledger.ids.BudgetId
 import dev.imagh.pft.ledger.ids.DeviceId
+import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.TransactionId
 import dev.imagh.pft.ledger.ids.UserId
 import dev.imagh.pft.ledger.matchers.shouldHaveCompleteAuditFields
 import dev.imagh.pft.money.Paise
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import java.time.Instant
@@ -57,6 +59,8 @@ class LedgerTransactionTest :
                     "account_fragment" to "1234",
                     "transfer_group_id" to "g-1",
                     "budget_ids" to "b-1,b-10,b-2",
+                    "loan_id" to null,
+                    "neutralised_by_loan_id" to null,
                 )
         }
 
@@ -73,6 +77,58 @@ class LedgerTransactionTest :
 
             none.auditFields()["budget_ids"] shouldBe null
             none.shouldHaveCompleteAuditFields()
+        }
+
+        context("loan links (slice F, FD4)") {
+            fun expense() = populated().copy(type = TransactionType.EXPENSE, direction = Direction.OUT)
+
+            test("an expense that is an EMI audits loan_id and leaves neutralised_by_loan_id null") {
+                val emi = expense().copy(loanId = LoanId("loan-7"))
+
+                emi.shouldHaveCompleteAuditFields()
+                emi.auditFields()["loan_id"] shouldBe "loan-7"
+                emi.auditFields()["neutralised_by_loan_id"] shouldBe null
+            }
+
+            test("an expense converted into a loan audits neutralised_by_loan_id and leaves loan_id null") {
+                val converted = expense().copy(neutralisedByLoanId = LoanId("loan-9"))
+
+                converted.shouldHaveCompleteAuditFields()
+                converted.auditFields()["neutralised_by_loan_id"] shouldBe "loan-9"
+                converted.auditFields()["loan_id"] shouldBe null
+            }
+
+            test("no link is the default on a populated transaction") {
+                populated().loanId shouldBe null
+                populated().neutralisedByLoanId shouldBe null
+            }
+
+            test("both links on one transaction are refused, with a message that names no loan") {
+                val error =
+                    shouldThrow<IllegalArgumentException> {
+                        expense().copy(loanId = LoanId("loan-secret-1"), neutralisedByLoanId = LoanId("loan-secret-2"))
+                    }
+
+                error.message!!.contains("loan-secret") shouldBe false
+            }
+
+            test("an EMI link on an income or a transfer leg is refused") {
+                shouldThrow<IllegalArgumentException> {
+                    populated().copy(type = TransactionType.INCOME, direction = Direction.IN, loanId = LoanId("loan-1"))
+                }
+                shouldThrow<IllegalArgumentException> { populated().copy(loanId = LoanId("loan-1")) }
+            }
+
+            test("a conversion link on an income or a transfer leg is refused") {
+                shouldThrow<IllegalArgumentException> {
+                    populated().copy(
+                        type = TransactionType.INCOME,
+                        direction = Direction.IN,
+                        neutralisedByLoanId = LoanId("loan-1"),
+                    )
+                }
+                shouldThrow<IllegalArgumentException> { populated().copy(neutralisedByLoanId = LoanId("loan-1")) }
+            }
         }
 
         test("is audited as ledger_transaction under its id") {

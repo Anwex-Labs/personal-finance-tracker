@@ -5,6 +5,7 @@ import dev.imagh.pft.ledger.entity.EntityMeta
 import dev.imagh.pft.ledger.ids.AccountId
 import dev.imagh.pft.ledger.ids.CategoryId
 import dev.imagh.pft.ledger.ids.DeviceId
+import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.RecurringRuleId
 import dev.imagh.pft.ledger.ids.TagId
 import dev.imagh.pft.ledger.ids.UserId
@@ -50,6 +51,7 @@ class RecurringRuleMapperTest {
         mode: String = "AUTO",
         status: String = "ACTIVE",
         statusSince: String? = null,
+        loanId: String? = null,
     ) = RecurringRuleEntity(
         meta = MetaColumns("rule-1", millis, millis, "user-1", "device-1", null, null),
         name = "Rent",
@@ -67,6 +69,7 @@ class RecurringRuleMapperTest {
         mode = mode,
         status = status,
         statusSince = statusSince,
+        loanId = loanId,
     )
 
     private fun rule(
@@ -81,6 +84,7 @@ class RecurringRuleMapperTest {
         mode: RuleMode = RuleMode.AUTO,
         status: RuleStatus = RuleStatus.ACTIVE,
         statusSince: LocalDate? = null,
+        loanId: LoanId? = null,
     ) = RecurringRule(
         meta = meta,
         name = "Rent",
@@ -99,6 +103,7 @@ class RecurringRuleMapperTest {
         mode = mode,
         status = status,
         statusSince = statusSince,
+        loanId = loanId,
     )
 
     /** Reads [row] and returns the message of the `IllegalStateException` it must raise. */
@@ -125,6 +130,7 @@ class RecurringRuleMapperTest {
                     status = RuleStatus.PAUSED,
                     statusSince = LocalDate.of(2026, 12, 5),
                 ),
+                rule(kind = RuleKind.EMI, loanId = LoanId("loan-1")),
                 rule(
                     frequency = Frequency.DAILY,
                     status = RuleStatus.CANCELLED,
@@ -308,6 +314,44 @@ class RecurringRuleMapperTest {
     fun `a paused or cancelled rule without a status date fails closed naming the column`() {
         refusal(row(status = "PAUSED", statusSince = null)) shouldContain "column status_since"
         refusal(row(status = "CANCELLED", statusSince = null)) shouldContain "column status_since"
+    }
+
+    // The loan link (slice F, FD9) ---------------------------------------------------------------------
+
+    @Test
+    fun `an EMI rule stores its loan id and a rule that is not an EMI stores none`() {
+        RecurringRuleMapper.toRow(rule(kind = RuleKind.EMI, loanId = LoanId("loan-1"))).let {
+            it.kind shouldBe "EMI"
+            it.loanId shouldBe "loan-1"
+        }
+        RecurringRuleMapper.toRow(rule()).loanId shouldBe null
+    }
+
+    @Test
+    fun `an EMI row without a loan id fails closed naming the column`() {
+        refusal(row(kind = "EMI", loanId = null)) shouldContain "column loan_id"
+    }
+
+    @Test
+    fun `a loan id on a row that is not an EMI fails closed naming the column and not the value`() {
+        for (kind in listOf("RECURRING", "SUBSCRIPTION")) {
+            val message = refusal(row(kind = kind, loanId = SECRET))
+
+            message shouldContain "column loan_id"
+            message shouldNotContain SECRET
+        }
+    }
+
+    @Test
+    fun `an EMI that is not an expense fails closed naming the columns`() {
+        val income = refusal(row(kind = "EMI", type = "INCOME", loanId = "loan-1"))
+        val transfer =
+            refusal(row(kind = "EMI", type = "TRANSFER", toAccountId = "acc-2", categoryId = null, loanId = "loan-1"))
+
+        listOf(income, transfer).forEach { message ->
+            message shouldContain "column kind"
+            message shouldContain "column type"
+        }
     }
 
     private companion object {

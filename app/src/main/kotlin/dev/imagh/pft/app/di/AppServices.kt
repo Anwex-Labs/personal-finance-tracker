@@ -9,6 +9,7 @@ import dev.imagh.pft.app.data.budget.RoomBudgetRepository
 import dev.imagh.pft.app.data.budget.RoomBudgetRevisionRepository
 import dev.imagh.pft.app.data.category.RoomCategoryRepository
 import dev.imagh.pft.app.data.identity.RoomIdentityRepository
+import dev.imagh.pft.app.data.loan.RoomLoanRepository
 import dev.imagh.pft.app.data.recurring.RoomOccurrenceRepository
 import dev.imagh.pft.app.data.recurring.RoomRecurringRuleRepository
 import dev.imagh.pft.app.data.settings.RoomAppSettingsRepository
@@ -29,6 +30,7 @@ import dev.imagh.pft.ledger.audit.AuditedWriter
 import dev.imagh.pft.ledger.category.CategoryService
 import dev.imagh.pft.ledger.identity.IdentityService
 import dev.imagh.pft.ledger.ids.Uuid7
+import dev.imagh.pft.ledger.loan.LoanService
 import dev.imagh.pft.ledger.query.RecordNames
 import dev.imagh.pft.ledger.query.SpendingQueries
 import dev.imagh.pft.ledger.settings.SettingsService
@@ -102,6 +104,9 @@ class AppServices(
     /** The per-date occurrence rows; `(rule_id, due_date)` is unique, which is what makes catch-up idempotent. */
     val occurrenceRepository = RoomOccurrenceRepository(database.recurringOccurrenceDao())
 
+    /** Loans (slice F). */
+    val loanRepository = RoomLoanRepository(database.loanDao())
+
     /** Transactions (payment facts). */
     val transactionRepository = RoomTransactionRepository(database.transactionDao(), runner)
 
@@ -131,6 +136,13 @@ class AppServices(
 
     /** First-run setup: the identity and the default categories in one transaction. */
     val firstRun = FirstRunService(runner, identity, categories)
+
+    /**
+     * Loans: create, edit, close, reopen, delete, restore and read one (slice F1). **The app's loan screens do
+     * not call this for a lifecycle change**: they call the schedule service (a later slice F PR), which also keeps
+     * the loan's EMI schedule in step; calling close or delete here would leave the schedule running.
+     */
+    val loans = LoanService(writer, loanRepository, ids)
 
     /** Validates the categories and tags a budget's scope adds (slice D D2b). */
     private val budgetScopeCheck = BudgetScopeCheck(categoryRepository, tagRepository)

@@ -55,5 +55,8 @@ fun LedgerError.toFieldError(): FieldError? =
         // A recurring date confirmed after it was skipped, or skipped after it was confirmed (slice E ED5): the
         // recurring screens (E4) show it as a form-level message; no field of any form is at fault.
         is LedgerError.AlreadyHandled,
+        // An EMI rule edited, deleted or restored through the recurring screens (slice F, FD9): those screens do not
+        // offer it (F8 sends the user to the loan), so this is a guard with a form-level message, never a field.
+        is LedgerError.ManagedByLoan,
         -> null
     }

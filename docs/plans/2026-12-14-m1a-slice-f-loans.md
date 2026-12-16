@@ -245,6 +245,12 @@ This plan reviews them against the code and is the **one** document an agent is 
 - **Green:** `app/src/main/kotlin/dev/imagh/pft/app/data/loan/{LoanEntity,LoanDao,LoanMapper,RoomLoanRepository}.kt`; `LedgerTransactionEntity` + mapper; `RecurringRuleEntity` + mapper; `PftDatabase` (`VERSION = 9`, entity, DAO, KDoc version list); `Migrations.MIGRATION_8_9` + `ALL`; `app/schemas/.../9.json`; `SampleDatabase`; `AuditedTables`; `AppServices` gains `loanRepository` and `loans`; core: `LedgerTransaction` fields + init + KDoc, `RecurringRule.loanId` + init, `RuleKind.EMI`, the `ManagedByLoan` checks; app: the `RuleKind.EMI` branches (`RecurringEditFields.kt:66-69` label "EMI", `RecurringEditRules.kt:50-51` unreachable for EMI, documented), `LedgerErrorMapping.kt` + string.
 - **Instrumented:** `EncryptedMigrationTest` + `EncryptedDatabaseTest` together on `pft35`; they must fail with "A migration from 1 to 9 was required but not found" when the migration is removed.
 - **Refactor:** none.
+- **As built (F2):**
+  - `ManagedByLoan` maps to `null` in `LedgerErrorMapping.kt`, not to a string as FD16 says: it is a form-level error with no field to show it on, and it is unreachable until F8, which adds the "managed from its loan" text.
+  - The plan's §4 fallback (no foreign key on the two transaction columns) was not needed; `ALTER TABLE ... ADD COLUMN ... REFERENCES loan(id)` passes Room's validation.
+  - `LedgerErrorMappingTest` and `RecurringServiceTest` do not exist, so the coverage is `FieldStateTest` and `RecurringServiceEmiTest`.
+  - `LoanRepository.allLive` was added (interface, fake and Room), as carried from F1.
+  - The two instrumented tests (`EncryptedMigrationTest`, the `EncryptedDatabaseTest` additions) are written and were run on `pft35` (16 tests, 0 failures); with `MIGRATION_8_9` removed from `Migrations.ALL` they fail with "A migration from 1 to 9 was required but not found".
 - **Carried from F1:** `LoanRepository` needs `allLive(): List<Loan>` (live loans, any order) on the interface, the fake (`InMemoryLoanRepository`) and the Room implementation, because F4's `LoanOverview.lists()` needs it and FD8 lists no such read.
 
 ### Step F3a — Links. Uses FD4, FD5, FD16

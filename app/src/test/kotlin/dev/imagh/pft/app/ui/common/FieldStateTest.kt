@@ -124,6 +124,7 @@ class FieldStateTest {
                 LedgerError.InvalidRange(),
                 LedgerError.NotAssignable(),
                 LedgerError.AlreadyHandled(),
+                LedgerError.ManagedByLoan(),
             )
 
         formLevel.forEach { assertNull(it.toFieldError(), it::class.simpleName) }
