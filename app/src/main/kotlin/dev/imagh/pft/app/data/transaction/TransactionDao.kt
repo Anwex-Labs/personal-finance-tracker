@@ -42,4 +42,27 @@ interface TransactionDao : BaseDao<LedgerTransactionEntity> {
     /** Removes every budget row of [transactionId]: assignments are replaced as a set, never tombstoned. */
     @Query("DELETE FROM budget_transaction WHERE transaction_id = :transactionId")
     suspend fun deleteBudgetLinksOf(transactionId: String)
+
+    /**
+     * The live transactions tied to loan [loanId], as an EMI (`loan_id`) or as the converted purchase
+     * (`neutralised_by_loan_id`); tombstones left out, order unspecified. Bound parameter only; each column has
+     * its own index. The budget rows come from [budgetLinksLinkedToLoan].
+     */
+    @Query(
+        "SELECT * FROM ledger_transaction WHERE deleted_at IS NULL AND " +
+            "(loan_id = :loanId OR neutralised_by_loan_id = :loanId)",
+    )
+    suspend fun linkedToLoan(loanId: String): List<LedgerTransactionEntity>
+
+    /**
+     * The budget rows of exactly the transactions [linkedToLoan] returns, joined to the same predicate rather than
+     * passed back as a list of ids (a loan with no tenure has no bound on its EMIs, so no `IN (:ids)`).
+     * The `deleted_at` test is redundant with [linkedToLoan]: a budget row of a row that read left out is dropped
+     * by `RoomTransactionRepository.toModels` anyway, as it matches no returned transaction.
+     */
+    @Query(
+        "SELECT bt.* FROM budget_transaction bt JOIN ledger_transaction t ON t.id = bt.transaction_id " +
+            "WHERE t.deleted_at IS NULL AND (t.loan_id = :loanId OR t.neutralised_by_loan_id = :loanId)",
+    )
+    suspend fun budgetLinksLinkedToLoan(loanId: String): List<BudgetTransactionEntity>
 }

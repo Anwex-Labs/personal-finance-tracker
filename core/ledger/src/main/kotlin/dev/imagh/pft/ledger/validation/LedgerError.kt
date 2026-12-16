@@ -166,4 +166,18 @@ sealed class LedgerError(
      * The message names no rule and no loan.
      */
     class ManagedByLoan : LedgerError("This is managed from its loan")
+
+    /**
+     * A transaction is tied to a loan and the change would break that tie (slice F, FD4, FD5): it is an EMI or a
+     * converted purchase and an edit would make it an income, or a link of the other kind was asked for (an EMI
+     * cannot also be converted, nor a converted purchase made an EMI). Unlink it first. The message names no
+     * loan and no transaction.
+     */
+    class LoanLinked : LedgerError("Unlink it from its loan first")
+
+    /**
+     * Something other than an expense was offered to a loan as an EMI or as a converted purchase (slice F, FD5).
+     * A transfer leg is [IsTransfer], not this. The message names no transaction.
+     */
+    class NotLinkable : LedgerError("Only an expense can be linked to a loan")
 }
