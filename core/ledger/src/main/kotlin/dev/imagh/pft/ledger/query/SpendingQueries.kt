@@ -11,7 +11,10 @@ interface SpendingQueries {
      * The live **expense** transactions that happened inside [window] (half open: `startMs` is in, `endMs` is
      * out), each with **all** its live lines (a removed line is never read), newest first; an exact tie is
      * ordered by the transaction id ascending. Income and both legs of a transfer are never read, and a deleted
-     * transaction is not. **Never capped**: spend must not be silently cut, so the result may be as long as the
+     * transaction is not. **A converted purchase is never read** (`neutralisedByLoanId` set, slice F FD6: the
+     * loan's EMIs stand for it, so no budget counts it, with or without lines); an EMI is an ordinary expense.
+     * `Totals.of` and `TransactionQueryDao.directionTotals` apply the same rule to the totals and the balances.
+     * **Never capped**: spend must not be silently cut, so the result may be as long as the
      * ledger.
      *
      * An expense has no transfer group, so every entry is a [LedgerEntry.Single].

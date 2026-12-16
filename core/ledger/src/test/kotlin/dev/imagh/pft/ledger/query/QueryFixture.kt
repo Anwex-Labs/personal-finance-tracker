@@ -4,6 +4,7 @@ import dev.imagh.pft.ledger.entity.EntityMeta
 import dev.imagh.pft.ledger.ids.AccountId
 import dev.imagh.pft.ledger.ids.CategoryId
 import dev.imagh.pft.ledger.ids.DeviceId
+import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.TagId
 import dev.imagh.pft.ledger.ids.TransactionId
 import dev.imagh.pft.ledger.ids.TransactionLineId
@@ -28,6 +29,8 @@ internal fun tx(
     occurredAt: Instant = Instant.parse("2026-11-10T06:00:00Z"),
     account: String = "a-1",
     group: String? = null,
+    emiOf: String? = null,
+    convertedTo: String? = null,
 ) = LedgerTransaction(
     meta = EntityMeta(TransactionId(id), created, created, UserId("u"), DeviceId("d")),
     type = type,
@@ -43,6 +46,8 @@ internal fun tx(
     sourceMessageId = null,
     accountFragment = null,
     transferGroupId = group,
+    loanId = emiOf?.let(::LoanId),
+    neutralisedByLoanId = convertedTo?.let(::LoanId),
 )
 
 /** A line of [transaction]; [id] defaults to a name that sorts the way [position] does. */

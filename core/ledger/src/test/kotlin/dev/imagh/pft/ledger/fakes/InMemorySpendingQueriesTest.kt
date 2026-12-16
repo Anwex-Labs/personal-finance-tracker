@@ -128,4 +128,26 @@ class InMemorySpendingQueriesTest :
 
             w.ids() shouldContainExactly listOf("new", "tie-a", "tie-b", "tie-c", "old")
         }
+
+        test("a converted purchase is absent, with and without it the rest reads the same, and an EMI is present") {
+            val w = World()
+            w.store(tx("plain"), line("plain"))
+            w.store(tx("emi", emiOf = "loan-1"), line("emi"))
+            w.ids() shouldContainExactly listOf("emi", "plain")
+
+            w.store(tx("converted", convertedTo = "loan-1"), line("converted"))
+
+            w.ids() shouldContainExactly listOf("emi", "plain")
+        }
+
+        test("an itemised converted purchase adds none of its lines") {
+            val w = World()
+            w.store(
+                tx("split", convertedTo = "loan-1", amount = 100_00),
+                line("split", 1, 60_00, category = "c-1"),
+                line("split", 2, 40_00, category = "c-2"),
+            )
+
+            w.spending.spendingBetween(TimeWindow.ALL).shouldBeEmpty()
+        }
     })
