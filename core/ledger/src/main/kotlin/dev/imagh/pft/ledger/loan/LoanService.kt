@@ -13,7 +13,7 @@ import java.time.LocalDate
  * only.
  *
  * **The app does not call this directly for a loan's lifecycle.** It calls `LoanScheduleService` in
- * `:core:recurring` (a later PR), which also keeps the loan's EMI schedule in step (close cancels it, delete
+ * `:core:recurring`, which also keeps the loan's EMI schedule in step (close cancels it, delete
  * tombstones it). Calling [close], [delete] and the rest from the UI would leave the schedule running. M1b's
  * discovery will call [create].
  *
