@@ -241,6 +241,10 @@ At a large font the cards grow together, so they stay the same height whichever 
 
 ## Behaviours worth knowing
 
+- **A purchase converted to an EMI loan counts toward no budget.** When you move a purchase (a phone bought on a card)
+  onto an EMI loan, the purchase stops counting for every budget, automatic or manual, and drops out of the budget
+  detail's list of transactions; the loan's EMIs count as ordinary expenses instead, so the money is counted once.
+  Unlinking the purchase from the loan brings it back into the budgets it belongs to.
 - **Overspend is a plain amount.** The figure at the end of an over budget is what you spent (₹4,200.00 of
   ₹3,000.00), never a negative number; the "over by" words and the red tone say it is over.
 - **A budget with no limit on record** (inconsistent stored data) stops the list and the detail from drawing rather than
