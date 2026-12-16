@@ -121,6 +121,12 @@ class RoomTestKit(
     /** Recurring rules: create, edit, pause, resume, cancel, delete and restore. */
     val recurring = services.recurring
 
+    /** A loan's EMI rule: create, sync, delete, restore (only `loanSchedules` calls it in the app). */
+    val emiRules = services.emiRules
+
+    /** A loan with its EMI schedule: create, edit, add a schedule, close, reopen, delete, restore and read. */
+    val loanSchedules = services.loanSchedules
+
     /** Catch-up, confirm and skip of recurring dates. */
     val recurringCatchUp = services.recurringCatchUp
 

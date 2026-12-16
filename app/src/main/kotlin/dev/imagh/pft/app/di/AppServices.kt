@@ -46,6 +46,8 @@ import dev.imagh.pft.recurring.RecurringOverview
 import dev.imagh.pft.recurring.RecurringService
 import dev.imagh.pft.recurring.RecurringStores
 import dev.imagh.pft.recurring.RecurringTemplateCheck
+import dev.imagh.pft.recurring.loan.EmiRuleWriter
+import dev.imagh.pft.recurring.loan.LoanScheduleService
 import java.time.Clock
 import java.time.ZoneId
 
@@ -141,7 +143,7 @@ class AppServices(
 
     /**
      * Loans: create, edit, close, reopen, delete, restore and read one (slice F1). **The app's loan screens do
-     * not call this for a lifecycle change**: they call the schedule service (a later slice F PR), which also keeps
+     * not call this for a lifecycle change**: they call [loanSchedules] (slice F5a), which also keeps
      * the loan's EMI schedule in step; calling close or delete here would leave the schedule running.
      */
     val loans = LoanService(writer, loanRepository, ids)
@@ -255,6 +257,19 @@ class AppServices(
      */
     val recurring =
         RecurringService(runner, writer, recurringStores, recurringTemplateCheck, ids)
+
+    /**
+     * Writes a loan's EMI rule: create, sync, delete and restore (slice F5a). [recurring] refuses to change an EMI
+     * rule, so this is the only writer of one; **only [loanSchedules] calls it**, inside the loan's own transaction.
+     */
+    val emiRules = EmiRuleWriter(writer, recurringStores, recurringTemplateCheck, categoryRepository, ids)
+
+    /**
+     * A loan with its EMI schedule: create, edit, add a schedule, close, reopen, delete, restore and read the
+     * schedule, each one Room transaction (slice F5a). **The app's loan screens call this for a loan's lifecycle,
+     * never [loans]**: calling `loans.close` or `loans.delete` would leave the schedule running.
+     */
+    val loanSchedules = LoanScheduleService(runner, loans, loanLinks, recurring, emiRules)
 
     /**
      * Turns the dates rules have fallen due on into unverified transactions (AUTO) or waiting occurrences
