@@ -143,4 +143,45 @@ class AccountBalanceIntegrationTest {
 
             failure.message shouldBe "A transaction row has an unknown value in column direction"
         }
+
+    @Test
+    fun `a converted purchase leaves the card balance, an EMI on the card counts, and unlink restores it`() =
+        runSuspending {
+            w.start()
+            val loan = w.newLoan()
+            val purchase =
+                w
+                    .spend(ist(2026, 11, 3), w.item(rs(30_000)), account = w.card)
+                    .transaction.meta.id
+            val emi =
+                w
+                    .spend(ist(2026, 11, 20), w.item(rs(2_500)), account = w.card)
+                    .transaction.meta.id
+            w.spend(ist(2026, 11, 21), w.item(rs(100)), account = w.card)
+            balance(w.card) shouldBe Paise(-rs(32_600))
+
+            kit.loanLinks.markConverted(purchase, loan)
+            kit.loanLinks.linkEmi(emi, loan)
+
+            balance(w.card) shouldBe Paise(-rs(2_600))
+            kit.transactionQueries.accountBalances()[w.card.meta.id] shouldBe Paise(-rs(2_600))
+            balance(w.bank) shouldBe Paise(rs(10_000))
+
+            kit.loanLinks.unlink(purchase)
+
+            balance(w.card) shouldBe Paise(-rs(32_600))
+        }
+
+    @Test
+    fun `an itemised converted purchase leaves the balance as one amount, not line by line`() =
+        runSuspending {
+            w.start()
+            val loan = w.newLoan()
+            val split = w.spend(ist(2026, 11, 3), w.item(rs(6_000), w.groceries), w.item(rs(4_000)), account = w.card)
+            balance(w.card) shouldBe Paise(-rs(10_000))
+
+            kit.loanLinks.markConverted(split.transaction.meta.id, loan)
+
+            balance(w.card) shouldBe Paise(0)
+        }
 }

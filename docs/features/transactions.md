@@ -27,7 +27,9 @@ the [Filters](#filters).
 - **The totals banner.** Three lines for the month you are looking at: **Expense** (shown with a minus),
   **Income** (shown with a plus, in green) and **Net**, which is income minus expense. A net below zero is
   shown with a minus and is not red: only a negative account balance or a budget you have gone over is red.
-  A transfer between your own accounts is in none of the three.
+  A transfer between your own accounts is in none of the three. Neither is a **purchase converted to an EMI loan**
+  (its EMIs count instead), and Home's hero and each day's net leave it out too; the row itself stays visible in the
+  month list, in search and in Recent, and unlinking it puts it back in the totals.
 - **The days.** Under the banner, each day that has transactions is a block, newest first: the day is
   written "Today", "Yesterday" or as a date, with that day's net total at the end of its heading, and its
   transactions are listed inside it.

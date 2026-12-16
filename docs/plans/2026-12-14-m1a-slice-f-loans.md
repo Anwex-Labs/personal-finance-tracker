@@ -278,6 +278,13 @@ This plan reviews them against the code and is the **one** document an agent is 
   - `AccountBalanceIntegrationTest`: the card balance excludes it; unlink restores it; an EMI on the card counts.
 - **Green:** `Totals.of`; `TransactionQuerySql` spending flag; `RoomTransactionQueries.spendingBetween`; `TransactionQueryDao.directionTotals`; `InMemorySpendingQueries`; KDoc on all three (FD6).
 - **Refactor:** none.
+- **As built (F3b):**
+  - The spending variation is an enum, `TransactionQuerySql.Reads { LISTING, SPENDING }` (constant fragment `NOT_CONVERTED`), not a Boolean flag: detekt forbids another branch or helper in `TransactionQuerySql`, and the enum keeps every SQL string a constant.
+  - No extra sum was found: balances use only `directionTotals`, so the exclusion is in exactly three places (`Totals.of`, `spendingBetween`, `directionTotals`).
+  - The budget detail's entry list also drops the converted purchase (it reads `spendingBetween`).
+  - Q7 is covered at read level (`RoomBudgetIntegrationTest`): after `kit.loans.delete(loan)` the converted purchase stays out of the balance, the month total and both budgets, and the EMI still counts.
+  - Mutation list (all killed): `Totals.of` skip; `Totals.of` also skipping EMIs; the `InMemorySpendingQueries` rule; the SQL fragment removed or widened to EMIs; the `directionTotals` fragment removed or widened to EMIs; the `LISTING` default flipped to `SPENDING`; a "deleted loan counts again" filter in the spending SQL and in `directionTotals`.
+  - Status: **built** (full `check` count: see PR).
 
 ### Step F4 — Loan reads. Uses FD7, FD8
 - **Red:** `LoanOverviewTest`: `lists` puts open and closed loans in their sections, ordered by name key then id, each with its progress; `detail` holds the newest 24 EMIs newest first with the total count, the converted purchase, and the progress counting only live linked expenses (a deleted EMI drops out, a restored one returns); `detail` of a deleted loan is null; a read writes nothing.
