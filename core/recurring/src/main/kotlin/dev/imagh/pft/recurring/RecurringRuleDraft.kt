@@ -106,7 +106,13 @@ private fun requireDestination(
     if (toAccountId == accountId) throw LedgerError.SameAccount()
 }
 
-private fun requireStartNotTooOld(
+/**
+ * Refuses a schedule whose first date is more than [RecurringLimits.MAX_PAST_START_DAYS] days before [today]
+ * (366 days ago is fine). Shared by a new rule and a new EMI rule (`EmiRuleWriter`).
+ *
+ * @throws LedgerError.InvalidRange for a first date that is too old.
+ */
+internal fun requireStartNotTooOld(
     schedule: RecurrenceSchedule,
     today: LocalDate,
 ) {

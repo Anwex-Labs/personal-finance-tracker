@@ -1,5 +1,6 @@
 package dev.imagh.pft.app.data.recurring
 
+import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.RecurringRuleId
 import dev.imagh.pft.ledger.ids.TagId
 import dev.imagh.pft.ledger.tx.TransactionRunner
@@ -50,6 +51,8 @@ class RoomRecurringRuleRepository(
     }
 
     override suspend fun allLive(): List<RecurringRule> = withTags(dao.allLive())
+
+    override suspend fun rulesOfLoan(loanId: LoanId): List<RecurringRule> = withTags(dao.ofLoan(loanId.value))
 
     private suspend fun insertTags(rule: RecurringRule) {
         if (rule.tagIds.isNotEmpty()) {

@@ -3,10 +3,12 @@ package dev.imagh.pft.recurring.fakes
 import dev.imagh.pft.ledger.entity.EntityMeta
 import dev.imagh.pft.ledger.fakes.LedgerTestKit
 import dev.imagh.pft.ledger.ids.DeviceId
+import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.OccurrenceId
 import dev.imagh.pft.ledger.ids.RecurringRuleId
 import dev.imagh.pft.ledger.ids.UserId
 import dev.imagh.pft.recurring.OccurrenceState
+import dev.imagh.pft.recurring.RuleKind
 import dev.imagh.pft.recurring.aRule
 import dev.imagh.pft.recurring.anOccurrence
 import dev.imagh.pft.recurring.day
@@ -28,6 +30,27 @@ class InMemoryRecurringRepositoriesTest :
             listOf(first, second, third).forEach { rules.insert(it) }
 
             rules.allLive() shouldBe listOf(third, first)
+        }
+
+        test("rulesOfLoan returns that loan's rules, deleted ones included, and no other rule") {
+            val rules = InMemoryRecurringRuleRepository(LedgerTestKit().store)
+
+            fun emi(
+                id: String,
+                loan: String,
+                deleted: Boolean = false,
+            ) = aRule(kind = RuleKind.EMI, loanId = loan).copy(
+                meta = meta(id).let { if (deleted) it.copy(deletedAt = Instant.EPOCH) else it },
+            )
+            val live = emi("r1", "loan-1")
+            val tombstone = emi("r2", "loan-1", deleted = true)
+            val elsewhere = emi("r3", "loan-2")
+            val plain = aRule(name = "Rent").copy(meta = meta("r4"))
+            listOf(live, tombstone, elsewhere, plain).forEach { rules.insert(it) }
+
+            rules.rulesOfLoan(LoanId("loan-1")) shouldBe listOf(tombstone, live)
+            rules.rulesOfLoan(LoanId("loan-2")) shouldBe listOf(elsewhere)
+            rules.rulesOfLoan(LoanId("none")) shouldBe emptyList()
         }
 
         test("a rule's tags are stored and read back with it") {

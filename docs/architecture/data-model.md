@@ -566,7 +566,7 @@ them.
 |---|---|---|
 | `loan` | `MetaColumns`; `lender`; `name` (null); `account_fragment` (null); `emi_amount` (INTEGER, positive paise); `first_emi_date` (ISO date); `tenure_months` (null); `emis_before_tracking`; `principal` (null); `interest_rate_bps` (null); `closed_on` (ISO date, null while open) | A borrowing repaid in EMIs. Audit type `loan` |
 | `ledger_transaction` (added columns) | `loan_id` (null, FK `loan(id)`, indexed); `neutralised_by_loan_id` (null, FK `loan(id)`, indexed) | The loan this expense is an EMI of; the loan this purchase was converted into |
-| `recurring_rule` (added column) | `loan_id` (null, FK `loan(id)`, indexed) | Set exactly when `kind = EMI` |
+| `recurring_rule` (added column) | `loan_id` (null, FK `loan(id)`, indexed) | Set exactly when `kind = EMI`. F5a reads it with `rulesOfLoan(loanId)` (deleted rules included) over this index; no schema change |
 
 - **The link invariant.** At most one of a transaction's two links is set, and only on an expense; an EMI rule is
   exactly a rule with a `loan_id`, and is an expense. Core's `init` enforces it, the mappers fail closed
