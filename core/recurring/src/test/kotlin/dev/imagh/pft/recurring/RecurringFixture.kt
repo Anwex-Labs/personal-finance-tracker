@@ -78,6 +78,7 @@ internal class RecurringFixture private constructor() {
             RecurringStores(ruleRepository, occurrences),
             kit.transactions,
             kit.transfers,
+            kit.loanLinks,
         )
 
     /** The rule with its status set straight in the store: a starting state without going through the service. */

@@ -109,7 +109,7 @@ Package `dev.imagh.pft.recurring`.
 
 | API | Behaviour |
 |-----|-----------|
-| `RecurringCatchUp(...)` | `catchUp(today, zone): CatchUpResult`, `confirm(ruleId, dueDate, adjust, today, zone): Occurrence`, `skip(ruleId, dueDate, today): Occurrence`. |
+| `RecurringCatchUp(runner, writer, stores, transactions, transfers, links)` | `catchUp(today, zone): CatchUpResult`, `confirm(ruleId, dueDate, adjust, today, zone): Occurrence`, `skip(ruleId, dueDate, today): Occurrence`. **EMI rules (F5b, FD12):** for a rule with a `loanId`, `links.linkEmi` runs right after the transaction is written, **in the same date's transaction** (audit: the transaction's CREATE, its line's CREATE, then an UPDATE of `loan_id`, all with one source: `RECURRING` for catch-up, `MANUAL` for a confirm). A link the ledger refuses (the loan was deleted or is gone) rolls the whole date back, so there is never a half-linked EMI: an AUTO date waits as PENDING through the blocked path (counted in `blocked`), and a confirm is refused with `Deleted("loan")` and writes nothing. That state is unreachable through `LoanScheduleService` (deleting a loan deletes its rule); it only follows a loan deleted directly through `LoanService`. Other rules never reach the link. |
 | `CatchUpResult` | Counts only (no amounts, payees, ids or text): `created`, `pending`, `blocked`, `failedRules`. |
 | `ConfirmAdjust(amount: Paise?, occurredOn: LocalDate?)` | The optional adjusted amount and date for a confirm; untrusted, still validated. |
 | `RecurringIds` | `internal`: the deterministic ids (occurrence, transaction, transfer group, plan ED6); only core uses it and tests pin them. |
@@ -245,7 +245,7 @@ the agent runner, use `runner.py start <worktree> <tag> :core:recurring:test`. T
 `loan/` (the rule's dates, count and limits, `sync`, and `LoanScheduleService`'s lifecycle); its atomicity is proved
 with `fakes/FailingRuleWrites`, a rule store that fails on every insert and update once `armed` is set. A refusal
 test shows the service's transaction only when the refusal comes after a write (`create`, `edit`); for `close`,
-`reopen`, `delete` and `restore` nothing can be refused after the loan is written, so those need a store that fails. `app` repeats the proof at real Room (`RoomLoanScheduleIntegrationTest`). E2d has `RuleDatesTest` (pure),
+`reopen`, `delete` and `restore` nothing can be refused after the loan is written, so those need a store that fails. `app` repeats the proof at real Room (`RoomLoanScheduleIntegrationTest`). The EMI linking (F5b) is `loan/RecurringCatchUpEmiTest` (real ledger, rolled-back dates, the audit sources) and, at real Room, the loan detail, an AUTO budget on Loan EMI and a gated race test (two concurrent catch-ups leave one linked EMI per date), `RoomRecurringEmiIntegrationTest`. Closed-loan tests pin that a cancelled rule's owed dates and a confirm after closing still link. E2d has `RuleDatesTest` (pure),
 `RecurringStatusTest` (pause, resume, cancel, including resume's atomicity with a store that fails on the Nth
 skipped insert) and `RecurringOverviewTest` (the reads; one test compares rules, occurrences and audit before
 and after all four to show a read never writes). Catch-up (E2c) has

@@ -276,9 +276,10 @@ class AppServices(
      * (ask first), and confirms or skips them. Each due date is its own Room transaction. Transactions are
      * written only through [transactions] and [transfers]; **call [RecurringCatchUp.catchUp] from one place at a
      * time** (the app's single-flight trigger), though a second concurrent run is safe: it can only hit the
-     * unique `(rule_id, due_date)` index, roll that date back and retry it next time.
+     * unique `(rule_id, due_date)` index, roll that date back and retry it next time. The transaction of an EMI
+     * rule is linked to its loan ([loanLinks]) in the date's own transaction, so a date is a linked EMI or nothing.
      */
-    val recurringCatchUp = RecurringCatchUp(runner, writer, recurringStores, transactions, transfers)
+    val recurringCatchUp = RecurringCatchUp(runner, writer, recurringStores, transactions, transfers, loanLinks)
 
     /** The Recurring screen's lists, Home's reminder and a rule's detail: reads only. */
     val recurringOverview =
