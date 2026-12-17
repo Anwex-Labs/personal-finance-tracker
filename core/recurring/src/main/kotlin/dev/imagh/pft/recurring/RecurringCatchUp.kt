@@ -4,6 +4,7 @@ import dev.imagh.pft.ledger.audit.AuditSource
 import dev.imagh.pft.ledger.audit.AuditedWriter
 import dev.imagh.pft.ledger.ids.RecurringRuleId
 import dev.imagh.pft.ledger.ids.TransactionId
+import dev.imagh.pft.ledger.loan.LoanLinks
 import dev.imagh.pft.ledger.query.TimeWindow
 import dev.imagh.pft.ledger.transaction.LineDraft
 import dev.imagh.pft.ledger.transaction.TransactionDraft
@@ -48,6 +49,7 @@ private const val RULE = "recurring_rule"
  * @param stores the rule and occurrence stores.
  * @param transactions creates an expense or income through `createRecurring`.
  * @param transfers creates a transfer through `createRecurring`.
+ * @param links links the transaction of an EMI rule to its loan (plan FD12).
  */
 class RecurringCatchUp(
     private val runner: TransactionRunner,
@@ -55,6 +57,7 @@ class RecurringCatchUp(
     private val stores: RecurringStores,
     private val transactions: TransactionService,
     private val transfers: TransferService,
+    private val links: LoanLinks,
 ) {
     /**
      * Writes every due date of every live rule up to [today] that has no row yet.
@@ -99,7 +102,10 @@ class RecurringCatchUp(
      * @throws LedgerError.AlreadyHandled if the date was skipped.
      * @throws LedgerError.NotFound / [LedgerError.Deleted] / [LedgerError.Archived] /
      *   [LedgerError.KindMismatch] from the ledger when the rule's account, category or tag can no longer be
-     *   used; nothing is written, the date stays as it was, and the rule has to be edited first.
+     *   used; nothing is written, the date stays as it was, and the rule has to be edited first. An **EMI rule
+     *   cannot be edited** ([LedgerError.ManagedByLoan]): if its loan was deleted directly (not through
+     *   `LoanScheduleService`, which deletes the rule too) the refusal is `Deleted("loan")`, nothing is written,
+     *   and the date can only be skipped, or the loan restored.
      */
     suspend fun confirm(
         ruleId: RecurringRuleId,
@@ -219,10 +225,27 @@ class RecurringCatchUp(
                 .out.transaction.meta.id
         } else {
             val id = RecurringIds.transaction(rule.meta.id, due)
-            transactions
-                .createRecurring(id, rule.transactionDraft(amount, at), confirmed)
-                .transaction.meta.id
+            val created =
+                transactions
+                    .createRecurring(id, rule.transactionDraft(amount, at), confirmed)
+                    .transaction.meta.id
+            linkEmi(rule, created, confirmed)
+            created
         }
+    }
+
+    /**
+     * Links [transaction], just written for an EMI rule, to the rule's loan, in the date's own transaction and
+     * attributed like the transaction itself (the user for a confirm, the engine otherwise). A loan the ledger
+     * refuses (gone or deleted) throws, which rolls the whole date back: never a half-linked EMI (plan FD12).
+     */
+    private suspend fun linkEmi(
+        rule: RecurringRule,
+        transaction: TransactionId,
+        confirmed: Boolean,
+    ) {
+        val loanId = rule.loanId ?: return
+        links.linkEmi(transaction, loanId, if (confirmed) AuditSource.MANUAL else AuditSource.RECURRING)
     }
 
     /**

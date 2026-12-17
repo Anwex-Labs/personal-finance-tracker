@@ -1,8 +1,8 @@
 # Loans and EMIs
 
-Status: **In progress (plan slice F). F1 (core), F2 (database) and F3a (links): no screens yet.** The loan record and its progress calculation exist in
-`:core:ledger`, but nothing is visible in the app: no Loans screen, no form, no way to link an expense. Later steps of the
-plan add links, the EMI schedule and the screens, and this page grows with them.
+Status: **In progress (plan slice F). Built through F5b (core, database, links, the loan reads, the EMI schedule and its linking by recurring catch-up); no screens yet.**
+Nothing is visible in the app yet: no Loans screen, no form, no way to link an expense by hand. Later steps of the
+plan add the screens, and this page grows with them.
 PRD: LN-1 to LN-3. Plan: [2026-12-14-m1a-slice-f-loans.md](../plans/2026-12-14-m1a-slice-f-loans.md).
 
 A loan is a borrowing repaid in monthly EMIs: a home loan, a car loan, a phone on EMI. The household's aim is to see, for
@@ -47,7 +47,7 @@ with F6a to F6c.
 - **Closed and deleted loans.** A closed loan has a detail (and stays in the Closed section). A deleted loan has no detail
   and is in neither section.
 
-## EMI schedule (F5a)
+## EMI schedule (F5a, F5b)
 
 What a loan's schedule will do for the user once the screens land. **No screen yet**: the loan form and detail come
 with F6 (the schedule is created, changed and ended only through the loan, never from the Recurring screens).
@@ -59,6 +59,12 @@ with F6 (the schedule is created, changed and ended only through the loan, never
   than a year ago, you are asked to say how many EMIs were already paid.
 - **One schedule per loan.** Editing the loan's name, EMI amount or tenure updates the schedule; EMIs already created
   are never changed.
+- **EMIs the schedule logs are linked to the loan (F5b).** An EMI that is logged automatically, or that you confirm in
+  Needs you, is linked to its loan in the same step as the expense is written, so it counts toward the loan's progress
+  and is never half-done. If the loan was deleted by some route that skips its schedule, an automatic EMI waits in Needs
+  you instead, and confirming it is refused with nothing written. A closed loan can still receive an EMI the schedule
+  owed up to the day it closed, or one you confirm after closing (a late last EMI). EMIs logged before this step existed
+  in a test build were not linked and are not linked later.
 - **Closing a loan stops its schedule; reopening resumes it**, and the dates in between show as skipped so nothing
   disappears. A closed loan cannot be given a schedule until it is reopened.
 - **Deleting a loan deletes its schedule, and restoring brings both back.** A loan whose EMIs are all paid is not
