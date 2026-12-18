@@ -9,7 +9,7 @@ class ProgressMeterModelTest {
     private fun model(
         verified: Int,
         unverified: Int = 0,
-        threshold: Int = 8_000,
+        threshold: Int? = 8_000,
     ) = ProgressMeterModel(verified, unverified, threshold, MoneyTone.Positive, "label")
 
     @Test
@@ -61,6 +61,11 @@ class ProgressMeterModelTest {
     @Test
     fun `an unverified segment alone starts at zero and is drawn as given`() {
         assertEquals(2_500, model(verified = 0, unverified = 2_500).drawnUnverifiedBps)
+    }
+
+    @Test
+    fun `a meter with no threshold has no tick position`() {
+        assertEquals(null, model(verified = 3_000, threshold = null).drawnThresholdBps)
     }
 
     @Test
