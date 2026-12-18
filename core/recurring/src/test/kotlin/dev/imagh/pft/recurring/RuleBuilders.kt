@@ -49,6 +49,7 @@ internal fun aRule(
     status: RuleStatus = RuleStatus.ACTIVE,
     statusSince: LocalDate? = null,
     loanId: String? = null,
+    anchorDay: Int? = null,
 ): RecurringRule =
     RecurringRule(
         meta = ruleMeta(),
@@ -69,6 +70,7 @@ internal fun aRule(
         status = status,
         statusSince = statusSince,
         loanId = loanId?.let { LoanId(it) },
+        anchorDay = anchorDay,
     )
 
 /** An occurrence with the pieces a test cares about; built straight through the constructor. */

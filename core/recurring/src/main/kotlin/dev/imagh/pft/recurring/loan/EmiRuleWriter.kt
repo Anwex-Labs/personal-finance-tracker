@@ -37,9 +37,13 @@ import java.time.LocalDate
  * - name: the loan's display name; an EXPENSE of the loan's EMI amount from [EmiSchedule.accountId], in the
  *   system "Loan EMI" category, with no tags; MONTHLY, every 1, ACTIVE, in the chosen mode;
  * - **start date** `AnchoredDates.monthsFrom(firstEmiDate, emisBeforeTracking)`: the first EMI not yet paid, so a
- *   2019 loan with 80 EMIs paid starts this year, not in 2019. A loan's first EMI on the 29th to 31st whose start
- *   lands in a shorter month starts on that month's last day, and the rule then keeps that day, because a
- *   rule's dates are anchored on its start and cannot remember the 31st;
+ *   2019 loan with 80 EMIs paid starts this year, not in 2019;
+ * - **anchor day** the loan's real day, kept when the start was clamped: a first EMI on the 29th to 31st whose
+ *   start lands in a shorter month starts on that month's last day (31 Oct 2025 with 4 EMIs paid starts on
+ *   28 Feb 2026), and the rule's [RecurringRule.anchorDay] is then the first EMI's day (31), so its dates are
+ *   31 Mar, 30 Apr and so on, exactly the loan's own (`LoanProgress.lastEmiDate` agrees). It is null whenever the
+ *   start is on the first EMI's day, which is every start that was not clamped, because the schedule refuses an
+ *   anchor equal to its start's day (one form for one schedule);
  * - **count** `tenureMonths - emisBeforeTracking` EMIs, or none when the loan has no tenure.
  *
  * Nothing here logs or puts user text in an error (CLAUDE.md §3.7).
@@ -79,13 +83,15 @@ class EmiRuleWriter(
     ): RecurringRule {
         val category =
             checkNotNull(categories.bySystemKey(SystemCategory.LOAN_EMI)) { "The Loan EMI category is missing" }
+        val start = AnchoredDates.monthsFrom(loan.firstEmiDate, loan.emisBeforeTracking.toLong())
         val dates =
             RecurrenceSchedule(
                 Frequency.MONTHLY,
                 1,
-                AnchoredDates.monthsFrom(loan.firstEmiDate, loan.emisBeforeTracking.toLong()),
+                start,
                 null,
                 loan.scheduleCount(),
+                anchorDay = loan.firstEmiDate.dayOfMonth.takeIf { it > start.dayOfMonth },
             ).validated()
         requireStartNotTooOld(dates, today)
         if (ofLoan(loan.meta.id).any { !it.meta.isDeleted }) throw LedgerError.InvalidRange()
@@ -113,6 +119,7 @@ class EmiRuleWriter(
                 status = RuleStatus.ACTIVE,
                 statusSince = null,
                 loanId = loan.meta.id,
+                anchorDay = dates.anchorDay,
             )
         }
     }
@@ -121,8 +128,8 @@ class EmiRuleWriter(
      * Brings [rule], [loan]'s EMI rule, in line with the loan and the chosen [schedule] in **one audited UPDATE**
      * of whichever of `name`, `amount`, `max_count`, `account_id` and `mode` changed; nothing changed writes
      * nothing. The account is checked live and unarchived only when it changes, so a rule whose account has since
-     * been archived can still be re-synced. The start date, the category, the status and every EMI already created
-     * are left alone.
+     * been archived can still be re-synced. The start date, the anchor day, the category, the status and every
+     * EMI already created are left alone.
      *
      * @throws IllegalArgumentException if [rule] is not [loan]'s EMI rule (a programming error; fixed message).
      * @throws LedgerError.NotFound / [LedgerError.Deleted] for a rule that is unknown or deleted.

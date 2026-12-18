@@ -5,6 +5,7 @@ import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.matchers.shouldHaveCompleteAuditFields
 import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.ledger.validation.LedgerError
+import dev.imagh.pft.money.Paise
 import dev.imagh.pft.recurring.schedule.Frequency
 import dev.imagh.pft.recurring.schedule.RecurrenceSchedule
 import io.kotest.assertions.throwables.shouldThrow
@@ -48,6 +49,7 @@ class RecurringRuleTest :
                         "status" to "ACTIVE",
                         "status_since" to null,
                         "loan_id" to null,
+                        "anchor_day" to null,
                     )
             }
 
@@ -57,6 +59,15 @@ class RecurringRuleTest :
                 rule.shouldHaveCompleteAuditFields()
                 rule.auditFields()["loan_id"] shouldBe "loan-7"
                 rule.auditFields()["kind"] shouldBe "EMI"
+            }
+
+            test("an anchored EMI rule audits its anchor day, as text") {
+                val rule =
+                    aRule(kind = RuleKind.EMI, loanId = "loan-7", startDate = day(2026, 2, 28), anchorDay = 31)
+
+                rule.shouldHaveCompleteAuditFields()
+                rule.auditFields()["anchor_day"] shouldBe "31"
+                aRule().auditFields()["anchor_day"] shouldBe null
             }
 
             test("a paused rule with an end date audits its status and the date it began") {
@@ -83,7 +94,38 @@ class RecurringRuleTest :
             rule.schedule shouldBe RecurrenceSchedule(Frequency.YEARLY, 3, day(2026, 11, 1), day(2040, 1, 1), null)
         }
 
+        test("the schedule getter carries the anchor day") {
+            val rule = aRule(startDate = day(2026, 2, 28), anchorDay = 31, maxCount = 5)
+
+            rule.schedule shouldBe
+                RecurrenceSchedule(Frequency.MONTHLY, 1, day(2026, 2, 28), null, 5, anchorDay = 31)
+            aRule().schedule.anchorDay shouldBe null
+        }
+
+        test("applying an edit keeps the anchor day") {
+            val rule = aRule(startDate = day(2026, 2, 28), anchorDay = 31, maxCount = 5)
+
+            val edited = rule.applying(anEdit(rule, name = "Car EMI", amount = 2_000_00, maxCount = 9))
+
+            edited.anchorDay shouldBe 31
+            edited shouldBe rule.copy(name = "Car EMI", amount = Paise(2_000_00), maxCount = 9)
+        }
+
         context("construction fails closed when the parts disagree") {
+            test("an anchor day on a daily rule") {
+                shouldThrow<LedgerError.InvalidRange> {
+                    aRule(frequency = Frequency.DAILY, startDate = day(2026, 2, 28), anchorDay = 31)
+                }
+            }
+
+            test("an anchor day on a rule whose start is not a month's last day") {
+                shouldThrow<LedgerError.InvalidRange> { aRule(startDate = day(2026, 2, 27), anchorDay = 31) }
+            }
+
+            test("an anchor day that repeats the start's day") {
+                shouldThrow<LedgerError.InvalidRange> { aRule(startDate = day(2026, 2, 28), anchorDay = 28) }
+            }
+
             test("a transfer without a destination account") {
                 shouldThrow<IllegalArgumentException> {
                     aRule(type = TransactionType.TRANSFER, toAccountId = null, categoryId = null)
