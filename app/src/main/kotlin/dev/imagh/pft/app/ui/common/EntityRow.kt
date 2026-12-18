@@ -25,11 +25,16 @@ data class RowGlyph(
  *
  * @property amount the figure; a magnitude, except for a [MoneySemantic.Balance], which may be negative.
  * @property semantic what the figure means, which decides its sign, colour and spoken word.
+ * @property caption an optional few words under the figure ("left to pay"), or null (the default) for none, which
+ *   draws exactly what the figure alone drew, so every other list and golden is unchanged. It is visible text and
+ *   **replaces the spoken word** of [semantic]: the row says "left to pay, ₹51,00,000.00", not "Balance, ..." and
+ *   the caption again.
  */
 @Immutable
 data class RowAmount(
     val amount: Paise,
     val semantic: MoneySemantic,
+    val caption: String? = null,
 )
 
 /**

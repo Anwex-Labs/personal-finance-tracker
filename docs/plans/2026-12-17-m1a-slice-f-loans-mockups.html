@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loans screens mockup (Cobalt), slice F, steps F6a to F8</title>
+<!-- Fonts are fetched by the browser for this mockup only; the app bundles its own and never fetches. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px; background: #DDDFE3; font-family: Figtree, system-ui, sans-serif; color: #14161A; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  .lede { margin: 0 0 20px; color: #50545C; max-width: 960px; line-height: 1.45; font-size: 14px; }
+  .lede li { margin-bottom: 4px; }
+  .row { display: flex; gap: 36px; flex-wrap: wrap; align-items: flex-start; }
+  .label { font-weight: 700; font-size: 14px; margin: 0 0 10px 6px; color: #2A2D33; }
+  .label small { display: block; font-weight: 400; color: #6A6E76; font-size: 12px; max-width: 340px; }
+
+  .phone { width: 360px; height: 780px; border-radius: 44px; padding: 10px; background: #F7F8FA; box-shadow: 0 0 0 1px #0000000F, 0 20px 50px #00000026; }
+  .phone.dark-frame { background: #1B1E24; }
+  .screen { position: relative; height: 100%; border-radius: 36px; overflow: hidden; background: var(--canvas); color: var(--on); }
+  .status { display: flex; justify-content: space-between; align-items: center; padding: 14px 26px 0; font-size: 13px; font-weight: 600; }
+  .status .pill { width: 90px; height: 24px; border-radius: 14px; background: #000; }
+  .status .icons i { width: 14px; height: 9px; border-radius: 2px; background: var(--on); opacity: .85; display: inline-block; margin-left: 5px; }
+  svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  .cobalt-light {
+    --canvas: #F5F7FB; --island: #FFFFFF; --on: #0E1B3D; --onvar: #7A8399; --line: #E9ECF3; --primary: #2251FF;
+    --primary-soft: #E7EDFF; --card: linear-gradient(135deg, #3463FF 0%, #2251FF 55%, #1B44E0 100%);
+    --positive: #13803F; --negative: #B3261E; --warn: #9A5B00; --warn-bg: #FFF1D6; --nav: #FFFFFF; --nav-shadow: 0 8px 24px #1A2A6B1F;
+    --field: #F1F4FB; --scrim: #0E1B3D66;
+    --t-food-bg: #FFE7DA; --t-food: #C2531A; --t-groc-bg: #DDF5E4; --t-groc: #1F7A41; --t-inc-bg: #E7EDFF; --t-inc: #2251FF;
+    --t-tran-bg: #F0E6FF; --t-tran: #7140C9; --t-bill-bg: #FFF3CC; --t-bill: #8A6500; --t-sub-bg: #FFE1EC; --t-sub: #C2185B;
+  }
+  .cobalt-dark {
+    --canvas: #0B0E17; --island: #151A27; --on: #E8EBF4; --onvar: #8E97AD; --line: #222838; --primary: #2251FF; --icon: #9DB1FF;
+    --primary-soft: #1D2647; --card: linear-gradient(135deg, #2D5BFF 0%, #2251FF 55%, #1A3FCC 100%);
+    --positive: #5CD68C; --negative: #FF8A80; --warn: #F5C46B; --warn-bg: #3A2C10; --nav: #181D2B; --nav-shadow: 0 8px 24px #00000066;
+    --field: #1C2232; --scrim: #00000099;
+    --t-food-bg: #3A2418; --t-food: #FFB088; --t-groc-bg: #15301F; --t-groc: #7FDC9C; --t-inc-bg: #1D2647; --t-inc: #A9BAFF;
+    --t-tran-bg: #2A1F42; --t-tran: #C7A8FF; --t-bill-bg: #352B0E; --t-bill: #F2CF6B; --t-sub-bg: #3A1522; --t-sub: #FF9DBE;
+  }
+
+  .tile { width: 40px; height: 40px; border-radius: 14px; display: grid; place-items: center; flex: none; }
+  .t-food { background: var(--t-food-bg); color: var(--t-food); }
+  .t-groc { background: var(--t-groc-bg); color: var(--t-groc); }
+  .t-inc  { background: var(--t-inc-bg);  color: var(--t-inc); }
+  .t-tran { background: var(--t-tran-bg); color: var(--t-tran); }
+  .t-bill { background: var(--t-bill-bg); color: var(--t-bill); }
+  .t-sub  { background: var(--t-sub-bg);  color: var(--t-sub); }
+  .t-rep  { background: var(--primary-soft); color: var(--icon, var(--primary)); }
+
+  /* pushed screen: thin top bar (back + overflow) above the one-hand header */
+  .topbar { position: absolute; left: 0; right: 0; top: 44px; height: 52px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; z-index: 3; }
+  .hdr { position: absolute; left: 0; right: 0; top: 96px; height: 150px; display: flex; flex-direction: column; justify-content: center; padding: 0 20px; }
+  .hdr .t { font-size: 30px; font-weight: 700; letter-spacing: -0.4px; }
+  .hdr .sub { font-size: 13px; color: var(--onvar); margin-top: 4px; }
+  .hdr.collapsed { top: 44px; height: 64px; border-bottom: 1px solid var(--line); background: var(--canvas); z-index: 2; flex-direction: row; align-items: center; gap: 14px; }
+  .hdr.collapsed .t { font-size: 20px; }
+  .hdr.collapsed .sub { display: none; }
+
+  .list { position: absolute; left: 18px; right: 18px; top: 256px; bottom: 0; overflow: hidden; display: flex; flex-direction: column; gap: 10px; }
+  .list.collapsed { top: 118px; }
+
+  .section { font-size: 12px; font-weight: 700; color: var(--onvar); margin: 6px 4px 2px; letter-spacing: .3px; text-transform: uppercase; }
+  .gcard { background: var(--island); border: 1px solid var(--line); border-radius: 30px; padding: 4px 18px; }
+
+  /* EntityRow */
+  .erow { padding: 13px 0; }
+  .erow + .erow { border-top: 1px solid var(--line); }
+  .erow .top { display: flex; gap: 12px; align-items: center; }
+  .erow .mid { flex: 1; min-width: 0; }
+  .erow .name { font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .erow .sup { font-size: 12px; color: var(--onvar); margin-top: 3px; line-height: 1.35; }
+  .erow .amt { font-weight: 700; font-size: 15px; text-align: right; white-space: nowrap; }
+  .amt.pos { color: var(--positive); }
+
+  .chip { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; letter-spacing: .2px; }
+  .chip.over { background: #FDE3E1; color: var(--negative); }
+  .cobalt-dark .chip.over { background: #3D1815; }
+  .chip.today { background: var(--primary-soft); color: var(--primary); }
+  .cobalt-dark .chip.today { color: var(--icon); }
+  .chip.sub { background: var(--t-sub-bg); color: var(--t-sub); }
+  .chip.paused { background: var(--warn-bg); color: var(--warn); }
+  .chip.muted { background: var(--primary-soft); color: var(--onvar); }
+
+  .collapse-head { display: flex; justify-content: space-between; align-items: center; margin: 4px 4px 0; font-size: 13px; font-weight: 600; color: var(--onvar); }
+
+  .fab { position: absolute; right: 24px; bottom: 28px; width: 56px; height: 56px; border-radius: 18px; background: var(--primary); color: #fff; display: grid; place-items: center; box-shadow: 0 8px 20px #2251FF55; }
+  .fab svg { width: 26px; height: 26px; }
+  .fade { position: absolute; left: 0; right: 0; bottom: 0; height: 110px; background: linear-gradient(to bottom, transparent, var(--canvas) 55%); }
+  .empty { margin-top: 30px; text-align: center; color: var(--onvar); font-size: 14px; line-height: 1.5; padding: 0 24px; }
+  ul.notes { margin: 8px 0 0 6px; padding-left: 16px; font-size: 12px; color: #50545C; max-width: 340px; line-height: 1.4; }
+
+  /* bottom sheet (confirm occurrence) */
+  .scrim { position: absolute; inset: 0; background: var(--scrim); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--island); border-radius: 28px 28px 0 0; padding: 10px 20px 22px; }
+  .sheet .grab { width: 36px; height: 4px; border-radius: 2px; background: var(--line); margin: 2px auto 14px; }
+  .sheet .sh-head { display: flex; gap: 12px; align-items: center; margin-bottom: 6px; }
+  .sheet .sh-name { font-size: 18px; font-weight: 700; }
+  .sheet .sh-due { font-size: 13px; color: var(--onvar); margin-top: 2px; }
+  .flabel { font-size: 12px; font-weight: 600; color: var(--onvar); margin: 14px 2px 6px; }
+  .field { background: var(--field); border: 1px solid var(--line); border-radius: 14px; padding: 13px 14px; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; }
+  .field .cur { color: var(--onvar); font-weight: 500; }
+  .field.err { border-color: var(--negative); }
+  .fielderr { font-size: 11px; color: var(--negative); margin: 5px 2px 0; }
+  .btnrow { display: flex; gap: 10px; margin-top: 18px; }
+  .btn { flex: 1; text-align: center; padding: 14px; border-radius: 14px; font-weight: 700; font-size: 15px; border: 1px solid var(--line); background: var(--island); color: var(--on); }
+  .btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .btn.ghost { background: var(--field); }
+  .blocked { background: var(--warn-bg); color: var(--warn); border-radius: 14px; padding: 12px 14px; font-size: 13px; font-weight: 600; margin-top: 8px; display: flex; gap: 8px; align-items: flex-start; }
+  .blocked svg { width: 18px; height: 18px; flex: none; margin-top: 1px; }
+
+  /* Home (Upcoming section in context) */
+  .scroll { position: absolute; inset: 44px 0 0 0; overflow: hidden; padding: 28px 18px 0; }
+  .sec { display: flex; justify-content: space-between; align-items: baseline; margin: 20px 2px 6px; }
+  .sec b { font-size: 16px; font-weight: 700; }
+  .sec a { font-size: 12px; color: var(--onvar); font-weight: 600; }
+  .home-actions { display: flex; justify-content: space-between; margin: 8px 2px 2px; }
+  .act { width: 70px; text-align: center; font-size: 11px; font-weight: 500; color: var(--onvar); }
+  .act .b { width: 52px; height: 52px; margin: 0 auto 7px; border-radius: 17px; display: grid; place-items: center; background: var(--primary-soft); color: var(--icon, var(--primary)); }
+  .act.main .b { background: var(--primary); color: #fff; box-shadow: 0 6px 16px #2F54EB55; }
+  /* Home balance card (page 0 of the Home card pager): ghost slabs behind, a decorative ring, In/Out with arrows */
+  .stack { position: relative; margin-top: 10px; }
+  .ghost { position: absolute; left: 14px; right: 14px; top: -8px; height: 30px; border-radius: 20px; background: #C7D4FF; }
+  .ghost2 { position: absolute; left: 30px; right: 30px; top: -15px; height: 30px; border-radius: 20px; background: #E2E9FF; }
+  .cobalt-dark .ghost { background: #22306A; } .cobalt-dark .ghost2 { background: #182148; }
+  .homebal { position: relative; background: var(--card); color: #fff; border-radius: 22px; padding: 18px 18px 16px; overflow: hidden; }
+  .homebal::after { content: ""; position: absolute; right: -60px; top: -40px; width: 200px; height: 200px; border-radius: 50%; border: 28px solid #FFFFFF14; }
+  .homebal .ttl { font-size: 13px; font-weight: 600; }
+  .homebal .cap { font-size: 11px; opacity: .78; margin-top: 12px; }
+  .homebal .big { font-size: 34px; font-weight: 700; letter-spacing: -0.5px; margin-top: 2px; display: flex; align-items: baseline; }
+  .homebal .big .dec { opacity: .55; font-size: 22px; }
+  .homebal .inout { display: flex; justify-content: space-between; font-size: 11px; opacity: .92; margin-top: 12px; max-width: 230px; }
+  .homebal .inout span { display: flex; align-items: center; gap: 5px; } .homebal .inout svg { width: 13px; height: 13px; }
+  .homebal .inout b { font-weight: 700; }
+  .pager { display: flex; gap: 6px; justify-content: center; margin-top: 12px; }
+  .pager i { width: 6px; height: 6px; border-radius: 50%; background: var(--onvar); opacity: .4; }
+  .pager i.on { opacity: 1; background: var(--primary); width: 16px; border-radius: 3px; }
+  .nav { position: absolute; left: 14px; right: 14px; bottom: 16px; height: 62px; border-radius: 31px; background: var(--nav); box-shadow: var(--nav-shadow); display: flex; align-items: center; justify-content: space-around; padding: 0 6px; color: var(--onvar); }
+  .nav .on { background: var(--primary); color: #fff; border-radius: 24px; padding: 11px 14px; display: flex; gap: 6px; align-items: center; font-size: 13px; font-weight: 600; }
+
+  /* More row */
+  .mrow { display: flex; align-items: center; gap: 14px; padding: 15px 2px; }
+  .mrow + .mrow { border-top: 1px solid var(--line); }
+  .mrow .mt { flex: 1; font-size: 15px; font-weight: 600; }
+  .mrow .ms { font-size: 12px; color: var(--onvar); margin-top: 2px; }
+
+  /* form */
+  .seg { display: flex; background: var(--field); border-radius: 14px; padding: 4px; gap: 4px; }
+  .seg div { flex: 1; text-align: center; padding: 9px; border-radius: 11px; font-size: 13px; font-weight: 600; color: var(--onvar); }
+  .seg div.on { background: var(--island); color: var(--on); box-shadow: 0 1px 3px #0000001a; }
+  .two { display: flex; gap: 10px; }
+  .two > div { flex: 1; }
+  .preview { background: var(--primary-soft); color: var(--on); border-radius: 14px; padding: 11px 14px; font-size: 13px; font-weight: 600; margin-top: 6px; display: flex; gap: 8px; align-items: center; }
+  .preview svg { width: 18px; height: 18px; color: var(--primary); }
+  .cobalt-dark .preview svg { color: var(--icon); }
+
+  /* detail */
+  .dbody { position: absolute; inset: 44px 0 86px 0; overflow: hidden; padding: 0 18px; }
+  .dhead .bar { display: flex; justify-content: space-between; align-items: center; padding-top: 12px; }
+  .dhead .dtitle { font-size: 17px; font-weight: 700; margin-top: 16px; }
+  .dhead .dtitle small { display: block; font-weight: 500; font-size: 12px; color: var(--onvar); margin-top: 3px; }
+  .dhead .hero { font-size: 38px; font-weight: 700; letter-spacing: -0.5px; margin-top: 30px; }
+  .dhead .chips { display: flex; gap: 8px; margin-top: 10px; }
+  .attn { background: var(--warn-bg); color: var(--warn); border-radius: 16px; padding: 12px 14px; font-size: 13px; font-weight: 600; margin-top: 16px; display: flex; gap: 10px; align-items: flex-start; }
+  .attn svg { width: 18px; height: 18px; flex: none; margin-top: 1px; }
+  .dcard { background: var(--island); border: 1px solid var(--line); border-radius: 30px; padding: 4px 18px; margin-top: 8px; }
+  .fact { display: flex; justify-content: space-between; padding: 12px 0; font-size: 13px; }
+  .fact + .fact { border-top: 1px solid var(--line); }
+  .fact span:first-child { color: var(--onvar); }
+  .fact span:last-child { font-weight: 600; text-align: right; }
+  .drow { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
+  .drow + .drow { border-top: 1px solid var(--line); }
+  .drow .dot { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; flex: none; }
+  .dot.added { background: var(--t-groc-bg); color: var(--t-groc); }
+  .dot.skip { background: var(--field); color: var(--onvar); }
+  .dot.wait { background: var(--warn-bg); color: var(--warn); }
+  .dot.gone { background: var(--field); color: var(--onvar); }
+  .drow .dm { flex: 1; } .drow .dn { font-size: 14px; font-weight: 600; } .drow .dd { font-size: 11px; color: var(--onvar); margin-top: 1px; }
+  .drow .da { font-size: 13px; font-weight: 700; color: var(--onvar); }
+  .actionbar { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 18px 22px; background: var(--canvas); display: flex; gap: 10px; border-top: 1px solid var(--line); align-items: center; }
+  .ov { width: 48px; height: 48px; border-radius: 14px; border: 1px solid var(--line); background: var(--island); display: grid; place-items: center; flex: none; }
+
+  /* slice F additions */
+  .t-loan { background: var(--primary-soft); color: var(--icon, var(--primary)); }
+  .meter { height: 6px; border-radius: 3px; background: var(--primary-soft); overflow: hidden; margin-top: 9px; }
+  .cobalt-dark .meter { background: #2A3560; }
+  .meter i { display: block; height: 100%; border-radius: 3px; background: var(--primary); }
+  .cobalt-dark .meter i { background: #6C8BFF; }
+  .meter.big { height: 8px; margin-top: 14px; }
+  .chip.paid { background: var(--t-groc-bg); color: var(--t-groc); }
+  .chip.conv { background: var(--primary-soft); color: var(--primary); }
+  .cobalt-dark .chip.conv { color: var(--icon); }
+  .chip.emi { background: var(--primary-soft); color: var(--primary); }
+  .cobalt-dark .chip.emi { color: var(--icon); }
+  .amt small { display: block; font-size: 10px; font-weight: 500; color: var(--onvar); margin-top: 2px; }
+  .group-note { position: absolute; }
+  .label { min-height: 76px; }
+  .chip { white-space: nowrap; }
+  .chip.stack { display: table; margin-top: 4px; }
+  .erow .name:has(.chip.stack) { display: block; }
+  .erow .amt { font-size: 14px; }
+  .erow .dg { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr auto; column-gap: 12px; row-gap: 3px; align-items: center; }
+  .erow .dg .name { font-size: 15px; }
+  .erow .dg .when { font-size: 12px; color: var(--onvar); text-align: right; white-space: nowrap; }
+  .erow .dg .flag { font-size: 12px; font-weight: 700; color: var(--primary); }
+  .cobalt-dark .erow .dg .flag { color: var(--icon); }
+  .erow .dg .sup { grid-column: 1 / -1; margin-top: 0; }
+  .menu { width: 176px !important; }
+  h2.grp { flex-basis: 100%; margin: 14px 0 -10px 4px; font-size: 16px; color: #2A2D33; }
+  .sw { width: 46px; height: 28px; border-radius: 14px; background: var(--primary); position: relative; flex: none; }
+  .sw::after { content: ""; position: absolute; right: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; }
+  .swrow { display: flex; align-items: center; gap: 12px; justify-content: space-between; }
+  .swrow .mt { font-size: 14px; font-weight: 600; } .swrow .ms { font-size: 12px; color: var(--onvar); margin-top: 2px; }
+  .helper { font-size: 11px; color: var(--onvar); margin: 5px 2px 0; }
+  .menu { position: absolute; right: 16px; top: 98px; width: 224px; background: var(--island); border: 1px solid var(--line); border-radius: 18px; padding: 6px; box-shadow: 0 12px 32px #0E1B3D33; z-index: 5; }
+  .menu div { padding: 12px 14px; font-size: 14px; font-weight: 600; border-radius: 12px; }
+  .menu div small { display: block; font-weight: 400; font-size: 11px; color: var(--onvar); margin-top: 2px; }
+  .menu div.dim { color: var(--onvar); }
+  .tapfact span:last-child { color: var(--primary); display: flex; align-items: center; gap: 4px; }
+  .cobalt-dark .tapfact span:last-child { color: var(--icon); }
+  .tapfact svg { width: 16px; height: 16px; }
+  .mini { display: flex; gap: 8px; padding: 0 0 12px 42px; }
+  .mini div { padding: 9px 14px; border-radius: 12px; font-size: 13px; font-weight: 700; background: var(--field); border: 1px solid var(--line); }
+  .mini div.p { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .cap1 { font-size: 13px; margin-top: 10px; font-weight: 600; line-height: 1.4; }
+  .note1 { font-size: 12px; color: var(--onvar); margin-top: 6px; display: flex; gap: 6px; align-items: center; }
+  .note1 svg { width: 15px; height: 15px; flex: none; }
+  .more1 { padding: 12px 0; font-size: 13px; color: var(--onvar); font-weight: 600; display: flex; justify-content: space-between; }
+  .empty .ico { width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 22px; display: grid; place-items: center; background: var(--primary-soft); color: var(--icon, var(--primary)); }
+  .empty .ico svg { width: 30px; height: 30px; }
+  .empty b { display: block; color: var(--on); font-size: 17px; margin-bottom: 6px; }
+  .fadeb { position: absolute; left: 0; right: 0; bottom: 86px; height: 60px; background: linear-gradient(to bottom, transparent, var(--canvas)); }
+  .plus-tile { background: var(--primary); color: #fff; }
+</style>
+</head>
+<body>
+
+<h1>Loans and EMIs (Cobalt): mockup for review</h1>
+<p class="lede">
+  Mockup for plan slice F (<code>2026-12-14-m1a-slice-f-loans.md</code>, FD13 and §12 Q9), for review before the build. Each frame names the step that builds it: <b>F6a</b> the Loans screen and More row, <b>F6b</b> the loan form, <b>F6c</b> the loan detail, <b>F7a</b> the loan actions on a transaction, <b>F7b</b> the chip on transaction rows, <b>F8</b> the EMI badge in Recurring. Fake data throughout. What to check:
+</p>
+<ul class="lede">
+  <li><b>One-hand layout</b>: every list sits about 38% down under a Standard header; a pushed screen has the back arrow on a thin top bar and the title in the header; the add action is the FAB.</li>
+  <li><b>Grouped rows in one card</b> (as the budgets mockup): one card per section, hairline between rows, the status (<b>All paid</b>, <b>Closed</b>) as a pill beside the name or in the supporting line, never colour alone. The meter is a plain bar; the words carry the numbers.</li>
+  <li><b>Detail header on the plain canvas</b>: the hero amount, meter and caption share the left edge with the cards below; the action bar holds Edit and an overflow (Close or Reopen, Delete).</li>
+  <li><b>One chip slot on a transaction row</b>: "Needs review" wins the chip; "Converted to EMI" then moves into the meta line in words (frame 8).</li>
+  <li><b>Guesses to confirm</b> are listed at the bottom of this page.</li>
+</ul>
+
+<div class="row">
+
+  <h2 class="grp">Loans screen and More row (F6a)</h2>
+
+  <!-- 1 -->
+  <div>
+    <div class="label">1. Loans (light), header expanded, step F6a<small>Opened from More. Open loans in one card, sorted by name. Loans with a tenure show a meter and the amount left to pay; a loan with no tenure shows neither. Closed is a collapsed second section.</small></div>
+    <div class="phone"><div class="screen cobalt-light">
+      <div class="status"><span>9:41</span><span class="pill"></span><span class="icons"><i></i><i></i></span></div>
+      <div class="topbar"><svg><use href="#i-back"/></svg><span></span></div>
+      <div class="hdr"><div class="t">Loans</div><div class="sub">3 open</div></div>
+      <div class="list">
+        <div class="gcard">
+          <div class="erow"><div class="top">
+            <div class="tile t-loan"><svg><use href="#i-bank"/></svg></div>
+            <div class="mid"><div class="name">Car loan</div><div class="sup">₹9,500 a month · 2 paid</div></div>
+          </div></div>
+          <div class="erow"><div class="top">
+            <div class="tile t-loan"><svg><use href="#i-bank"/></svg></div>
+            <div class="mid"><div class="name">Home loan</div><div class="sup">₹25,000 a month · 36 of 240 paid</div><div class="meter"><i style="width:15%"></i></div></div>
+            <div class="amt tnum">₹51,00,000<small>left to pay</small></div>
+          </div></div>
+          <div class="erow"><div class="top">
+            <div class="tile t-loan"><svg><use href="#i-bank"/></svg></div>
+            <div class="mid"><div class="name">iPhone EMI <span class="chip paid">All paid</span></div><div class="sup">₹4,500 a month · 12 of 12 paid</div><div class="meter"><i style="width:100%"></i></div></div>
+          </div></div>
+        </div>
+        <div class="collapse-head"><span>Closed (1)</span><svg><use href="#i-chev-down"/></svg></div>
+      </div>
+      <div class="fab"><svg><use href="#i-plus"/></svg></div>
+    </div></div>
+    <ul class="notes">
+      <li>Row spoken as one: "Home loan, ₹25,000 a month, 36 of 240 paid, ₹51,00,000 left to pay."</li>
+      <li>Closed loans are collapsed so they never push open ones down.</li>
+    </ul>
+  </div>
+
+  <!-- 2 -->
+  <div>
+    <div class="label">2. Loans (dark), scrolled, Closed expanded, step F6a<small>Header collapsed to the 64dp bar. The closed loan keeps its meter and a Closed chip; it has nothing left to pay.</small></div>
+    <div class="phone dark-frame"><div class="screen cobalt-dark">
+      <div class="status"><span>9:41</span><span class="pill"></span><span class="icons"><i></i><i></i></span></div>
+      <div class="hdr collapsed"><svg><use href="#i-back"/></svg><div class="t">Loans</div></div>
+      <div class="list collapsed">
+        <div class="gcard">
+          <div class="erow"><div class="top">
+            <div class="tile t-loan"><svg><use href="#i-bank"/></svg></div>
+            <div class="mid"><div class="name">Car loan</div><div class="sup">₹9,500 a month · 2 paid</div></div>
+          </div></div>
+          <div class="erow"><div class="top">
+            <div class="tile t-loan"><svg><use href="#i-bank"/></svg></div>
+            <div class="mid"><div class="name">Home loan</div><div class="sup">₹25,000 a month · 36 of 240 paid</div><div class="meter"><i style="width:15%"></i></div></div>
+            <div class="amt tnum">₹51,00,000<small>left to pay</small></div>
+          </div></div>
+          <div class="erow"><div class="top">
+            <div class="tile t-loan"><svg><use href="#i-bank"/></svg></div>
+            <div class="mid"><div class="name">iPhone EMI <span class="chip paid">All paid</span></div><div class="sup">₹4,500 a month · 12 of 12 paid</div><div class="meter"><i style="width:100%"></i></div></div>
+          </div></div>
+        </div>
+        <div class="collapse-head"><span>Closed (1)</span><svg><use href="#i-chev-up"/></svg></div>
+        <div class="gcard">
+          <div class="erow"><div class="top">
+            <div class="tile t-loan"><svg><use href="#i-bank"/></svg></div>
+            <div class="mid"><div class="name">Laptop EMI <span class="chip muted">Closed</span></div><div class="sup">₹4,200 a month · 12 of 12 paid</div><div class="meter"><i style="width:100%"></i></div></div>
+          </div></div>
+        </div>
+      </div>
+      <div class="fab"><svg><use href="#i-plus"/></svg></div>
+    </div></div>
+  </div>
+
+  <!-- 3 -->
+  <div>
+    <div class="label">3. Loans, empty state (light), step F6a<small>No loans yet. The same empty pattern as Recurring; the FAB is the only way in.</small></div>
+    <div class="phone"><div class="screen cobalt-light">
+      <div class="status"><span>9:41</span><span class="pill"></span><span class="icons"><i></i><i></i></span></div>
+      <div class="topbar"><svg><use href="#i-back"/></svg><span></span></div>
+      <div class="hdr"><div class="t">Loans</div><div class="sub">None yet</div></div>
+      <div class="list">
+        <div class="empty"><div class="ico"><svg><use href="#i-bank"/></svg></div><b>No loans yet</b>Add a home, car or phone EMI to see what is left to pay and to log each EMI as it falls due.</div>
+      </div>
+      <div class="fab"><svg><use href="#i-plus"/></svg></div>
+    </div></div>
+  </div>
+
+  <!-- 4 -->
+  <div>
+    <div class="label">4. More, with the Loans row, step F6a<small>New row directly under Recurring, with a landmark (bank) glyph. Opens the Loans screen.</small></div>
+    <div class="phone"><div class="screen cobalt-light">
+      <div class="status"><span>9:41</span><span class="pill"></span><span class="icons"><i></i><i></i></span></div>
+      <div class="hdr" style="top:60px"><div class="t">More</div></div>
+      <div class="list" style="top:200px">
+        <div class="gcard" style="padding:2px 18px">
+          <div class="mrow"><div class="tile t-rep"><svg><use href="#i-repeat"/></svg></div>
+            <div class="mt">Recurring<div class="ms">Rules and subscriptions</div></div><svg style="color:var(--onvar)"><use href="#i-chev-r"/></svg></div>
+          <div class="mrow"><div class="tile t-loan"><svg><use href="#i-bank"/></svg></div>
+            <div class="mt">Loans<div class="ms">EMIs and what is left to pay</div></div><svg style="color:var(--onvar)"><use href="#i-chev-r"/></svg></div>
+          <div class="mrow"><div class="tile t-rep"><svg><use href="#i-tag"/></svg></div>
+            <div class="mt">Tags<div class="ms">Organise transactions</div></div><svg style="color:var(--onvar)"><use href="#i-chev-r"/></svg></div>
+          <div class="mrow"><div class="tile t-rep"><svg><use href="#i-shield"/></svg></div>
+            <div class="mt">Security<div class="ms">App lock, backup</div></div><svg style="color:var(--onvar)"><use href="#i-chev-r"/></svg></div>
+        </div>
+      </div>
+      <div class="nav">
+        <svg><use href="#i-home"/></svg><svg><use href="#i-list"/></svg>
+        <svg><use href="#i-donut"/></svg><svg><use href="#i-wallet"/></svg>
+        <span class="on"><svg><use href="#i-more"/></svg>More</span>
+      </div>
+    </div></div>
+  </div>
+
+  <h2 class="grp">Loan form (F6b)</h2>
+
+  <!-- 5 -->
+  <div>
+    <div class="label">5a. New loan, top of the form, step F6b<small>From the FAB. Lender, name, EMI amount and first EMI are the core; tenure and "paid before tracking" sit side by side.</small></div>
+    <div class="phone"><div class="screen cobalt-light">
+      <div class="status"><span>9:41</span><span class="pill"></span><span class="icons"><i></i><i></i></span></div>
+      <div class="dbody dhead">
+        <div class="bar"><svg><use href="#i-close"/></svg><b style="font-size:15px">New loan</b><span style="color:var(--onvar);font-size:14px;font-weight:700">Save</span></div>
+        <div style="margin-top:8px">
+          <div class="flabel">Lender</div>
+          <div class="field"><span>HDFC Bank</span></div>
+          <div class="flabel">Name</div>
+          <div class="field"><span>Home loan</span></div>
+          <div class="flabel">EMI amount</div>
+          <div class="field"><span class="cur">₹</span><span class="tnum">25,000.00</span></div>
+          <div class="flabel">First EMI on</div>
+          <div class="field"><span>5 Oct 2026</span><svg><use href="#i-cal"/></svg></div>
+          <div class="two">
+            <div><div class="flabel">Tenure (months)</div><div class="field"><span class="tnum">240</span></div></div>
+            <div><div class="flabel">Paid before tracking</div><div class="field"><span class="tnum">0</span></div></div>
+          </div>
+          <div class="helper">"Paid before tracking" is set once, when you create the loan. Leave tenure empty if you do not know it.</div>
+        </div>
+      </div>
+      <div class="actionbar"><div class="btn">Cancel</div><div class="btn primary">Save</div></div>
+    </div></div>
+  </div>
+
+  <!-- 6 -->
+  <div>
+    <div class="label">5b. New loan, scrolled to the schedule, step F6b<small>Optional details, then the EMI schedule section. The preview line tells you how many past EMIs will wait for you.</small></div>
+    <div class="phone"><div class="screen cobalt-light">
+      <div class="status"><span>9:41</span><span class="pill"></span><span class="icons"><i></i><i></i></span></div>
+      <div class="dbody dhead">
+        <div class="bar"><svg><use href="#i-close"/></svg><b style="font-size:15px">New loan</b><span style="color:var(--onvar);font-size:14px;font-weight:700">Save</span></div>
+        <div style="margin-top:4px">
+          <div class="two">
+            <div><div class="flabel">Principal (optional)</div><div class="field"><span class="cur">₹</span><span class="tnum">50,00,000</span></div></div>
+            <div><div class="flabel">Interest rate (%)</div><div class="field"><span class="tnum">8.50</span><span class="cur">%</span></div></div>
+          </div>
+          <div class="flabel">Loan account, last 4 digits (optional)</div>
+          <div class="field"><span class="tnum">1234</span></div>
+          <div class="section" style="margin-top:18px">EMI schedule</div>
+          <div class="dcard" style="margin-top:6px;padding:14px 18px">
+            <div class="swrow"><div><div class="mt">Track upcoming EMIs</div><div class="ms">Adds or asks about each EMI as it falls due</div></div><div class="sw"></div></div>
+          </div>
+          <div class="flabel">Pays from</div>
+          <div class="field"><span>HDFC Savings ·· 4821</span><svg><use href="#i-chev-down"/></svg></div>
+          <div class="flabel">When due</div>
+          <div class="seg"><div class="on">Ask me first</div><div>Add automatically</div></div>
+          <div class="preview"><svg><use href="#i-repeat"/></svg><span>First EMI to track: 5 Oct · 3 past EMIs will wait for you</span></div>
+        </div>
+      </div>
+      <div class="actionbar"><div class="btn">Cancel</div><div class="btn primary">Save</div></div>
+    </div></div>
+    <ul class="notes">
+      <li>With the switch off, the "Pays from", "When due" and preview rows disappear and no rule is created.</li>
+      <li>Editing shows tenure, rate and the rest as fields; "Paid before tracking" and the first EMI date become read-only facts.</li>
+    </ul>
+  </div>
+
+  <h2 class="grp">Loan detail (F6c)</h2>
+
+  <!-- 7 -->
+  <div>
+    <div class="label">6a. Loan detail (light), top, step F6c<small>Plain-canvas header: name, lender and account fragment, hero EMI, meter and one caption line, then Next EMI and the facts.</small></div>
+    <div class="phone"><div class="screen cobalt-light">
+      <div class="status"><span>9:41</span><span class="pill"></span><span class="icons"><i></i><i></i></span></div>
+      <div class="dbody dhead">
+        <div class="bar"><svg><use href="#i-back"/></svg><span></span></div>
+        <div class="dtitle">Home loan<small>HDFC Bank ··1234</small></div>
+        <div class="hero tnum" style="margin-top:18px">₹25,000<span style="font-size:16px;font-weight:600;color:var(--onvar)"> a month</span></div>
+        <div class="meter big"><i style="width:15%"></i></div>
+        <div class="cap1 tnum">36 of 240 EMIs paid · ₹51,00,000 left · last EMI Dec 2043</div>
+        <div class="note1"><svg><use href="#i-info"/></svg>Includes 30 EMIs paid before tracking</div>
+        <div class="section" style="margin:14px 4px 0">Next EMI</div>
+        <div class="dcard" style="padding-bottom:0">
+          <div class="drow"><div class="dot wait"><svg><use href="#i-clock"/></svg></div>
+            <div class="dm"><div class="dn">5 Jan 2027</div><div class="dd">Asks you first</div></div><div class="da tnum" style="color:var(--on)">₹25,000.00</div></div>
+          <div class="mini"><div class="p">Confirm early</div><div>Skip</div></div>
+        </div>
+        <div class="section" style="margin:14px 4px 0">Details</div>
+        <div class="dcard">
+          <div class="fact"><span>Lender</span><span>HDFC Bank</span></div>
+          <div class="fact"><span>Principal</span><span class="tnum">₹50,00,000</span></div>
+          <div class="fact"><span>Interest rate</span><span class="tnum">8.50% a year</span></div>
+          <div class="fact"><span>First EMI</span><span>5 Jan 2024</span></div>
+          <div class="fact"><span>Tenure</span><span>240 months</span></div>
+          <div class="fact"><span>Schedule</span><span>Pays from HDFC Savings · asks you</span></div>
+        </div>
+      </div>
+      <div class="fadeb"></div>
+      <div class="actionbar"><div class="ov"><svg><use href="#i-more"/></svg></div><div class="btn primary">Edit</div></div>
+    </div></div>
+    <ul class="notes">
+      <li>With no schedule the Next EMI row reads "Set up EMI schedule" and opens the form. With no tenure the caption reads "Tenure not set".</li>
+      <li>Overflow: Close or Reopen, and Delete (Undo from the list's snackbar).</li>
+    </ul>
+  </div>
+
+  <!-- 8 -->
+  <div>
+    <div class="label">6b. Loan detail, scrolled, step F6c<small>Header collapses to the 64dp bar. EMIs are the newest transactions linked to the loan; a converted purchase has its own section. History arrives in F6d.</small></div>
+    <div class="phone"><div class="screen cobalt-light">
+      <div class="status"><span>9:41</span><span class="pill"></span><span class="icons"><i></i><i></i></span></div>
+      <div class="hdr collapsed"><svg><use href="#i-back"/></svg><div class="t">Home loan</div></div>
+      <div class="list collapsed" style="bottom:86px">
+        <div class="section">EMIs</div>
+        <div class="gcard">
+          <div class="erow"><div class="top"><div class="tile t-bill"><svg><use href="#i-home2"/></svg></div>
+            <div class="mid"><div class="name">Home loan EMI</div><div class="sup">5 Dec · HDFC</div></div><div class="amt tnum">−₹25,000.00</div></div></div>
+          <div class="erow"><div class="top"><div class="tile t-bill"><svg><use href="#i-home2"/></svg></div>
+            <div class="mid"><div class="name">Home loan EMI</div><div class="sup">5 Nov · HDFC</div></div><div class="amt tnum">−₹25,000.00</div></div></div>
+          <div class="erow"><div class="top"><div class="tile t-bill"><svg><use href="#i-home2"/></svg></div>
+            <div class="mid"><div class="name">Home loan EMI</div><div class="sup">5 Oct · HDFC</div></div><div class="amt tnum">−₹25,000.00</div></div></div>
+          <div class="erow"><div class="top"><div class="tile t-bill"><svg><use href="#i-home2"/></svg></div>
+            <div class="mid"><div class="name">Home loan EMI</div><div class="sup">5 Sep · HDFC</div></div><div class="amt tnum">−₹25,000.00</div></div></div>
+          <div class="more1"><span>and 2 earlier</span></div>
+        </div>
+        <div class="section">Converted purchase</div>
+        <div class="gcard">
+          <div class="erow"><div class="top"><div class="tile t-tran"><svg><use href="#i-cart"/></svg></div>
+            <div class="dg"><div class="name">Kitchen</div><div class="when">14 Jun</div><div class="flag">Converted to EMI</div><div class="amt tnum">−₹45,000.00</div><div class="sup">HDFC</div></div></div></div>
+        </div>
+      </div>
+      <div class="fadeb"></div>
+      <div class="actionbar"><div class="ov"><svg><use href="#i-more"/></svg></div><div class="btn primary">Edit</div></div>
+    </div></div>
+    <ul class="notes">
+      <li>"and 2 earlier" is plain text (the list shows the newest 24).</li>
+    </ul>
+  </div>
+
+  <h2 class="grp">Loan actions on a transaction (F7a)</h2>
+
+  <!-- 9 -->
+  <div>
+    <div class="label">7a. Transaction detail, Loan fact and overflow, step F7a<small>An expense linked to a loan shows a "Loan" fact that opens the loan. The overflow carries the link actions.</small></div>
+    <div class="phone"><div class="screen cobalt-light">
+      <div class="status"><span>9:41</span><span class="pill"></span><span class="icons"><i></i><i></i></span></div>
+      <div class="dbody dhead">
+        <div class="bar"><svg><use href="#i-back"/></svg><svg style="color:var(--primary)"><use href="#i-more"/></svg></div>
+        <div class="dtitle">Home loan EMI<small>5 Dec 2026</small></div>
+        <div class="hero tnum" style="margin-top:132px">−₹25,000.00</div>
+        <div class="dcard" style="margin-top:20px">
+          <div class="fact"><span>Account</span><span>HDFC ·· 4821</span></div>
+          <div class="fact"><span>Category</span><span>Bills</span></div>
+          <div class="fact tapfact"><span>Loan</span><span>EMI · Home loan <svg><use href="#i-chev-r"/></svg></span></div>
+          <div class="fact"><span>Added by</span><span>Recurring</span></div>
+        </div>
+      </div>
+      <div class="menu">
+        <div>Link to a loan</div>
+        <div>Converted to EMI</div>
+        <div>Unlink from loan</div>
+      </div>
+      <div class="actionbar"><div class="ov"><svg><use href="#i-more"/></svg></div><div class="btn primary">Edit</div></div>
+    </div></div>
+    <ul class="notes">
+      <li>The mockup lists all three actions. The app offers <b>Link to a loan</b> and <b>Converted to EMI</b> on an unlinked expense, and <b>Unlink from loan</b> on a linked one; a deleted loan reads "deleted loan" and is not tappable.</li>
+    </ul>
+  </div>
+
+  <!-- 10 -->
+  <div>
+    <div class="label">7b. Loan picker sheet, step F7a<small>Opened by "Converted to EMI" on an unlinked purchase. Open loans by name; the last row starts a new loan from this purchase. "Link to a loan" shows the same sheet without that row.</small></div>
+    <div class="phone"><div class="screen cobalt-light">
+      <div class="status"><span>9:41</span><span class="pill"></span><span class="icons"><i></i><i></i></span></div>
+      <div class="dbody dhead">
+        <div class="bar"><svg><use href="#i-back"/></svg><svg><use href="#i-more"/></svg></div>
+        <div class="dtitle">Apple Store<small>12 Nov 2026</small></div>
+        <div class="hero tnum">−₹89,900.00</div>
+        <div class="dcard" style="margin-top:20px">
+          <div class="fact"><span>Account</span><span>HDFC ·· 4821</span></div>
+          <div class="fact"><span>Category</span><span>Shopping</span></div>
+        </div>
+      </div>
+      <div class="scrim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="sh-head"><div><div class="sh-name">Converted to EMI</div><div class="sh-due">Which loan did this purchase become?</div></div></div>
+        <div style="margin-top:6px">
+          <div class="drow"><div class="tile t-loan"><svg><use href="#i-bank"/></svg></div><div class="dm"><div class="dn">Car loan</div><div class="dd">₹9,500 a month</div></div></div>
+          <div class="drow"><div class="tile t-loan"><svg><use href="#i-bank"/></svg></div><div class="dm"><div class="dn">Home loan</div><div class="dd">₹25,000 a month</div></div></div>
+          <div class="drow"><div class="tile t-loan"><svg><use href="#i-bank"/></svg></div><div class="dm"><div class="dn">iPhone EMI</div><div class="dd">₹4,500 a month · All paid</div></div></div>
+          <div class="drow"><div class="tile plus-tile"><svg><use href="#i-plus"/></svg></div><div class="dm"><div class="dn" style="color:var(--primary)">New loan from this purchase</div><div class="dd">Opens the loan form, filled in from this purchase</div></div></div>
+        </div>
+      </div>
+    </div></div>
+  </div>
+
+  <h2 class="grp">Transaction rows (F7b)</h2>
+
+  <!-- 11 -->
+  <div>
+    <div class="label">8. Transaction rows, step F7b<small>A flagged row moves its date to the top right and puts its flag on the second line, level with the amount. Apple Store shows "Converted to EMI" there as plain accent text (too long for a chip). Croma also needs review, so "Needs review" keeps the chip and "Converted to EMI" goes into the meta line in words.</small></div>
+    <div class="phone"><div class="screen cobalt-light">
+      <div class="status"><span>9:41</span><span class="pill"></span><span class="icons"><i></i><i></i></span></div>
+      <div class="topbar"><svg><use href="#i-back"/></svg><span></span></div>
+      <div class="hdr"><div class="t">Transactions</div><div class="sub">November 2026</div></div>
+      <div class="list">
+        <div class="gcard">
+          <div class="erow"><div class="top"><div class="tile t-tran"><svg><use href="#i-phone"/></svg></div>
+            <div class="dg"><div class="name">Apple Store</div><div class="when">12 Nov</div><div class="flag">Converted to EMI</div><div class="amt tnum">−₹89,900.00</div><div class="sup">HDFC</div></div></div></div>
+          <div class="erow"><div class="top"><div class="tile t-tran"><svg><use href="#i-cart"/></svg></div>
+            <div class="dg"><div class="name">Croma</div><div class="when">9 Nov</div><div><span class="chip paused">Needs review</span></div><div class="amt tnum">−₹32,000.00</div><div class="sup">HDFC · Converted to EMI</div></div></div></div>
+          <div class="erow"><div class="top"><div class="tile t-bill"><svg><use href="#i-home2"/></svg></div>
+            <div class="mid"><div class="name">Home loan EMI</div><div class="sup">5 Nov · Home loan</div></div><div class="amt tnum">−₹25,000.00</div></div></div>
+          <div class="erow"><div class="top"><div class="tile t-food"><svg><use href="#i-fork"/></svg></div>
+            <div class="mid"><div class="name">Chai Point</div><div class="sup">3 Nov · UPI</div></div><div class="amt tnum">−₹180.00</div></div></div>
+        </div>
+      </div>
+    </div></div>
+    <ul class="notes">
+      <li>The flag is text, so it is read aloud: "Apple Store, converted to EMI, minus ₹89,900.00."</li>
+    </ul>
+  </div>
+
+  <h2 class="grp">EMI rules in Recurring (F8)</h2>
+
+  <!-- 12 -->
+  <div>
+    <div class="label">9a. Recurring list with an EMI badge, step F8<small>A rule that belongs to a loan carries an "EMI" badge on its own line under the name, as Subscription does. Same rows, same card.</small></div>
+    <div class="phone"><div class="screen cobalt-light">
+      <div class="status"><span>9:41</span><span class="pill"></span><span class="icons"><i></i><i></i></span></div>
+      <div class="topbar"><svg><use href="#i-back"/></svg><span></span></div>
+      <div class="hdr"><div class="t">Recurring</div><div class="sub">3 active</div></div>
+      <div class="list">
+        <div class="section">Active</div>
+        <div class="gcard">
+          <div class="erow"><div class="top"><div class="tile t-loan"><svg><use href="#i-bank"/></svg></div>
+            <div class="mid"><div class="name">Car loan <span class="chip stack emi">EMI</span></div><div class="sup">Every month · next 8 Jan · adds automatically</div></div><div class="amt tnum">−₹9,500.00</div></div></div>
+          <div class="erow"><div class="top"><div class="tile t-loan"><svg><use href="#i-bank"/></svg></div>
+            <div class="mid"><div class="name">Home loan <span class="chip stack emi">EMI</span></div><div class="sup">Every month · next 5 Jan · asks you</div></div><div class="amt tnum">−₹25,000.00</div></div></div>
+          <div class="erow"><div class="top"><div class="tile t-sub"><svg><use href="#i-play"/></svg></div>
+            <div class="mid"><div class="name">Netflix <span class="chip stack sub">Subscription</span></div><div class="sup">Every month · next 1 Jan · adds automatically</div></div><div class="amt tnum">−₹649.00</div></div></div>
+        </div>
+      </div>
+      <div class="fab"><svg><use href="#i-plus"/></svg></div>
+    </div></div>
+  </div>
+
+  <!-- 13 -->
+  <div>
+    <div class="label">9b. EMI rule detail, step F8<small>Edit opens the loan form (the schedule lives there). Delete is not offered: the loan owns the rule.</small></div>
+    <div class="phone"><div class="screen cobalt-light">
+      <div class="status"><span>9:41</span><span class="pill"></span><span class="icons"><i></i><i></i></span></div>
+      <div class="dbody dhead">
+        <div class="bar"><svg><use href="#i-back"/></svg><span></span></div>
+        <div class="dtitle">Home loan<small>Every month · next 5 Jan 2027</small></div>
+        <div class="hero tnum">−₹25,000.00</div>
+        <div class="chips"><span class="chip emi">EMI</span><span class="chip today">Asks you first</span></div>
+        <div class="dcard">
+          <div class="fact"><span>Repeats</span><span>Every month</span></div>
+          <div class="fact tapfact"><span>Loan</span><span>Home loan <svg><use href="#i-chev-r"/></svg></span></div>
+          <div class="fact"><span>Account</span><span>HDFC Savings ·· 4821</span></div>
+          <div class="fact"><span>Ends</span><span>Dec 2043</span></div>
+        </div>
+        <div class="section" style="margin-top:14px">Dates</div>
+        <div class="dcard">
+          <div class="drow"><div class="dot wait"><svg><use href="#i-clock"/></svg></div>
+            <div class="dm"><div class="dn">5 Jan 2027</div><div class="dd">Next · Confirm early or Skip</div></div><svg style="color:var(--onvar)"><use href="#i-chev-r"/></svg></div>
+          <div class="drow"><div class="dot added"><svg><use href="#i-check"/></svg></div>
+            <div class="dm"><div class="dn">5 Dec · Added</div><div class="dd">Opens the transaction</div></div><div class="da tnum">−₹25,000.00</div></div>
+          <div class="drow"><div class="dot added"><svg><use href="#i-check"/></svg></div>
+            <div class="dm"><div class="dn">5 Nov · Added</div></div><div class="da tnum">−₹25,000.00</div></div>
+        </div>
+      </div>
+      <div class="actionbar"><div class="ov"><svg><use href="#i-more"/></svg></div><div class="btn">Pause</div><div class="btn primary">Edit</div></div>
+    </div></div>
+    <ul class="notes">
+      <li>The overflow offers Cancel only; the rule form never offers EMI as a kind.</li>
+    </ul>
+  </div>
+
+</div>
+
+<h2 style="margin:36px 0 6px;font-size:16px">Choices to confirm</h2>
+<ul class="lede">
+  <li><b>Row order</b> is by name (Car loan, Home loan, iPhone EMI), as the plan's read sorts. An "All paid" loan stays among the open ones until it is closed, so the subtitle counts it ("3 open").</li>
+  <li><b>All paid and no tenure</b> rows show no trailing amount; only a loan with a tenure and something left shows "left to pay".</li>
+  <li>The <b>empty state</b> subtitle ("None yet") and wording, and the leading glyph tiles on all More rows, are new here.</li>
+  <li>On the <b>form</b>, "Paid before tracking" sits beside tenure with a one-line helper; the preview counts EMIs from the first EMI date to today.</li>
+  <li>The <b>EMI rule detail</b> keeps Pause and Edit in the bar with Cancel in the overflow; Edit says "Edit" although it opens the loan.</li>
+</ul>
+
+<!-- icons -->
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 10l9-6 9 6zM5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></symbol>
+  <symbol id="i-home2" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></symbol>
+  <symbol id="i-donut" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h13v4M3 7v11a2 2 0 002 2h15V9H5a2 2 0 01-2-2zM16 14.5h.01"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h10.2L20 7H6M9 20h.01M17 20h.01"/></symbol>
+  <symbol id="i-fork" viewBox="0 0 24 24"><path d="M7 3v8M4 3v5a3 3 0 006 0V3M7 11v10M17 3c-2 2-3 5-3 8h3v10"/></symbol>
+  <symbol id="i-chev-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-chev-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l9 16H3zM12 10v4M12 17h.01"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 2l3 3-3 3M3 11V9a4 4 0 014-4h13M7 22l-3-3 3-3M21 13v2a4 4 0 01-4 4H4"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></symbol>
+  <symbol id="i-wage" viewBox="0 0 24 24"><path d="M12 3v18M8 7h6a2 2 0 010 4H9a2 2 0 000 4h7"/></symbol>
+  <symbol id="i-gym" viewBox="0 0 24 24"><path d="M6 9v6M4 7v10M18 9v6M20 7v10M6 12h12"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12l9-9 9 9-9 9zM12 7h.01"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5L20 6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></symbol>
+  <symbol id="i-sw" viewBox="0 0 24 24"><path d="M17 7L7 17M7 9v8h8"/></symbol>
+  <symbol id="i-ne" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></symbol>
+</defs></svg>
+</body>
+</html>
