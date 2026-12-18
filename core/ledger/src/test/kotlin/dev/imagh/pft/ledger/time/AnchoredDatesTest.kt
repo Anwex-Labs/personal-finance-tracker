@@ -1,5 +1,6 @@
 package dev.imagh.pft.ledger.time
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
@@ -70,6 +71,42 @@ class AnchoredDatesTest :
                     result.dayOfMonth shouldBe minOf(anchor.dayOfMonth, YearMonth.from(result).lengthOfMonth())
                     YearMonth.from(result) shouldBe YearMonth.from(anchor).plusMonths(k)
                 }
+            }
+        }
+
+        context("monthsFrom with a day") {
+            test("a clamped anchor reaches its real day in a longer month") {
+                AnchoredDates.monthsFrom(d(2026, 2, 28), 1, day = 31) shouldBe d(2026, 3, 31)
+            }
+
+            test("the real day is clamped again in a short month, and not chained") {
+                AnchoredDates.monthsFrom(d(2026, 2, 28), 2, day = 31) shouldBe d(2026, 4, 30)
+            }
+
+            test("29 Feb comes back in the next leap year") {
+                AnchoredDates.monthsFrom(d(2027, 2, 28), 12, day = 29) shouldBe d(2028, 2, 29)
+            }
+
+            test("negative months go back on the given day, clamped") {
+                AnchoredDates.monthsFrom(d(2026, 4, 30), -2, day = 31) shouldBe d(2026, 2, 28)
+                AnchoredDates.monthsFrom(d(2026, 4, 30), -1, day = 31) shouldBe d(2026, 3, 31)
+            }
+
+            test("the two-argument call is the anchor's own day") {
+                checkAll(anchors, months) { anchor, k ->
+                    AnchoredDates.monthsFrom(anchor, k) shouldBe AnchoredDates.monthsFrom(anchor, k, anchor.dayOfMonth)
+                }
+            }
+
+            test("a day outside 1 to 31 is refused, whatever the anchor") {
+                listOf(0, 32, -1).forEach { day ->
+                    shouldThrow<IllegalArgumentException> { AnchoredDates.monthsFrom(d(2026, 2, 28), 1, day = day) }
+                }
+            }
+
+            test("the day's bounds 1 and 31 are accepted") {
+                AnchoredDates.monthsFrom(d(2026, 2, 28), 1, day = 1) shouldBe d(2026, 3, 1)
+                AnchoredDates.monthsFrom(d(2026, 2, 28), 1, day = 31) shouldBe d(2026, 3, 31)
             }
         }
 
