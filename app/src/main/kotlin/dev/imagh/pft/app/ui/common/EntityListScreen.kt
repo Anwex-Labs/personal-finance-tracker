@@ -75,6 +75,8 @@ private val ROW_ICON_SIZE = 24.dp
  * @param active the rows to offer, in display order.
  * @param archived the archived rows, in display order.
  * @param emptyMessage what the empty state says ("No accounts yet").
+ * @param emptyDetail an optional second paragraph under [emptyMessage] (the Loans list explains what to add); null
+ *   (the default) draws none.
  * @param onBack called when the header's Back is tapped, or null for no Back button: a tab-root list (the
  *   accounts tab) is reached from the tab bar, so it has nothing to go back to.
  * @param add the add action (its label is the spoken label of the `+` and the empty state's button
@@ -105,6 +107,7 @@ fun EntityListScreen(
     header: (@Composable () -> Unit)? = null,
     subtitle: String? = null,
     @StringRes archivedLabel: Int = R.string.entity_list_archived,
+    emptyDetail: String? = null,
 ) {
     val spacing = PftTheme.spacing
     val backLabel = stringResource(R.string.form_back)
@@ -129,7 +132,7 @@ fun EntityListScreen(
         if (header != null) item(key = HEADER_KEY) { header() }
         if (!loaded) return@CollapsingHeaderScaffold
         if (active.isEmpty() && archived.isEmpty()) {
-            item { EmptyState(emptyMessage, actionLabel = add?.label, onAction = add?.onClick) }
+            item { EmptyState(emptyMessage, actionLabel = add?.label, onAction = add?.onClick, detail = emptyDetail) }
         }
         if (active.isNotEmpty()) {
             item(key = ACTIVE_KEY) { EntitySection(active, Modifier.padding(top = spacing.sm)) }
@@ -211,10 +214,12 @@ private fun RowHeadline(
         return
     }
     val gap = Arrangement.spacedBy(PftTheme.spacing.sm)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = gap) {
+    // A captioned figure is two lines tall: the title stays on its first line instead of centring against it.
+    val align = if (figure?.caption != null) Alignment.Top else Alignment.CenterVertically
+    Row(verticalAlignment = align, horizontalArrangement = gap) {
         val titleModifier = Modifier.weight(1f)
         if (badge == null) Text(entity.title, titleModifier) else TitleWithBadge(entity.title, badge, titleModifier)
-        if (figure != null) MoneyText(figure.amount, figure.semantic)
+        if (figure != null) RowFigure(figure, Alignment.End)
     }
 }
 
@@ -231,7 +236,7 @@ private fun RowSupporting(
     val spacing = PftTheme.spacing
     Column {
         entity.supporting?.let { Text(it) }
-        if (figureBelow) entity.trailing?.let { MoneyText(it.amount, it.semantic) }
+        if (figureBelow) entity.trailing?.let { RowFigure(it, Alignment.Start) }
         entity.progress?.let { ProgressMeter(it, Modifier.padding(top = spacing.xs)) }
         entity.progressNote?.let {
             Text(

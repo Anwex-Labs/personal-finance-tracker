@@ -38,6 +38,18 @@ class EmptyStateTest {
     }
 
     @Test
+    fun `a detail is drawn under the message`() {
+        compose.setContent {
+            PftTheme(ThemePrefs(dynamicColor = false)) {
+                EmptyState("No loans yet", detail = "Add a home, car or phone EMI.")
+            }
+        }
+        val message = compose.onNodeWithText("No loans yet").fetchSemanticsNode().boundsInRoot
+        val detail = compose.onNodeWithText("Add a home, car or phone EMI.").fetchSemanticsNode().boundsInRoot
+        assertTrue("detail top ${detail.top} is above message bottom ${message.bottom}", detail.top >= message.bottom)
+    }
+
+    @Test
     fun `the action shows its label and invokes its callback once per click`() {
         var clicks = 0
         compose.setContent {
