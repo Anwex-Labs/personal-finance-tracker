@@ -38,7 +38,7 @@ This plan reviews them against the code and is the **one** document an agent is 
 **Out of scope.**
 - **M1b and later:** discovering loans from SMS or email and resolving them by lender + fragment (AD-2, AD-5); matching an incoming EMI debit to the schedule (LN-4 second sentence, R-4, X-3); outstanding amounts from statements as balance observations (LN-3 second sentence, L-10); notifications.
 - **Not built:** amortisation (outstanding principal, interest split, prepayment maths; M1a §3.2 item 7); person-to-person lending (PRD §2 non-goal); a loan as an account type (M1a Q1); a Loan chip in the transaction add form or the transaction filter (§12 Q6); loans in the Cashew import (slice I); statistics (roadmap R-5).
-- **Slice G:** goals (v10).
+- **Slice G:** goals (v11; v10 is F5d's `recurring_rule.anchor_day`).
 
 ## 2. Current state
 
@@ -188,7 +188,7 @@ This plan reviews them against the code and is the **one** document an agent is 
 - **Mappers fail closed** (message names the column, never the value): a loan with a non-positive `emi_amount` or `principal`, a tenure, rate or `emis_before_tracking` out of FD2's ranges, an unparsable date; a transaction with both link columns set or a link on a non-expense; a rule whose `kind`/`loan_id` disagree.
 - **Audit:** `loan` is an entity table in `AuditedTables`; the three new columns are audited keys of their tables (`RoomAuditColumnsTest`).
 - **Canonical schema:** the core models are canonical; Room entities are DTOs.
-- **Forward delta for G1:** v10, cut after F-final merges (two branches cannot both take v9).
+- **Forward delta for G1:** v11, cut after F-final merges (F5d took v10: the anchor day, see the anchor-day plan; two branches cannot both take one version).
 
 ## 5. Flows
 
@@ -308,7 +308,7 @@ This plan reviews them against the code and is the **one** document an agent is 
   - `requireStartNotTooOld` in `RecurringRuleDraft` went from private to internal, body unchanged.
   - `restore` restores every deleted EMI rule of the loan, as FD11 says. A second live rule is unreachable through the app: `create` refuses it and a deleted loan takes no new rule.
   - **Forward notes.** F6b/F6c: `InvalidRange` has three meanings in `addSchedule` (start too old, a live rule exists, loan closed); show "Set how many EMIs were already paid" only for the first. F6c: `addSchedule` ignores EMIs already linked to the loan (e.g. a 12-month loan, first EMI 5 Jan 2026, 0 paid before, three manual EMIs linked Jan-Mar, `addSchedule` on 10 Apr builds a rule from 5 Jan with count 12, so catch-up would duplicate Jan-Mar and progress would reach 15 of 12; once the start is more than 366 days back it is refused for good, because paid-before EMIs are fixed, Q4). This needs a decision before F6c (for example, start after the latest linked EMI, or count the linked EMIs). F8: the Recurring screens may resume a cancelled EMI rule while its loan is closed, and `reopen` resumes a rule the user paused or cancelled before closing: decide there.
-  - Month-end EMI day: dates drift on the 29th to 31st when the start month is shorter (31 Oct 2025, 4 paid, starts 28 Feb 2026 and stays on the 28th); pinned by a test, owner decision in §12 Q12.
+  - Month-end EMI day: dates drift on the 29th to 31st when the start month is shorter (31 Oct 2025, 4 paid, starts 28 Feb 2026 and stays on the 28th); pinned by a test, owner decision in §12 Q12 (answered: fixed in F5c/F5d).
   - Status: **built** (full `check` count: see PR).
 
 ### Step F5b — Catch-up and confirm link EMIs. Uses FD12
@@ -328,6 +328,9 @@ This plan reviews them against the code and is the **one** document an agent is 
   - **Not backfilled:** EMIs created by an F5a-only build (the integration branch between F5a and F5b) were never linked and nothing links them later; this matters only if that build was sideloaded.
   - **Forward note (F6c):** a confirm on a deleted loan surfaces as `Deleted("loan")`, but `LedgerErrorMapping` is exhaustive over error types, not the `what` string, so its user text is generic; give it a loan-specific text if the screens can reach it.
   - Status: **built** (full `check` count: see PR).
+
+### Step F5c / F5d — The EMI anchor day (Q12). Added 2026-12-17
+Planned in [`2026-12-17-m1a-slice-f-emi-anchor-day.md`](2026-12-17-m1a-slice-f-emi-anchor-day.md) (decisions AN1..AN9): **F5c** puts an optional anchor day (29..31) in `RecurrenceSchedule`, `OccurrenceEngine` and `AnchoredDates` (T2, no behaviour change for existing rules); **F5d** adds `recurring_rule.anchor_day` (Room v10, `MIGRATION_9_10`), the stored-row check, and `EmiRuleWriter` sets it when the start was clamped (T3). F6b waits for F5d.
 
 ### Step F6a — Mockup, then the Loans screen. Uses FD13; §12 Q9
 - **First (T0, owner review):** `docs/plans/2026-12-14-m1a-slice-f-loans-mockups.html` in the Cobalt look: Loans screen, form, detail, transaction detail loan actions and picker, the converted chip, the EMI badge. Build only after the owner approves (owner memory: look decisions are made on mockups).
@@ -388,8 +391,10 @@ This plan reviews them against the code and is the **one** document an agent is 
 | F4 | `LoanOverview` reads | base | F3a | T2 reads over fakes | reads only |
 | F5a | `EmiRuleWriter`, `LoanScheduleService`, `rulesOfLoan` | base | F3a, F4 | T3 atomic loan + rule writes; `data/` | schedule lifecycle only |
 | F5b | catch-up and confirm link EMIs | base | F5a | T3 unattended writes, never-silent invariant | one write point |
+| F5c | the anchor day in the schedule and the date engine (Q12) | base | F5b | T2 pure date maths, oracle-checked | one pure concern; existing rules unchanged |
+| F5d | `recurring_rule.anchor_day`, `EmiRuleWriter` sets it, Room v10 (Q12) | base | F5c | T3 schema, migration, `data/`, unattended dates | one column and its one writer |
 | F6a | mockup (T0, first), Loans screen, More row | base | F5b | T2 screen | one screen |
-| F6b | loan form, `DigitsText` promotion | base | F6a | T2 form, untrusted input | one form |
+| F6b | loan form, `DigitsText` promotion | base | F6a, F5d | T2 form, untrusted input | one form |
 | F6c | loan detail and its actions | base | F6b | T2 screen | one screen |
 | F6d | loan history | base | F6c | T3 (T2 + `data/` bump) | one query + one mapper |
 | F7a | transaction detail loan actions, picker, conversion prefill, history words | base | F6b, F3b | T2 screen, untrusted route args | one detail section |
@@ -397,7 +402,7 @@ This plan reviews them against the code and is the **one** document an agent is 
 | F8 | EMI rules in the Recurring screens | base | F2 (ordered after F6c) | T1 follows the subscription badge | one badge and two actions |
 | F-final | slice F → `main` | `main` | F1–F8 | T0 merge, docs | one capability |
 
-Sixteen PRs, one session each (CLAUDE.md §8). F3a and F3b can run in parallel; F7b and F8 can run in parallel with F6c..F7a; everything else is sequential.
+Eighteen PRs (F5c and F5d added 2026-12-17), one session each (CLAUDE.md §8). F3a and F3b can run in parallel; F7b and F8 can run in parallel with F6c..F7a; everything else is sequential.
 
 **Build phases** (`/orchestrate-pr` step 2: a fresh developer per phase, then docs on Sonnet `medium`):
 - **One build phase, then docs:** F1, F3a, F3b, F4, F5a, F5b, F8.
@@ -504,4 +509,4 @@ Sixteen PRs, one session each (CLAUDE.md §8). F3a and F3b can run in parallel; 
 | Q9 | An HTML mockup of the screens for your review before F6a? | **Yes** |
 | Q10 | Loan fields: lender required, name optional (the title is the name, else the lender); the loan-account fragment exactly four digits as for accounts; the rate as a percentage with up to two decimals, 0 allowed (no-cost EMI); tenure 1–600 months? | **Yes** |
 | Q11 | Default "When due" for a new EMI schedule: "Ask me first" (as for recurring rules)? | **Yes** |
-| Q12 | **Pending, for the owner.** Month-end EMI day: a rule's dates anchor on its start date, so a first EMI on 31 Oct 2025 with 4 paid starts 28 Feb 2026 and stays on the 28th through 28 Aug 2027, while `LoanProgress.lastEmiDate` says 31 Aug 2027. Amounts, EMI count and month are right; dates are off by up to 3 days (loans on the 31st with EMIs paid before tracking, about 5 start months in 12; on the 30th only February), and M1b matching an EMI to its SMS or email could miss. Every fix needs an anchor-day field on `recurring_rule` (migration plus an `OccurrenceEngine` change, T3); moving the start earlier would back-date a paid EMI or mark it SKIPPED, which is wrong data. Not urgent before F6b (no UI creates EMI rules yet, and the true day is recoverable from `loan.firstEmiDate` through `loan_id`), but to be decided before F6b. Add the anchor day to `recurring_rule` in a later migration? | **Pending**; proposal: Yes |
+| Q12 | Month-end EMI day: a rule's dates anchor on its start date, so a first EMI on 31 Oct 2025 with 4 paid starts 28 Feb 2026 and stays on the 28th, while `LoanProgress.lastEmiDate` says 31 Aug 2027. Add the anchor day to `recurring_rule` in a later migration? | **Answered 2026-12-17: Yes, fix before F6b.** Built as F5c (engine) and F5d (rule, Room v10); see [`2026-12-17-m1a-slice-f-emi-anchor-day.md`](2026-12-17-m1a-slice-f-emi-anchor-day.md) |
