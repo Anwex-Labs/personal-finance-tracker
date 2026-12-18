@@ -603,4 +603,25 @@
     <string name="history_unknown">unknown</string>
     <!-- "by Akash on Pixel": %1$s is the household member, %2$s the device. -->
     <string name="history_byline">by %1$s on %2$s</string>
+
+    <!-- The Loans screen's row words (slice F6a). %1$s is a formatted amount. -->
+    <string name="loans_a_month">%1$s a month</string>
+    <string name="loans_paid_of">%1$d of %2$d paid</string>
+    <string name="loans_paid">%1$d paid</string>
+    <string name="loans_all_paid">All paid</string>
+    <string name="loans_closed">Closed</string>
+    <string name="loans_meter_label">Progress %1$d%%</string>
+    <string name="loans_open_count">%1$d open</string>
+    <string name="loans_none_yet">None yet</string>
+    <!-- The caption under an open loan's figure, and what a screen reader says in place of "Balance". -->
+    <string name="loans_left_to_pay">left to pay</string>
+    <string name="loans_title">Loans</string>
+    <string name="loans_add">Add loan</string>
+    <string name="loans_empty">No loans yet</string>
+    <string name="loans_empty_detail">Add a home, car or phone EMI to see what is left to pay and to log each EMI as it falls due.</string>
+    <!-- The collapsed second section's toggle row: %1$d is how many closed loans. -->
+    <string name="loans_closed_header">Closed (%1$d)</string>
+    <!-- More: the Loans row and its second line. -->
+    <string name="more_loans">Loans</string>
+    <string name="more_loans_supporting">EMIs and what is left to pay</string>
 </resources>
