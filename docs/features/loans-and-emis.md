@@ -92,9 +92,9 @@ with F6 (the schedule is created, changed and ended only through the loan, never
   disappears. A closed loan cannot be given a schedule until it is reopened.
 - **Deleting a loan deletes its schedule, and restoring brings both back.** A loan whose EMIs are all paid is not
   closed for you; you choose "Close loan".
-- **Known limit (open decision).** The schedule keeps the day of its first date. A first EMI on the 29th to 31st, when
-  the first unpaid EMI falls in a shorter month, moves to that month's last day and stays there (a 31 Oct 2025 first
-  EMI with 4 paid starts on 28 Feb 2026 and stays on the 28th).
+- **A first EMI on the 29th to 31st keeps that day.** In a shorter month the EMI falls on the month's last day, then
+  returns to the real day (a 31 Oct 2025 first EMI with 4 paid gives 28 Feb, 31 Mar, 30 Apr 2026). A schedule created
+  before this change keeps the dates it already had.
 
 ## Behaviour
 
