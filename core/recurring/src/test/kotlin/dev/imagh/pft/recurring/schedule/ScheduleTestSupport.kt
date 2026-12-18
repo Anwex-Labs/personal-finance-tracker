@@ -16,4 +16,5 @@ internal fun schedule(
     every: Int = 1,
     endDate: LocalDate? = null,
     maxCount: Int? = null,
-): RecurrenceSchedule = RecurrenceSchedule(frequency, every, start, endDate, maxCount)
+    anchorDay: Int? = null,
+): RecurrenceSchedule = RecurrenceSchedule(frequency, every, start, endDate, maxCount, anchorDay)

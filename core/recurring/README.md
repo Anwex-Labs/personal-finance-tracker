@@ -45,8 +45,8 @@ Package `dev.imagh.pft.recurring.schedule`.
 | API | Behaviour |
 |-----|-----------|
 | `Frequency` | `DAILY`, `WEEKLY`, `MONTHLY`, `YEARLY`. |
-| `RecurrenceSchedule(frequency, every, start, endDate, maxCount)` | Plain data (not checked on construction, so a stored row can be rebuilt through it). `every` is the step in `Frequency` units; `start` is due date 0; at most one of `endDate` (the last day a date may fall on, inclusive) and `maxCount` (how many dates there are in all) is set. |
-| `RecurrenceSchedule.validated(): RecurrenceSchedule` | Returns the schedule or throws `LedgerError.InvalidRange` when: `every` is outside `1..99`; both `endDate` and `maxCount` are set; `endDate` is before `start`; `maxCount` is outside `1..1,200`; `start` or `endDate` is outside years 1 to 9999. |
+| `RecurrenceSchedule(frequency, every, start, endDate, maxCount, anchorDay = null)` | Plain data (not checked on construction, so a stored row can be rebuilt through it). `every` is the step in `Frequency` units; `start` is due date 0; at most one of `endDate` (the last day a date may fall on, inclusive) and `maxCount` (how many dates there are in all) is set. `anchorDay` is the real day of the month when `start` was clamped to a short month's last day (28 Feb standing for the 31st); null means the start's own day. |
+| `RecurrenceSchedule.validated(): RecurrenceSchedule` | Returns the schedule or throws `LedgerError.InvalidRange` when: `every` is outside `1..99`; both `endDate` and `maxCount` are set; `endDate` is before `start`; `maxCount` is outside `1..1,200`; `start` or `endDate` is outside years 1 to 9999; `anchorDay` is set but not canonical (frequency MONTHLY or YEARLY, `start` the last day of its month, `start.day < anchorDay <= 31`). |
 | `OccurrenceEngine.dueDates(schedule, from, through): List<LocalDate>` | The due dates in `[from, through]`, both inclusive, ascending. Empty when `from > through` or the range is before the start or after the end. Splitting a range at any day loses no date and repeats none (`dueDates(a, b) + dueDates(b + 1, c) == dueDates(a, c)`), which is what catch-up relies on. The list is as long as the range, so callers ask for a bounded one. |
 | `OccurrenceEngine.isDueDate(schedule, date): Boolean` | Whether `date` is one of the schedule's due dates. |
 | `OccurrenceEngine.firstOnOrAfter(schedule, date): LocalDate?` | The first due date on or after `date` (the start if `date` is earlier), or null once the schedule has ended. |
@@ -55,10 +55,14 @@ Package `dev.imagh.pft.recurring.schedule`.
 previous date**, so a rule on the 31st comes back to the 31st after February:
 
 - DAILY: `start + k·every` days. WEEKLY: `start + 7·k·every` days.
-- MONTHLY: `AnchoredDates.monthsFrom(start, k·every)`: the start's day, or the last day of a shorter month
-  (31 Jan, 28 Feb, 31 Mar, 30 Apr...).
-- YEARLY: `AnchoredDates.monthsFrom(start, 12·k·every)`: a 29 Feb start is 28 Feb in a common year and
-  29 Feb again in the next leap year.
+- MONTHLY: `AnchoredDates.monthsFrom(start, k·every, day)`: `day` is `anchorDay`, or the start's day when
+  there is none; a shorter month gives its last day (31 Jan, 28 Feb, 31 Mar, 30 Apr...). Start 28 Feb with
+  anchor 31 gives 28 Feb, 31 Mar, 30 Apr.
+- YEARLY: `AnchoredDates.monthsFrom(start, 12·k·every, day)`: a 29 Feb start is 28 Feb in a common year and
+  29 Feb again in the next leap year; a 28 Feb start anchored on 29 does the same.
+- `anchorDay` (AN2) has one canonical form, MONTHLY or YEARLY only, with `start` the last day of its month
+  and `start.day < anchorDay <= 31`, so the start is always due date 0 and an anchor never repeats the
+  start's day.
 - A date exists only while `k < maxCount` (when set), it is on or before `endDate` (when set), and its year
   is 9999 or less.
 

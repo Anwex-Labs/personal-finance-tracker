@@ -221,6 +221,77 @@ class OccurrenceEngineTest :
             }
         }
 
+        context("with an anchor day") {
+            val clamped = schedule(Frequency.MONTHLY, d(2026, 2, 28), anchorDay = 31)
+
+            test("the dates are the real day, clamped to the month, and never chained") {
+                OccurrenceEngine.dueDates(clamped, d(2026, 2, 28), d(2026, 5, 31)) shouldBe
+                    listOf(d(2026, 2, 28), d(2026, 3, 31), d(2026, 4, 30), d(2026, 5, 31))
+            }
+
+            test("isDueDate is the real day, not the start's day") {
+                OccurrenceEngine.isDueDate(clamped, d(2026, 3, 28)) shouldBe false
+                OccurrenceEngine.isDueDate(clamped, d(2026, 3, 31)) shouldBe true
+            }
+
+            test("firstOnOrAfter finds the real day") {
+                OccurrenceEngine.firstOnOrAfter(clamped, d(2026, 3, 1)) shouldBe d(2026, 3, 31)
+                OccurrenceEngine.firstOnOrAfter(clamped, d(2026, 3, 31)) shouldBe d(2026, 3, 31)
+                OccurrenceEngine.firstOnOrAfter(clamped, d(2026, 4, 1)) shouldBe d(2026, 4, 30)
+            }
+
+            test("every 2 months steps from the start in twos") {
+                val everyTwo = schedule(Frequency.MONTHLY, d(2026, 2, 28), every = 2, anchorDay = 31)
+                everyTwo.all(d(2026, 6, 30)) shouldBe listOf(d(2026, 2, 28), d(2026, 4, 30), d(2026, 6, 30))
+            }
+
+            test("a count of 2 stops after the second date") {
+                schedule(Frequency.MONTHLY, d(2026, 2, 28), maxCount = 2, anchorDay = 31).all() shouldBe
+                    listOf(d(2026, 2, 28), d(2026, 3, 31))
+            }
+
+            test("an end date before the real day excludes it") {
+                schedule(Frequency.MONTHLY, d(2026, 2, 28), endDate = d(2026, 3, 30), anchorDay = 31).all() shouldBe
+                    listOf(d(2026, 2, 28))
+            }
+
+            test("29 Feb of a leap year anchored on the 30th gives 30 Mar") {
+                OccurrenceEngine.dueDates(
+                    schedule(Frequency.MONTHLY, d(2028, 2, 29), anchorDay = 30),
+                    d(2028, 2, 29),
+                    d(2028, 4, 30),
+                ) shouldBe listOf(d(2028, 2, 29), d(2028, 3, 30), d(2028, 4, 30))
+            }
+
+            test("yearly anchored on 29 Feb is 29 Feb in leap years and 28 Feb in the others") {
+                schedule(Frequency.YEARLY, d(2027, 2, 28), anchorDay = 29).all(d(2032, 12, 31)) shouldBe
+                    listOf(
+                        d(2027, 2, 28),
+                        d(2028, 2, 29),
+                        d(2029, 2, 28),
+                        d(2030, 2, 28),
+                        d(2031, 2, 28),
+                        d(2032, 2, 29),
+                    )
+            }
+
+            test("a range running past year 9999 is short, not an error") {
+                val late = schedule(Frequency.MONTHLY, d(9999, 2, 28), anchorDay = 31)
+                val dates = OccurrenceEngine.dueDates(late, d(9999, 1, 1), d(10005, 1, 1))
+                dates.first() shouldBe d(9999, 2, 28)
+                dates.last() shouldBe d(9999, 12, 31)
+                dates shouldHaveSize 11
+                OccurrenceEngine.firstOnOrAfter(late, d(10000, 1, 1)) shouldBe null
+            }
+
+            test("an anchor that is not canonical is refused by every entry point") {
+                val equal = schedule(Frequency.MONTHLY, d(2026, 2, 28), anchorDay = 28)
+                shouldThrow<LedgerError.InvalidRange> { OccurrenceEngine.dueDates(equal, d(2026, 2, 28), FOREVER) }
+                shouldThrow<LedgerError.InvalidRange> { OccurrenceEngine.isDueDate(equal, d(2026, 2, 28)) }
+                shouldThrow<LedgerError.InvalidRange> { OccurrenceEngine.firstOnOrAfter(equal, d(2026, 2, 28)) }
+            }
+        }
+
         context("an invalid schedule is refused") {
             val invalid = schedule(Frequency.DAILY, d(2026, 1, 1), every = 0)
 
