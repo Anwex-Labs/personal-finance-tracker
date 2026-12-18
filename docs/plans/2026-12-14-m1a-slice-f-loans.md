@@ -331,6 +331,11 @@ This plan reviews them against the code and is the **one** document an agent is 
 
 ### Step F5c / F5d — The EMI anchor day (Q12). Added 2026-12-17
 Planned in [`2026-12-17-m1a-slice-f-emi-anchor-day.md`](2026-12-17-m1a-slice-f-emi-anchor-day.md) (decisions AN1..AN9): **F5c** puts an optional anchor day (29..31) in `RecurrenceSchedule`, `OccurrenceEngine` and `AnchoredDates` (T2, no behaviour change for existing rules); **F5d** adds `recurring_rule.anchor_day` (Room v10, `MIGRATION_9_10`), the stored-row check, and `EmiRuleWriter` sets it when the start was clamped (T3). F6b waits for F5d.
+- **As built (F5c):**
+  - Landed in three files: `AnchoredDates.monthsFrom(anchor, months, day = anchor.dayOfMonth)` (throws `IllegalArgumentException` outside 1..31), `RecurrenceSchedule.anchorDay: Int? = null` (canonical form checked in `validated()`), and `OccurrenceEngine`, which passes `anchorDay ?: start.dayOfMonth` for MONTHLY and YEARLY. No existing rule changes behaviour.
+  - Decisions beyond the plan: `validated()` has two `if`s (detekt `ComplexCondition` caps three terms); each file holds a private max-day constant (31, detekt `MagicNumber`); two extra tests, a generator-sanity test for the anchored property tests and a (30 Apr, -1, 31) = 31 Mar `monthsFrom` case, because the plan's named (30 Apr, -2, 31) case passes under an "ignore the day" stub.
+  - The `OccurrenceEngine` KDoc moved from the plan's `:23-27` reference: its MONTHLY and YEARLY lines now describe the anchor day.
+  - Counts: `:core:ledger` 859 tests, `:core:recurring` 380 tests green; detekt, ktlint, coverage pass.
 
 ### Step F6a — Mockup, then the Loans screen. Uses FD13; §12 Q9
 - **First (T0, owner review):** `docs/plans/2026-12-14-m1a-slice-f-loans-mockups.html` in the Cobalt look: Loans screen, form, detail, transaction detail loan actions and picker, the converted chip, the EMI badge. Build only after the owner approves (owner memory: look decisions are made on mockups).
