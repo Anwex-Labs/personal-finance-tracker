@@ -1,12 +1,35 @@
 # Loans and EMIs
 
-Status: **In progress (plan slice F). Built through F5b (core, database, links, the loan reads, the EMI schedule and its linking by recurring catch-up); no screens yet.**
-Nothing is visible in the app yet: no Loans screen, no form, no way to link an expense by hand. Later steps of the
-plan add the screens, and this page grows with them.
+Status: **In progress (plan slice F). Built through F6a (core, database, links, the loan reads, the EMI schedule and its linking by recurring catch-up, and the read-only Loans list).**
+The one visible part is the Loans list, reached from More. There is no loan form, no loan detail, no schedule screen and
+no way to link an expense by hand yet. Later steps of the plan add them, and this page grows with them.
 PRD: LN-1 to LN-3. Plan: [2026-12-14-m1a-slice-f-loans.md](../plans/2026-12-14-m1a-slice-f-loans.md).
 
 A loan is a borrowing repaid in monthly EMIs: a home loan, a car loan, a phone on EMI. The household's aim is to see, for
 each loan, how many EMIs are paid, how many are left and how much remains to pay.
+
+## The Loans screen (F6a)
+
+More has a **Loans** row ("EMIs and what is left to pay") that opens the list; Back returns to More. Today the list only
+shows loans that already exist; nothing in the app can create one yet, so on a fresh install it shows its empty state.
+
+- **Open loans**, sorted by name (the lender when there is no name), ignoring case.
+- **Each row** reads the name, then "₹25,000.00 a month · 38 of 240 paid" (amounts always show two decimals), with the
+  amount still to pay on the right and "left to pay" under it. When the tenure is known a progress bar sits under the
+  row. A loan with no tenure reads "₹25,000.00 a month · 2 paid", with no bar and no amount left (it is unknown).
+- **An "All paid" pill** replaces the amount on an open loan whose EMIs are all paid (it stays open until you close it).
+- **A collapsed "Closed (n)" section** lists closed loans, each with a "Closed" pill and no amount left.
+- **The subtitle** reads "n open" (an "All paid" loan still counts as open), "0 open" when every loan is closed, and
+  "None yet" when there are no loans at all.
+- **The empty state** reads "No loans yet" with a line saying what to add (a home, car or phone EMI).
+- **Screen reader.** A row is read as one: the name, the line, the pill, and "left to pay, ₹51,00,000.00" for the
+  figure (the caption replaces the word "Balance"); the bar says only its percentage.
+
+**Not built yet (later steps):** the add button and the loan form (F6b), tapping a row to open a loan's detail (F6c), the
+EMI schedule screen, linking an expense to a loan from the transaction detail (F7a and later). Until then the list shows no
+add button and its rows are not tappable.
+
+Goldens: `loans-list-light`, `loans-list-closed-dark`, `loans-empty-light`, `loans-list-large-text-light`.
 
 ## What a loan holds
 
@@ -34,8 +57,8 @@ transaction detail gains its loan actions.
 
 ## Loan reads (F4)
 
-What the Loans screens will show, computed on every read and stored nowhere. **No screen yet**: the list and detail come
-with F6a to F6c.
+What the Loans screens show, computed on every read and stored nowhere. The list is built (F6a, above); the detail
+comes with F6c.
 
 - **The list** is split into open and closed loans. Each section is ordered by name (or the lender when there is no
   name), ignoring case, then by id, so equal names keep a stable order. Each row carries the loan's progress.

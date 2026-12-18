@@ -84,3 +84,4 @@ Part of the digest (`docs/learnings/DIGEST.md` is the index). Each bullet ends w
 - `boundsInRoot` is clipped for off-screen nodes in a tall test window: compare `positionInRoot.y` to check ordering [2026-12-09]
 - Flow tests mix the kit's fixed `TestClock` and the UI's real clock, so rows the UI writes sort after the kit's rows [2026-12-09]
 - A backtick test name cannot contain ":" [2026-12-09]
+- A tap on a non-tappable row passes vacuously: assert the click action (`hasClickAction() or hasAnyAncestor(hasClickAction())`). To collapse a `CollapsingHeaderScaffold` in a golden use a 600dp screen and `swipeUp` on `HeaderTags.LIST`. `runner.py mutate` on a flow test needs the 600000 Bash timeout [2026-12-17]
