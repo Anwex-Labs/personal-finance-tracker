@@ -461,6 +461,31 @@ object Migrations {
             }
         }
 
+    /**
+     * v9 to v10 (slice F, F5d): adds `recurring_rule.anchor_day`, a nullable integer (anchor day plan §4, AN6). The
+     * SQL is copied from the exported `10.json`. It is the real day of the month (29 to 31) of an EMI rule whose
+     * first due date was clamped to a short month's last day, so the rule keeps producing the loan's own days
+     * (31 Mar, 30 Apr) instead of drifting to the clamped one (28 Mar, 28 Apr).
+     *
+     * **`ALTER TABLE ... ADD COLUMN`, never a rebuild**, as in [MIGRATION_8_9]: it keeps every row and rowid and
+     * needs no copy. The migration writes no row, so there is no FTS `rebuild` (`recurring_rule` is not an FTS
+     * content table, and `ledger_transaction`'s eight sync triggers are untouched). No index (nothing queries by it),
+     * no `CHECK` (Room cannot declare one; core's `RecurrenceSchedule.validated()` and the mapper fail closed on a
+     * bad value) and no `DEFAULT`: every existing row reads NULL.
+     *
+     * **No back-fill (AN7).** NULL is valid for every frequency and keeps exactly today's dates, so a rule that
+     * exists before this version behaves as it did. No EMI rule exists outside tests (nothing outside tests calls
+     * `LoanScheduleService.create` before the loan form), so a SQL back-fill from `loan.first_emi_date` would be
+     * untested code for an unreachable case. This is a new migration and not an edit of [MIGRATION_8_9]: a
+     * database already at v9 has to open, and changing a shipped migration changes Room's identity hash.
+     */
+    val MIGRATION_9_10: Migration =
+        object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `recurring_rule` ADD COLUMN `anchor_day` INTEGER")
+            }
+        }
+
     /** All migrations for `Room.databaseBuilder(...).addMigrations(*Migrations.ALL.toTypedArray())`. */
     val ALL: List<Migration> =
         listOf(
@@ -472,5 +497,6 @@ object Migrations {
             MIGRATION_6_7,
             MIGRATION_7_8,
             MIGRATION_8_9,
+            MIGRATION_9_10,
         )
 }

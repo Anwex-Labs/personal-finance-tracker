@@ -309,6 +309,44 @@ class RoomRecurringEmiIntegrationTest {
                 setOf(OccurrenceState.PENDING)
         }
 
+    @Test
+    fun `a loan whose first EMI is the 31st gets EMIs on the real days after a short month, over Room`() =
+        runSuspending {
+            val onMay1 = LocalDate.of(2026, 5, 1)
+            loan =
+                kit.loanSchedules.create(
+                    LoanDraft(
+                        lender = "HDFC Bank",
+                        emiAmount = Paise(EMI),
+                        firstEmiDate = LocalDate.of(2025, 10, 31),
+                        tenureMonths = 12,
+                        emisBeforeTracking = 4,
+                    ),
+                    EmiSchedule(bank.meta.id, RuleMode.AUTO),
+                    null,
+                    onMay1,
+                )
+            rule = checkNotNull(kit.loanSchedules.scheduleOf(loan.meta.id))
+
+            // 4 paid: the start is 28 Feb 2026 (31 Oct plus 4 months, clamped) and the rule remembers the 31st.
+            rule.startDate shouldBe LocalDate.of(2026, 2, 28)
+            rule.anchorDay shouldBe 31
+            kit.recurringCatchUp.catchUp(onMay1, zone) shouldBe
+                CatchUpResult(created = 3, pending = 0, blocked = 0, failedRules = 0)
+
+            val detail = checkNotNull(kit.loanOverview.detail(loan.meta.id))
+            detail.emiCount shouldBe 3
+            detail.progress.paidCount shouldBe 7
+            // Newest first: 30 Apr, 31 Mar, 28 Feb (the clamped start itself, not the 28th of every month).
+            detail.emis.map { it.occurredAt } shouldContainExactly
+                listOf(LocalDate.of(2026, 4, 30), LocalDate.of(2026, 3, 31), LocalDate.of(2026, 2, 28)).map { date ->
+                    Instant.ofEpochMilli(TimeWindow.ofDates(date, date, zone).startMs)
+                }
+            // A second run owes nothing more and a rule read back from Room has the same anchor.
+            kit.recurringCatchUp.catchUp(onMay1, zone) shouldBe CatchUpResult(0, 0, 0, 0)
+            checkNotNull(kit.loanSchedules.scheduleOf(loan.meta.id)).anchorDay shouldBe 31
+        }
+
     private companion object {
         const val EMI = 45_000_00L
         const val BUDGET_LIMIT = 100_000_00L

@@ -3,16 +3,20 @@ package dev.imagh.pft.app.data
 import android.database.sqlite.SQLiteConstraintException
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
+import dev.imagh.pft.app.data.recurring.RecurringRuleMapper
 import dev.imagh.pft.app.testing.AuditedTables
 import dev.imagh.pft.app.testing.MigrationTestSupport
 import dev.imagh.pft.app.testing.TestDatabase
+import dev.imagh.pft.recurring.schedule.OccurrenceEngine
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.LocalDate
 
 /**
  * Migration tests against the exported schemas in `app/schemas/` (INT-5, plan §6 A4a). Every
@@ -72,9 +76,9 @@ class MigrationTest {
     }
 
     @Test
-    fun `the migrations so far are 1 to 2, 2 to 3, 3 to 4, 4 to 5, 5 to 6, 6 to 7, 7 to 8 and 8 to 9`() {
+    fun `the migrations so far are 1 to 2, 2 to 3, 3 to 4, 4 to 5, 5 to 6, 6 to 7, 7 to 8, 8 to 9 and 9 to 10`() {
         Migrations.ALL.map { it.startVersion to it.endVersion } shouldBe
-            listOf(1 to 2, 2 to 3, 3 to 4, 4 to 5, 5 to 6, 6 to 7, 7 to 8, 8 to 9)
+            listOf(1 to 2, 2 to 3, 3 to 4, 4 to 5, 5 to 6, 6 to 7, 7 to 8, 8 to 9, 9 to 10)
     }
 
     @Test
@@ -876,7 +880,7 @@ class MigrationTest {
     }
 
     @Test
-    fun `a v8 file database opens through PftDatabase at v9 and its search still works`() {
+    fun `a v8 file database opens through PftDatabase at the current version and its search still works`() {
         support.createAt(8, seed = ::seedV8)
 
         // The production path: Room drops its content-sync triggers before the migration and recreates them after.
@@ -885,7 +889,7 @@ class MigrationTest {
         try {
             val db = pft.openHelper.writableDatabase
 
-            db.version shouldBe 9
+            db.version shouldBe PftDatabase.VERSION
             // Room recreated its eight content-sync triggers, and the audit triggers are reinstalled on open.
             ftsTriggerNames(db) shouldBe AuditedTables.ftsSyncTriggers
             auditTriggerNames(db) shouldBe AuditTriggers.TRIGGER_NAMES.toSet()
@@ -895,6 +899,87 @@ class MigrationTest {
                 listOf(it.getInt(0), it.getInt(1), it.getInt(2)) shouldBe listOf(2, 0, 0)
             }
             assertTriggersMaintainTheIndex(db)
+        } finally {
+            pft.close()
+        }
+    }
+
+    @Test
+    fun `migrate9To10 adds the nullable anchor_day column, null on both old rules, changing nothing else`() {
+        var before: List<Map<String, String?>> = emptyList()
+        var indexesBefore: Set<String> = emptySet()
+        support.createAt(9) {
+            seedV9(it)
+            before = ruleRowsWithout(it, "anchor_day")
+            indexesBefore = indexesOf(it, "recurring_rule")
+        }
+
+        val db = support.migrateTo(10, Migrations.MIGRATION_9_10)
+
+        db.version shouldBe 10
+        // Room lists the embedded meta columns last; the order is not part of the contract, the set is.
+        columnsOf(db, "recurring_rule").toSet() shouldBe
+            metaColumns + recurringRuleColumns + ruleLoanColumn + ruleAnchorColumn
+        db.query("SELECT COUNT(*), COUNT(anchor_day) FROM recurring_rule").use {
+            it.moveToFirst() shouldBe true
+            listOf(it.getInt(0), it.getInt(1)) shouldBe listOf(2, 0)
+        }
+        // Every other column of both old rules is exactly as it was, and no index was added or lost.
+        before.map { it["id"] } shouldBe listOf("r1", "r2")
+        ruleRowsWithout(db, "anchor_day") shouldBe before
+        indexesOf(db, "recurring_rule") shouldBe indexesBefore
+        db.query("SELECT COUNT(*) FROM loan").use {
+            it.moveToFirst() shouldBe true
+            it.getInt(0) shouldBe 1
+        }
+        support.auditRowCount(db) shouldBe 1
+    }
+
+    @Test
+    fun `migrate9To10 leaves the full-text content-sync triggers in place and writes no content table`() {
+        support.createAt(9, seed = ::seedV9)
+
+        val db = support.migrateTo(10, Migrations.MIGRATION_9_10)
+
+        // The eight triggers seeded at v9 are not dropped by 9 to 10, the old titles are still indexed, and the
+        // transactions (the content table) are exactly the two that were seeded.
+        ftsTriggerNames(db) shouldBe AuditedTables.ftsSyncTriggers
+        matches(db, "transaction_fts", "\"swi*\"") shouldBe setOf("x1")
+        db.query("SELECT COUNT(*) FROM ledger_transaction").use {
+            it.moveToFirst() shouldBe true
+            it.getInt(0) shouldBe 2
+        }
+        assertTriggersMaintainTheIndex(db)
+    }
+
+    @Test
+    fun `a v9 file database opens through PftDatabase at the current version and its rules keep their due dates`() {
+        support.createAt(9, seed = ::seedV9)
+
+        // The production path: Room drops its content-sync triggers before the migration and recreates them after.
+        val pft =
+            PftDatabase.create(ApplicationProvider.getApplicationContext(), name = MigrationTestSupport.NAME)
+        try {
+            val db = pft.openHelper.writableDatabase
+
+            db.version shouldBe PftDatabase.VERSION
+            ftsTriggerNames(db) shouldBe AuditedTables.ftsSyncTriggers
+            auditTriggerNames(db) shouldBe AuditTriggers.TRIGGER_NAMES.toSet()
+            matches(db, "transaction_fts", "\"swi*\"") shouldBe setOf("x1")
+            // The old plain rule (the 1st) and the old EMI rule (the 5th) read back with no anchor, and their dates
+            // are the same plain monthly dates as before the column existed.
+            val rules = runBlocking { pft.recurringRuleDao().allLive() }.associateBy { it.meta.id }
+            val monthly = rules.mapValues { RecurringRuleMapper.toModel(it.value, emptySet()) }
+            monthly.mapValues { it.value.anchorDay } shouldBe mapOf("r1" to null, "r2" to null)
+
+            fun datesOf(id: String) =
+                OccurrenceEngine.dueDates(
+                    monthly.getValue(id).schedule,
+                    LocalDate.of(2026, 12, 1),
+                    LocalDate.of(2027, 3, 31),
+                )
+            datesOf("r1") shouldBe listOf(LocalDate.of(2026, 12, 1)) + listOf(1, 2, 3).map { LocalDate.of(2027, it, 1) }
+            datesOf("r2") shouldBe listOf(LocalDate.of(2026, 12, 5)) + listOf(1, 2, 3).map { LocalDate.of(2027, it, 5) }
         } finally {
             pft.close()
         }
@@ -926,6 +1011,34 @@ class MigrationTest {
     ): Set<String> =
         db.query("SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE ?", arrayOf(pattern)).use {
             generateSequence { if (it.moveToNext()) it.getString(0) else null }.toSet()
+        }
+
+    /** The v9 shape: the v8 rows plus a loan and its EMI rule `r2` (the plain rule `r1` is the v8 one). */
+    private fun seedV9(db: SupportSQLiteDatabase) {
+        seedV8(db)
+        db.execSQL(
+            "INSERT INTO loan (id, created_at, updated_at, created_by_user_id, created_on_device_id, lender, " +
+                "emi_amount, first_emi_date, emis_before_tracking) VALUES ('l1', 1, 1, 'u1', 'd1', 'HDFC', 450000, " +
+                "'2026-12-05', 0)",
+        )
+        db.execSQL(
+            "INSERT INTO recurring_rule (id, created_at, updated_at, created_by_user_id, created_on_device_id, " +
+                "name, kind, type, amount, account_id, frequency, repeat_every, start_date, mode, status, loan_id) " +
+                "VALUES ('r2', 1, 1, 'u1', 'd1', 'HDFC', 'EMI', 'EXPENSE', 450000, 'a1', 'MONTHLY', 1, " +
+                "'2026-12-05', 'AUTO', 'ACTIVE', 'l1')",
+        )
+    }
+
+    /** Every `recurring_rule` row by id, each as column name to its text, without the column [skip]. */
+    private fun ruleRowsWithout(
+        db: SupportSQLiteDatabase,
+        skip: String,
+    ): List<Map<String, String?>> =
+        db.query("SELECT * FROM recurring_rule ORDER BY id").use { cursor ->
+            val names = cursor.columnNames.filter { it != skip }
+            generateSequence { if (cursor.moveToNext()) cursor else null }
+                .map { row -> names.associateWith { row.getString(row.getColumnIndexOrThrow(it)) } }
+                .toList()
         }
 
     private fun seedV8(db: SupportSQLiteDatabase) {
@@ -1022,6 +1135,8 @@ class MigrationTest {
     private val loanLinkColumns = setOf("loan_id" to "TEXT", "neutralised_by_loan_id" to "TEXT")
 
     private val ruleLoanColumn = setOf("loan_id" to "TEXT")
+
+    private val ruleAnchorColumn = setOf("anchor_day" to "INTEGER")
 
     private val occurrenceColumns =
         setOf(
