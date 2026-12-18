@@ -21,10 +21,12 @@ private val LAST_DATE: LocalDate = Year.of(LAST_YEAR).atMonth(Month.DECEMBER).at
  * Chaining would leave a rule on the 31st stuck on the 28th after February.
  *
  * - DAILY: `start + k·every` days. WEEKLY: `start + 7·k·every` days.
- * - MONTHLY: [AnchoredDates.monthsFrom] `(start, k·every)`: the start's day, or the month's last day if it
- *   is shorter (31 Jan, 28 Feb, 31 Mar, 30 Apr...).
+ * - MONTHLY: [AnchoredDates.monthsFrom] `(start, k·every, day)`: the day, or the month's last day if it is
+ *   shorter (31 Jan, 28 Feb, 31 Mar, 30 Apr...). The day is the start's own, or the schedule's
+ *   [RecurrenceSchedule.anchorDay] when the start was clamped (start 28 Feb, anchor 31: 28 Feb, 31 Mar,
+ *   30 Apr...).
  * - YEARLY: the same with `12·k·every` months, so a 29 Feb start is 28 Feb in a common year and 29 Feb
- *   again in the next leap year.
+ *   again in the next leap year; a 28 Feb start anchored on 29 does the same.
  *
  * A date exists only while `k < maxCount` (when set), it is on or before the end date (when set), and its
  * year is 9999 or less. The first date of a range is found by estimate, never by walking from the start,
@@ -84,13 +86,15 @@ private fun dateAt(
 private fun unlimitedDate(
     schedule: RecurrenceSchedule,
     k: Long,
-): LocalDate =
-    when (schedule.frequency) {
+): LocalDate {
+    val day = schedule.anchorDay ?: schedule.start.dayOfMonth
+    return when (schedule.frequency) {
         Frequency.DAILY -> schedule.start.plusDays(k * schedule.every)
         Frequency.WEEKLY -> schedule.start.plusDays(DAYS_PER_WEEK * k * schedule.every)
-        Frequency.MONTHLY -> AnchoredDates.monthsFrom(schedule.start, k * schedule.every)
-        Frequency.YEARLY -> AnchoredDates.monthsFrom(schedule.start, MONTHS_PER_YEAR * k * schedule.every)
+        Frequency.MONTHLY -> AnchoredDates.monthsFrom(schedule.start, k * schedule.every, day)
+        Frequency.YEARLY -> AnchoredDates.monthsFrom(schedule.start, MONTHS_PER_YEAR * k * schedule.every, day)
     }
+}
 
 /**
  * The index of the first due date on or after [lower] (which is on or after the start and in year 9999 or
