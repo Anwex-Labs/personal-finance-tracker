@@ -295,6 +295,23 @@ each new guard with `runner.py mutate`.
   `takeIf { it >= ... }`; the mapper dropping the anchor on read or on write; the AN8 check removed; `MIGRATION_9_10`
   removed from `ALL`.
 
+**As built (F5d, 2026-12-18).** `RecurringRule.anchorDay` (last parameter, audit key `anchor_day`, create-only);
+`EmiRuleWriter.create` sets it only when `firstEmiDate.dayOfMonth > start.dayOfMonth` (an anchor equal to the start's
+day is refused by the schedule, so the writer anchors only a clamped start), and `sync` keeps it; Room v10 with
+`MIGRATION_9_10` (`ALTER TABLE recurring_rule ADD COLUMN anchor_day INTEGER`, nothing written, no back-fill) and
+`10.json`. Decisions the plan did not spell out:
+- `RecurringRuleMapper` checks the anchor in two stages in a private `requireAnchorConsistent` (the AN8 fallback, taken
+  up front): the schedule without the anchor must be in limits, then with it the anchor must be canonical, and the
+  failure names `anchor_day`. It **delegates the canonical-form rules to core's `RecurrenceSchedule.validated()`**
+  instead of copying them, so the mapper and core cannot disagree.
+- Two existing `MigrationTest` tests needed edits for the version bump: the "migrations so far" list test gains
+  `9 to 10`, and the v8 file-database test now asserts `PftDatabase.VERSION` instead of a literal 9.
+- The identity "due date *k* equals `first.plusMonths(before + k)`" is proven by a 1500-iteration property against a
+  JDK `LocalDate` oracle, plus the last date equalling `LoanProgress.lastEmiDate`.
+- `runner.py mutate` prints "NO TESTS RAN" for `connectedDebugAndroidTest` runs (it cannot parse their results), so the
+  instrumented mutation (`MIGRATION_9_10` removed from `ALL`) was read from the Gradle log.
+- `10.json` was exported on the second run (the first compile only builds the schema; run the tests again).
+
 ### PR breakdown (incremental — required)
 
 **Target branch.** The slice F base `feat/m1a-loans`. Short branches `docs/m1a-loans-anchor-day-plan`,

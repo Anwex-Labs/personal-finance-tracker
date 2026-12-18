@@ -4,6 +4,7 @@ import android.database.sqlite.SQLiteConstraintException
 import dev.imagh.pft.app.testing.RoomTestKit
 import dev.imagh.pft.app.testing.TestDatabase
 import dev.imagh.pft.app.testing.runSuspending
+import dev.imagh.pft.ledger.audit.FieldChange
 import dev.imagh.pft.ledger.ids.AccountId
 import dev.imagh.pft.ledger.ids.CategoryId
 import dev.imagh.pft.ledger.ids.LoanId
@@ -284,6 +285,36 @@ class RoomRecurringRuleRepositoryTest {
             repo.get(stored.meta.id) shouldBe stored
             repo.get(stored.meta.id)!!.loanId shouldBe loan.meta.id
             repo.allLive() shouldBe listOf(stored)
+        }
+
+    @Test
+    fun `an anchored EMI rule round-trips its anchor day through Room and is audited as anchor_day`() =
+        runSuspending {
+            kit.initialise()
+            val bank = fixtures.account("HDFC")
+            val loan = kit.loans.create(loanDraft)
+
+            val stored =
+                fixtures.insertRule("rule-1", bank.meta.id) {
+                    it.copy(
+                        kind = RuleKind.EMI,
+                        loanId = loan.meta.id,
+                        startDate = LocalDate.of(2026, 2, 28),
+                        anchorDay = 31,
+                    )
+                }
+
+            repo.get(stored.meta.id) shouldBe stored
+            repo.get(stored.meta.id)!!.anchorDay shouldBe 31
+            repo.allLive() shouldBe listOf(stored)
+            repo.rulesOfLoan(loan.meta.id) shouldBe listOf(stored)
+            database.openHelper.writableDatabase
+                .query("SELECT anchor_day FROM recurring_rule WHERE id = 'rule-1'")
+                .use {
+                    it.moveToFirst() shouldBe true
+                    it.getInt(0) shouldBe 31
+                }
+            kit.trailOf("recurring_rule", "rule-1").single().changes["anchor_day"] shouldBe FieldChange(null, "31")
         }
 
     @Test

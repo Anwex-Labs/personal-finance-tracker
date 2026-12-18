@@ -42,6 +42,27 @@ private suspend fun RecurringFixture.emiLoan(mode: RuleMode): Pair<Loan, Recurri
     return loan to checkNotNull(loanSchedules.scheduleOf(loan.meta.id))
 }
 
+/**
+ * A 24-month loan whose first EMI was on 31 Oct 2025 with 4 paid before tracking: the rule starts on 28 Feb 2026
+ * (the 31st clamped) and is anchored on the 31st, so it falls due on 31 Mar and 30 Apr, the loan's own days.
+ */
+private suspend fun RecurringFixture.clampedEmiLoan(mode: RuleMode): Pair<Loan, RecurringRule> {
+    seedCategories()
+    val loan =
+        loanSchedules.create(
+            aLoanDraft(firstEmiDate = day(2025, 10, 31), tenureMonths = 24, emisBeforeTracking = 4),
+            aSchedule(mode),
+            null,
+            MAY_1,
+        )
+    return loan to checkNotNull(loanSchedules.scheduleOf(loan.meta.id))
+}
+
+private val MAY_1: LocalDate = day(2026, 5, 1)
+
+/** The three due dates of [clampedEmiLoan] by [MAY_1]: 28 Feb, then the loan's 31 Mar and 30 Apr. */
+private val CLAMPED_DUE: List<LocalDate> = listOf(day(2026, 2, 28), day(2026, 3, 31), day(2026, 4, 30))
+
 private val CREATED_THREE = CatchUpResult(created = 3, pending = 0, blocked = 0, failedRules = 0)
 private val BLOCKED_THREE = CatchUpResult(created = 0, pending = 0, blocked = 3, failedRules = 0)
 private val PENDING_THREE = CatchUpResult(created = 0, pending = 3, blocked = 0, failedRules = 0)
@@ -128,6 +149,37 @@ class RecurringCatchUpEmiTest :
                 }
             }
 
+            test("a clamped start is caught up on the loan's own days: 28 Feb, 31 Mar, 30 Apr") {
+                val f = RecurringFixture.ready()
+                val (loan, rule) = f.clampedEmiLoan(RuleMode.AUTO)
+
+                f.catchUp.catchUp(MAY_1, KOLKATA) shouldBe CREATED_THREE
+
+                val emis = f.emisOf(loan)
+                emis.map { it.occurredAt } shouldContainExactly
+                    CLAMPED_DUE.map { it.atStartOfDay(KOLKATA).toInstant() }
+                emis.forEach {
+                    it.loanId shouldBe loan.meta.id
+                    it.state shouldBe TxnState.UNVERIFIED
+                }
+                val occurrences = f.storedOccurrences().filter { it.ruleId == rule.meta.id }.sortedBy { it.dueDate }
+                occurrences.map { it.dueDate } shouldContainExactly CLAMPED_DUE
+                occurrences.map { it.state }.toSet() shouldBe setOf(OccurrenceState.CREATED)
+                occurrences.map { it.transactionId } shouldContainExactly
+                    CLAMPED_DUE.map { RecurringIds.transaction(rule.meta.id, it) }
+                f.trail.count { it.entityType == "recurring_occurrence" && it.action == AuditAction.CREATE } shouldBe 3
+            }
+
+            test("a second run on the clamped start's dates writes nothing") {
+                val f = RecurringFixture.ready()
+                f.clampedEmiLoan(RuleMode.AUTO)
+                f.catchUp.catchUp(MAY_1, KOLKATA)
+
+                f.shouldWriteNothing {
+                    f.catchUp.catchUp(MAY_1, KOLKATA) shouldBe CatchUpResult(0, 0, 0, 0)
+                }
+            }
+
             test("a loan deleted through the loan service leaves the dates waiting, with nothing half written") {
                 val f = RecurringFixture.ready()
                 val (loan, rule) = f.emiLoan(RuleMode.AUTO)
@@ -173,6 +225,25 @@ class RecurringCatchUpEmiTest :
                 f.kit.loanOverview
                     .detail(loan.meta.id)!!
                     .progress.paidCount shouldBe 1
+            }
+
+            test("on a clamped start the 28th of March is no due date and the 31st is") {
+                val f = RecurringFixture.ready()
+                val (loan, rule) = f.clampedEmiLoan(RuleMode.CONFIRM)
+
+                f.shouldRefuseAll<LedgerError.InvalidRange> {
+                    f.catchUp.confirm(rule.meta.id, day(2026, 3, 28), ConfirmAdjust(), MAY_1, KOLKATA)
+                }
+                f.emisOf(loan).shouldBeEmpty()
+                f.storedOccurrences().none { it.dueDate == day(2026, 3, 28) } shouldBe true
+
+                val done = f.catchUp.confirm(rule.meta.id, day(2026, 3, 31), ConfirmAdjust(), MAY_1, KOLKATA)
+
+                val emi = f.emisOf(loan).single()
+                emi.meta.id shouldBe done.transactionId
+                emi.loanId shouldBe loan.meta.id
+                emi.state shouldBe TxnState.VERIFIED
+                emi.occurredAt shouldBe day(2026, 3, 31).atStartOfDay(KOLKATA).toInstant()
             }
 
             test("an adjusted amount and day are still linked") {

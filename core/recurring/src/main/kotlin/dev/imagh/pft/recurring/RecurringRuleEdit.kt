@@ -11,8 +11,8 @@ import java.time.LocalDate
 
 /**
  * What the user changed on an existing rule, **untrusted until [RecurringService.edit] has validated it**.
- * It has no kind, type, frequency, "every" or first date: those are fixed at creation, because changing them
- * would rewrite which past dates were due (plan §12 Q1). The end date and count stay editable.
+ * It has no kind, type, frequency, "every", first date or anchor day: those are fixed at creation, because
+ * changing them would rewrite which past dates were due (plan §12 Q1). The end date and count stay editable.
  *
  * @param name the new name, trimmed and checked like a new rule's.
  * @param amount what each generated transaction is for from now on, positive.

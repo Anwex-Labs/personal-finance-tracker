@@ -1,7 +1,7 @@
 # Data model
 
-The Room database `pft.db`: tables, conventions and the version table. Status: **schema v9 (plan
-slice F2)**. Each later slice adds its tables through its own migration and a migration test and
+The Room database `pft.db`: tables, conventions and the version table. Status: **schema v10 (plan
+slice F5d)**. Each later slice adds its tables through its own migration and a migration test and
 updates this file in the same PR. The full table plan is in
 `docs/plans/2026-10-28-m1a-core-ledger.md` §4; the encryption layer (SQLCipher, Keystore key) is
 A4b and is described in [persistence-and-security.md](persistence-and-security.md).
@@ -48,7 +48,7 @@ after any schema change with `python3 tools/erdiagram/erdiagram.py` (the push ho
 
 <!-- BEGIN GENERATED: er-diagram (tools/erdiagram) -->
 
-_Generated from `9.json` (schema v9) by `tools/erdiagram`. Do not edit by hand — run `python3 tools/erdiagram/erdiagram.py` after a schema change._
+_Generated from `10.json` (schema v10) by `tools/erdiagram`. Do not edit by hand — run `python3 tools/erdiagram/erdiagram.py` after a schema change._
 
 ```mermaid
 erDiagram
@@ -224,6 +224,7 @@ erDiagram
         TEXT status
         TEXT status_since "nullable"
         TEXT loan_id FK "nullable"
+        INTEGER anchor_day "nullable"
         TEXT id PK
         INTEGER created_at
         INTEGER updated_at
@@ -537,7 +538,7 @@ them.
 
 | Table | Columns | Notes |
 |---|---|---|
-| `recurring_rule` | `MetaColumns`; `name`; `kind` (RECURRING/SUBSCRIPTION, enum name); `type` (EXPENSE/INCOME/TRANSFER); `amount` (INTEGER, positive paise); `account_id`; `to_account_id` (null unless TRANSFER); `category_id` (null); `frequency` (enum name); `repeat_every` (INTEGER); `start_date` (ISO `yyyy-MM-dd`); `end_date` (ISO, null); `max_count` (INTEGER, null); `mode` (AUTO/CONFIRM); `status` (enum name); `status_since` (ISO, null) | One row per rule, the Room twin of core's `RecurringRule`. PK `id`, foreign keys `account_id` and `to_account_id` to `account` and `category_id` to `category` (no `onDelete`), an index on each of the three. `archived_at` is unused (always null). The tags are **not** here (see `recurring_rule_tag`). **No `CHECK`** |
+| `recurring_rule` | `MetaColumns`; `name`; `kind` (RECURRING/SUBSCRIPTION, enum name); `type` (EXPENSE/INCOME/TRANSFER); `amount` (INTEGER, positive paise); `account_id`; `to_account_id` (null unless TRANSFER); `category_id` (null); `frequency` (enum name); `repeat_every` (INTEGER); `start_date` (ISO `yyyy-MM-dd`); `end_date` (ISO, null); `max_count` (INTEGER, null); `mode` (AUTO/CONFIRM); `status` (enum name); `status_since` (ISO, null); added later: `loan_id` (v9), `anchor_day` (v10) | One row per rule, the Room twin of core's `RecurringRule`. PK `id`, foreign keys `account_id` and `to_account_id` to `account` and `category_id` to `category` (no `onDelete`), an index on each of the three. `archived_at` is unused (always null). The tags are **not** here (see `recurring_rule_tag`). **No `CHECK`** |
 | `recurring_rule_tag` | `rule_id`, `tag_id` | A rule's tags. **Join table, not a ledger entity** (no meta columns, listed in `AuditedTables.notEntityTables`), audited as the rule's `tag_ids` through `keysStoredIn` on `recurring_rule` (the convention described above). PK `(rule_id, tag_id)`, foreign keys to `recurring_rule` and `tag`, index on `tag_id`. `RoomRecurringRuleRepository` writes it in the same `runner.inTransaction` as the rule row |
 | `recurring_occurrence` | `MetaColumns`; `rule_id`; `due_date` (ISO date); `state` (enum name); `transaction_id` (null) | One row per `(rule, due date)`: what became of that date (waiting, created, skipped). PK `id` (deterministic from the rule and the date, ED6), foreign keys `rule_id` to `recurring_rule` and `transaction_id` to `ledger_transaction` (no `onDelete`). **Unique** index `(rule_id, due_date)`, and an index on `transaction_id` |
 
@@ -580,6 +581,22 @@ them.
   the columns, indexes and keys, the audit and FTS triggers, and that a v8 title is still found; the file-database
   test through `PftDatabase.create` covers the real path.
 
+## Version 10 (F5d)
+
+| Table | Columns | Notes |
+|---|---|---|
+| `recurring_rule` (added column) | `anchor_day` (INTEGER, null) | The real day of the month (29 to 31) when `start_date` was clamped to a short month's last day; null means the start's own day. Set at creation only, by `EmiRuleWriter`, so only an EMI rule of a loan whose first EMI is on the 29th to 31st has one. Audited as `anchor_day` |
+
+- **Canonical form, checked in core and the mapper (no `CHECK`).** MONTHLY or YEARLY only, `start_date` the last
+  day of its month, and `start day < anchor_day <= 31`, so an anchor never repeats the start's own day.
+  `RecurrenceSchedule.validated()` owns the rules; `RecurringRuleMapper` fails closed in two stages
+  (`requireAnchorConsistent`): the schedule without the anchor must be in limits, then the anchor must be canonical,
+  naming `anchor_day` (never the value), so a bad anchor is not blamed on the rest of the schedule.
+- **Migration `9 -> 10`** is one `ALTER TABLE recurring_rule ADD COLUMN anchor_day INTEGER`, copied from the exported
+  `schemas/.../10.json`. It writes nothing and **back-fills nothing**: every existing rule keeps its dates and nothing is
+  back-dated or auto-skipped. `MigrationTest.migrate9To10` checks the column, the surviving rows, the FTS triggers and the
+  audit triggers; a v9 file database opened through `PftDatabase.create` keeps its rules' catch-up dates.
+
 ## Version table
 
 | Version | Slice | Adds |
@@ -593,6 +610,7 @@ them.
 | 7 | D3 | `budget`, `budget_category`, `budget_tag`, `budget_revision`, `budget_transaction` (built) |
 | 8 | E3 | `recurring_rule`, `recurring_rule_tag`, `recurring_occurrence` (built; `ledger_transaction` unchanged) |
 | 9 | F2 | `loan`; `ledger_transaction.loan_id`, `neutralised_by_loan_id`; `recurring_rule.loan_id` (built) |
-| 10 | G1 | `goal`; `ledger_transaction.goal_id` |
+| 10 | F5d | `recurring_rule.anchor_day` (built) |
+| 11 | G1 | `goal`; `ledger_transaction.goal_id` |
 
-`tag` has its own migration (v4, slice B5a; plan 2026-11-10 D3), so every later slice is one version higher than the M1a plan first numbered it (C1 is v5 … G1 is v10); the M1a plan and the itemised-transactions plan were renumbered to match in the B-final PR. Only the rows up to the loan table and links (v9) are built; the rest are planned (M1a plan §4). Versions 5 and 6 follow the itemised-transactions amendment (`docs/plans/2026-11-10-itemised-transactions.md` §4): category and tags live on transaction lines, whose amounts always sum to the transaction amount. Those plans still write `CHECK (amount > 0)` and `CHECK (position > 0)` for the new tables: per the rule above, C1 enforces them in core and the mappers instead (version 5 above).
+`tag` has its own migration (v4, slice B5a; plan 2026-11-10 D3), so every later slice is one version higher than the M1a plan first numbered it (C1 is v5 … G1 is v11: F5d took v10 for the EMI anchor day); the M1a plan and the itemised-transactions plan were renumbered to match in the B-final PR. Only the rows up to the EMI anchor day (v10) are built; the rest are planned (M1a plan §4). Versions 5 and 6 follow the itemised-transactions amendment (`docs/plans/2026-11-10-itemised-transactions.md` §4): category and tags live on transaction lines, whose amounts always sum to the transaction amount. Those plans still write `CHECK (amount > 0)` and `CHECK (position > 0)` for the new tables: per the rule above, C1 enforces them in core and the mappers instead (version 5 above).

@@ -7,7 +7,9 @@ import dev.imagh.pft.ledger.category.SystemCategory
 import dev.imagh.pft.ledger.ids.RecurringRuleId
 import dev.imagh.pft.ledger.loan.Loan
 import dev.imagh.pft.ledger.loan.LoanEdit
+import dev.imagh.pft.ledger.loan.LoanProgress
 import dev.imagh.pft.ledger.matchers.shouldHaveAudited
+import dev.imagh.pft.ledger.time.AnchoredDates
 import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.ledger.validation.LedgerError
 import dev.imagh.pft.money.Paise
@@ -26,6 +28,10 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
+import io.kotest.property.Arb
+import io.kotest.property.arbitrary.int
+import io.kotest.property.checkAll
+import java.time.YearMonth
 
 /** A ready fixture with the default categories (the Loan EMI one among them). */
 private suspend fun seeded(): RecurringFixture = RecurringFixture.ready().also { it.seedCategories() }
@@ -151,9 +157,7 @@ class EmiRuleWriterTest :
                 f.emiRules.create(four, f.aSchedule(), TODAY).startDate shouldBe day(2026, 2, 28)
             }
 
-            test("a start on the 28th stays on the 28th: 31 Oct and 4 paid is due 28 Mar, not 31 Mar") {
-                // This pins the open decision Q12 (plan §12): the rule's dates anchor on its start, so the loan's real
-                // day (the 31st) is lost. It must flip to 31 Mar and 30 Apr when the anchor day is added.
+            test("a clamped start keeps the loan's day: 31 Oct and 4 paid starts 28 Feb, then 31 Mar and 30 Apr") {
                 val f = seeded()
                 val loan =
                     f.aLoan(
@@ -163,8 +167,108 @@ class EmiRuleWriterTest :
                 val rule = f.emiRules.create(loan, f.aSchedule(), TODAY)
 
                 rule.startDate shouldBe day(2026, 2, 28)
+                rule.anchorDay shouldBe 31
                 OccurrenceEngine.dueDates(rule.schedule, day(2026, 3, 1), day(2026, 4, 30)) shouldBe
-                    listOf(day(2026, 3, 28), day(2026, 4, 28))
+                    listOf(day(2026, 3, 31), day(2026, 4, 30))
+                f.rulesOf(loan.meta.id) shouldBe listOf(rule)
+            }
+
+            test("a start that is not clamped has no anchor: 31 Oct and 5 paid starts 31 Mar") {
+                val f = seeded()
+                val loan =
+                    f.aLoan(
+                        aLoanDraft(firstEmiDate = day(2025, 10, 31), tenureMonths = 24, emisBeforeTracking = 5),
+                    )
+
+                val rule = f.emiRules.create(loan, f.aSchedule(), TODAY)
+
+                rule.startDate shouldBe day(2026, 3, 31)
+                rule.anchorDay shouldBe null
+            }
+
+            test("the 30th clamped to 28 Feb is anchored on 30 and next due 30 Mar") {
+                val f = seeded()
+                val loan =
+                    f.aLoan(aLoanDraft(firstEmiDate = day(2026, 1, 30), tenureMonths = 12, emisBeforeTracking = 1))
+
+                val rule = f.emiRules.create(loan, f.aSchedule(), TODAY)
+
+                rule.startDate shouldBe day(2026, 2, 28)
+                rule.anchorDay shouldBe 30
+                OccurrenceEngine.dueDates(rule.schedule, day(2026, 2, 1), day(2026, 4, 30)) shouldBe
+                    listOf(day(2026, 2, 28), day(2026, 3, 30), day(2026, 4, 30))
+            }
+
+            test("the 29th clamped to 28 Feb of a common year is anchored on 29") {
+                val f = seeded()
+                val loan =
+                    f.aLoan(aLoanDraft(firstEmiDate = day(2027, 1, 29), tenureMonths = 12, emisBeforeTracking = 1))
+
+                val rule = f.emiRules.create(loan, f.aSchedule(), TODAY)
+
+                rule.startDate shouldBe day(2027, 2, 28)
+                rule.anchorDay shouldBe 29
+                OccurrenceEngine.dueDates(rule.schedule, day(2027, 2, 1), day(2027, 3, 31)) shouldBe
+                    listOf(day(2027, 2, 28), day(2027, 3, 29))
+            }
+
+            test("a first EMI on the 28th is never anchored, and a start on 29 Feb of a leap year is not clamped") {
+                val f = seeded()
+                val on28 =
+                    f.aLoan(aLoanDraft(firstEmiDate = day(2026, 1, 28), tenureMonths = 12, emisBeforeTracking = 1))
+                val leap =
+                    f.aLoan(aLoanDraft(firstEmiDate = day(2027, 12, 29), tenureMonths = 12, emisBeforeTracking = 2))
+
+                val rule28 = f.emiRules.create(on28, f.aSchedule(), TODAY)
+                val ruleLeap = f.emiRules.create(leap, f.aSchedule(), TODAY)
+
+                rule28.startDate shouldBe day(2026, 2, 28)
+                rule28.anchorDay shouldBe null
+                ruleLeap.startDate shouldBe day(2028, 2, 29)
+                ruleLeap.anchorDay shouldBe null
+            }
+
+            test("the anchor is audited once, in the CREATE entry") {
+                val f = seeded()
+                val loan =
+                    f.aLoan(
+                        aLoanDraft(firstEmiDate = day(2025, 10, 31), tenureMonths = 24, emisBeforeTracking = 4),
+                    )
+
+                val rule = f.emiRules.create(loan, f.aSchedule(), TODAY)
+
+                val created = f.trail.single { it.entityId == rule.meta.id.value && it.action == AuditAction.CREATE }
+                created.changes["anchor_day"] shouldBe FieldChange(null, "31")
+            }
+
+            test("the rule's due dates are the loan's own: due date k is the first EMI plus (paid + k) months") {
+                val f = seeded()
+                val days = Arb.int(28..31)
+                val months = Arb.int(1..12)
+                checkAll(
+                    1_500,
+                    Arb.int(2000..2100),
+                    months,
+                    days,
+                    Arb.int(0..36),
+                    Arb.int(1..40),
+                    Arb.int(0..366),
+                ) { year, month, day, before, count, daysBack ->
+                    val first = YearMonth.of(year, month).let { it.atDay(minOf(day, it.lengthOfMonth())) }
+                    val tenure = before + count
+                    val loan =
+                        f.aLoan(aLoanDraft(firstEmiDate = first, tenureMonths = tenure, emisBeforeTracking = before))
+                    // The oracle is the JDK's own month arithmetic from the first EMI, never the rule's code.
+                    val start = first.plusMonths(before.toLong())
+                    val today = start.plusDays(daysBack.toLong())
+
+                    val rule = f.emiRules.create(loan, f.aSchedule(), today)
+
+                    val due = OccurrenceEngine.dueDates(rule.schedule, rule.startDate, start.plusYears(10))
+                    due shouldBe (0 until count).map { k -> first.plusMonths((before + k).toLong()) }
+                    due shouldBe (0 until count).map { k -> AnchoredDates.monthsFrom(first, (before + k).toLong()) }
+                    due.last() shouldBe LoanProgress.of(loan, emptyList()).lastEmiDate
+                }
             }
 
             test("a start 366 days before today is allowed and 367 is an invalid range") {
@@ -273,6 +377,25 @@ class EmiRuleWriterTest :
                         ),
                     source = AuditSource.MANUAL,
                 )
+            }
+
+            test("a sync after an amount and tenure change keeps the anchor day, read back from the store") {
+                val f = seeded()
+                val loan =
+                    f.aLoan(
+                        aLoanDraft(firstEmiDate = day(2025, 10, 31), tenureMonths = 24, emisBeforeTracking = 4),
+                    )
+                val rule = f.emiRules.create(loan, f.aSchedule(), TODAY)
+                val edited = f.kit.loans.edit(loan.meta.id, editOf(loan, Paise(50_000_00), tenureMonths = 36))
+
+                val synced = f.emiRules.sync(rule, edited, f.aSchedule())
+
+                synced.anchorDay shouldBe 31
+                synced.startDate shouldBe day(2026, 2, 28)
+                f.rulesOf(loan.meta.id).single().anchorDay shouldBe 31
+                f.trail
+                    .last { it.entityId == rule.meta.id.value }
+                    .changes.keys shouldBe setOf("amount", "max_count")
             }
 
             test("a renamed loan renames the rule, and clearing the name falls back to the lender") {

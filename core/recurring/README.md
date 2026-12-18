@@ -76,7 +76,7 @@ Package `dev.imagh.pft.recurring`.
 
 | API | Behaviour |
 |-----|-----------|
-| `RecurringRule` | The rule: name, `kind`, `type`, `amount`, accounts, `categoryId`, `tagIds`, the schedule as flat fields (`frequency`, `repeatEvery`, `startDate`, `endDate`, `maxCount`; `schedule` offers them as a `RecurrenceSchedule`), `mode`, `status`, `statusSince`. `init` fails closed: a transfer has a destination and no category, other types have no destination, a subscription is an expense, `statusSince` is null exactly when ACTIVE, and the schedule passes `schedule.validated()` (so a bad one is `LedgerError.InvalidRange`, not `IllegalArgumentException`). Amount positivity is the service's check (and the Room mapper's in E3). |
+| `RecurringRule` | The rule: name, `kind`, `type`, `amount`, accounts, `categoryId`, `tagIds`, the schedule as flat fields (`frequency`, `repeatEvery`, `startDate`, `endDate`, `maxCount`, `anchorDay`; `schedule` offers them as a `RecurrenceSchedule`), `mode`, `status`, `statusSince`. `init` fails closed: a transfer has a destination and no category, other types have no destination, a subscription is an expense, `statusSince` is null exactly when ACTIVE, and the schedule passes `schedule.validated()` (so a bad one, including an inconsistent `anchorDay`, is `LedgerError.InvalidRange`, not `IllegalArgumentException`). `anchorDay` (F5d) is create-only, audited as `anchor_day`, and set only by `EmiRuleWriter`: the loan's real day (29 to 31) when the start was clamped to a short month's last day, else null. Amount positivity is the service's check (and the Room mapper's in E3). |
 | `RuleKind`, `RuleMode`, `RuleStatus` | `RECURRING` / `SUBSCRIPTION` / `EMI` (F2: a loan's instalment, always an expense, managed from its loan); `AUTO` / `CONFIRM`; `ACTIVE` / `PAUSED` / `CANCELLED`. |
 | `RecurringRuleDraft`, `RecurringRuleEdit` | What the user enters for a new rule, and for an edit (name, amount, accounts, category, tags, end or count, mode). Untrusted until validated. |
 | `Occurrence`, `OccurrenceState` | What became of one due date: `PENDING`, `CREATED` or `SKIPPED`. `transactionId` is set exactly when CREATED. At most one per `(rule, due date)`. |
@@ -195,14 +195,19 @@ user is asked how many EMIs were already paid), and a loan has **one live rule**
 - **`addSchedule`** is refused on a closed loan (reopen it first). A loan whose EMIs are all paid is not closed by
   itself; the detail offers "Close loan".
 
-**Known limit (open decision for the owner, not fixed here).** A rule's dates are anchored on its **start date**
-and cannot remember the loan's real day. A loan whose first EMI is on the 29th to 31st and whose start month is
-shorter loses that day: a first EMI on 31 Oct 2025 with 4 EMIs paid starts on 28 Feb 2026 and stays on the 28th
-(its next EMI falls on 28 Mar instead of 31 Mar). Fixing it needs the rule to carry an anchor day apart from its start.
+**The anchor day (F5c, F5d; plan AN1 to AN9).** A loan whose first EMI is on the 29th to 31st keeps that day. When
+the start (`AnchoredDates.monthsFrom(firstEmiDate, emisBeforeTracking)`) lands in a shorter month it is clamped to that
+month's last day, and `EmiRuleWriter.create` then sets `RecurringRule.anchorDay` to the first EMI's day, only when
+that day is greater than the start's (`firstEmiDate.dayOfMonth > start.dayOfMonth`; the schedule refuses an anchor
+equal to its start's day, so there is one form for one schedule). A first EMI on 31 Oct 2025 with 4 EMIs paid starts on
+28 Feb 2026 with anchor 31, so its dates are 28 Feb, 31 Mar, 30 Apr and so on, the loan's own
+(`LoanProgress.lastEmiDate` agrees). Any other start has no anchor. `sync` never touches it. The anchor is set at
+creation only, and no rule that existed before v10 has one: its dates are unchanged and nothing is back-dated or
+skipped.
 
 ## Data it owns
 
-The rules and their occurrences (the Room tables are `recurring_rule`, `recurring_rule_tag` and `recurring_occurrence`, schema v8, in `app`; v9 adds `recurring_rule.loan_id`). Every write goes through
+The rules and their occurrences (the Room tables are `recurring_rule`, `recurring_rule_tag` and `recurring_occurrence`, schema v8, in `app`; v9 adds `recurring_rule.loan_id`, v10 adds `recurring_rule.anchor_day`). Every write goes through
 `AuditedWriter`, so each create, edit, delete and restore is audited under the types `recurring_rule` and
 `recurring_occurrence`. A CREATE entry omits null fields; `tag_ids` is the ids sorted by text and joined with
 `,` (null when there are none), so the same set always audits the same way. Enums are audited by name, dates

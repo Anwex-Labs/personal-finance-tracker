@@ -95,6 +95,27 @@ class LoanScheduleLifecycleTest :
         }
 
         context("reopen") {
+            test("a clamped start records the loan's own days as skipped: 31 Mar and 30 Apr, not 28 Mar and 28 Apr") {
+                val f = seeded()
+                val loan =
+                    f.loanSchedules.create(
+                        aLoanDraft(firstEmiDate = day(2025, 10, 31), tenureMonths = 24, emisBeforeTracking = 4),
+                        f.aSchedule(),
+                        null,
+                        day(2026, 3, 1),
+                    )
+                val rule = f.rulesOf(loan.meta.id).single()
+                rule.anchorDay shouldBe 31
+                f.loanSchedules.close(loan.meta.id, day(2026, 3, 5))
+
+                f.loanSchedules.reopen(loan.meta.id, day(2026, 5, 1))
+
+                val skipped = f.storedOccurrences().filter { it.ruleId == rule.meta.id }
+                skipped.map { it.dueDate }.sorted() shouldBe listOf(day(2026, 3, 31), day(2026, 4, 30))
+                skipped.map { it.state }.toSet() shouldBe setOf(OccurrenceState.SKIPPED)
+                f.rulesOf(loan.meta.id).single().anchorDay shouldBe 31
+            }
+
             test("opens the loan and resumes its rule, recording the closed dates as skipped") {
                 val f = seeded()
                 val loan = f.loanSchedules.create(june(), f.aSchedule(), null, CREATED_ON)
