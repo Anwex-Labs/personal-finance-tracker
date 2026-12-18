@@ -69,6 +69,13 @@ object Routes {
      */
     const val RECURRING = "recurring"
 
+    /**
+     * The loans list (slice F6a, plan FD13). A direct child of [MAIN] beside [RECURRING], so More (and later the
+     * transaction detail and Recurring) can push it; it is not a tab, so the tab bar is hidden on it. It takes no
+     * argument. The loan detail and form routes arrive with their screens (F6c, F6b).
+     */
+    const val LOANS = "loans"
+
     /** The argument name of an entity's id in the edit routes. */
     const val ARG_ID = "id"
 
