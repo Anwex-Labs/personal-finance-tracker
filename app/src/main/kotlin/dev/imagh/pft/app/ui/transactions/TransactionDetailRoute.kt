@@ -27,7 +27,11 @@ import java.time.Clock
  * - **Leaving.** A deleted transaction calls [TransactionDetailNavigation.onDeleted] with its id; one that does not
  *   exist (or was deleted meanwhile, or is reported missing by the edit form through [missing]) calls
  *   [TransactionDetailNavigation.onNotFound]. A delete wins if both are set, so the screen leaves once.
- * - **Failures.** An unexpected failure of Delete or Mark verified shows its fixed message.
+ * - **Failures.** An unexpected failure of Delete, Mark verified or a loan action shows its fixed message; so does a
+ *   loan action core refused because the screen was stale ([TransactionDetailUiState.refusal], for example "That loan
+ *   no longer exists"), then the ViewModel clears it.
+ * - **Loans (F7a).** The Loan fact opens the loan and "New loan from this purchase" opens the loan form filled in from
+ *   this transaction ([TransactionDetailNavigation.loans]); the picker's choices go to the ViewModel.
  *
  * @param services the open object graph the ViewModel is built over.
  * @param clock gives the clock whose zone formats the history's times.
@@ -65,6 +69,24 @@ internal fun TransactionDetailRoute(
         }
         leaving = true
     }
+    FixedMessages(state, snackbars, viewModel)
+    val actions = remember(viewModel) { detailActions(viewModel) { latest } }
+    TransactionDetailScreen(
+        state,
+        actions,
+        modifier,
+        snackbarHost = { SnackbarHost(snackbars) },
+        sharedKey = rawId?.let(SharedElements::transaction),
+    )
+}
+
+/** Shows the fixed message of a failed action or a refused loan action on [snackbars], then clears it. */
+@Composable
+private fun FixedMessages(
+    state: TransactionDetailUiState,
+    snackbars: SnackbarHostState,
+    viewModel: TransactionDetailViewModel,
+) {
     state.failedAction?.let { action ->
         val message = stringResource(action.failureRes())
         LaunchedEffect(action) {
@@ -72,27 +94,37 @@ internal fun TransactionDetailRoute(
             viewModel.failureShown()
         }
     }
-    val actions =
-        remember(viewModel) {
-            DetailActions(
-                onBack = { latest.onBack() },
-                onEdit = {
-                    viewModel.state.value.detail
-                        ?.let { latest.onEdit(it.id) }
-                },
-                onSplit = {
-                    viewModel.state.value.detail
-                        ?.let { latest.onSplit(it.id) }
-                },
-                onVerify = viewModel::verify,
-                onDelete = viewModel::delete,
-            )
+    state.refusal?.let { refusal ->
+        val message = stringResource(refusal)
+        LaunchedEffect(refusal) {
+            snackbars.showSnackbar(message)
+            viewModel.failureShown()
         }
-    TransactionDetailScreen(
-        state,
-        actions,
-        modifier,
-        snackbarHost = { SnackbarHost(snackbars) },
-        sharedKey = rawId?.let(SharedElements::transaction),
+    }
+}
+
+/** The screen's actions over [viewModel]; [navigation] is read at tap time, so the latest one is always used. */
+private fun detailActions(
+    viewModel: TransactionDetailViewModel,
+    navigation: () -> TransactionDetailNavigation,
+): DetailActions {
+    fun openWith(go: (String) -> Unit) {
+        viewModel.state.value.detail
+            ?.let { go(it.id) }
+    }
+    return DetailActions(
+        onBack = { navigation().onBack() },
+        onEdit = { openWith { navigation().onEdit(it) } },
+        onSplit = { openWith { navigation().onSplit(it) } },
+        onVerify = viewModel::verify,
+        onDelete = viewModel::delete,
+        loans =
+            DetailLoanActions(
+                onOpenLoan = { navigation().loans.onOpenLoan(it) },
+                onLink = viewModel::linkToLoan,
+                onConvert = viewModel::convertToEmi,
+                onUnlink = viewModel::unlinkFromLoan,
+                onNewLoan = { openWith { navigation().loans.onNewLoan(it) } },
+            ),
     )
 }

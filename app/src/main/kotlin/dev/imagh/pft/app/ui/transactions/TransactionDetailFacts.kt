@@ -31,6 +31,7 @@ import java.time.format.FormatStyle
 private class Fact(
     val label: String,
     val value: String,
+    val onClick: (() -> Unit)? = null,
 )
 
 /**
@@ -38,11 +39,20 @@ private class Fact(
  * time in the user's zone, the category, tags and note of a single item, the budgets, the note, the bank reference
  * and the status. A value that is not set is left out, never shown as blank. Names come from [TransactionDetailUiState.names]
  * (archived ones included); one that is missing reads as the unknown word, never as an id.
+ *
+ * The **Loan** fact (slice F7a) sits after the budgets: "EMI · Home loan" or "Converted to EMI · iPhone EMI". It is a
+ * button that calls [onOpenLoan] with the loan's id, unless the loan was deleted: then it reads "deleted loan" in the
+ * name's place and is plain text.
+ *
+ * @param state what to show.
+ * @param detail the transaction.
+ * @param onOpenLoan opens the detail of the loan the transaction is linked to.
  */
 @Composable
 internal fun FactsSection(
     state: TransactionDetailUiState,
     detail: TransactionDetail,
+    onOpenLoan: (String) -> Unit = {},
 ) {
     val zone = state.zone
     val formatter =
@@ -51,8 +61,9 @@ internal fun FactsSection(
         accountFacts(state, detail, formatter) +
             itemFacts(state, detail) +
             budgetFacts(state, detail) +
+            loanFacts(state.loanFact, onOpenLoan) +
             noteFacts(detail)
-    GroupedSection { facts.forEach { fact -> row { FactRow(fact) } } }
+    GroupedSection { facts.forEach { fact -> row(onClick = fact.onClick) { FactRow(fact) } } }
 }
 
 /** The account (a transfer's two) and the date and time; a name the lookups do not have reads as the unknown word. */
@@ -123,6 +134,28 @@ private fun budgetFacts(
             .sortedWith(TAG_ORDER)
             .joinToString(", ")
     return listOf(Fact(stringResource(R.string.transaction_detail_budgets), names))
+}
+
+/**
+ * The loan the transaction is an EMI of or was converted into (slice F7a), or nothing without a link. A loan that is
+ * gone has no name, so [LoanFact.name] is replaced by the "deleted loan" words and the row cannot be tapped.
+ */
+@Composable
+private fun loanFacts(
+    fact: LoanFact?,
+    onOpenLoan: (String) -> Unit,
+): List<Fact> {
+    if (fact == null) return emptyList()
+    val name = fact.name ?: stringResource(R.string.transaction_loan_deleted)
+    val value =
+        stringResource(if (fact.converted) R.string.transaction_loan_converted else R.string.transaction_loan_emi, name)
+    return listOf(
+        Fact(
+            stringResource(R.string.transaction_detail_loan),
+            value,
+            onClick = { onOpenLoan(fact.loanId) }.takeIf { fact.tappable },
+        ),
+    )
 }
 
 /** The note, the bank reference and the status; an unset one is left out. */
