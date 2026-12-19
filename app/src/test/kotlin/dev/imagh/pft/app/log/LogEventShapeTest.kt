@@ -29,6 +29,7 @@ class LogEventShapeTest {
             LogEvent.EntityActionFailed(EntityKind.TRANSACTION, EntityAction.VERIFY),
             LogEvent.EntitySaveFailed(EntityKind.TRANSACTION),
             LogEvent.EntityActionFailed(EntityKind.BUDGET, EntityAction.DELETE),
+            LogEvent.EntitySaveFailed(EntityKind.LOAN),
             LogEvent.RecurringCatchUpRan(
                 created = 1,
                 pending = 2,

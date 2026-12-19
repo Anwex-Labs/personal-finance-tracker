@@ -106,4 +106,16 @@ class FieldErrorMessageTest {
         show(FieldError.StartTooOld(366))
         compose.onNodeWithText("The first date can be at most 366 days ago").assertIsDisplayed()
     }
+
+    @Test
+    fun `InvalidRate asks for a rate from 0 to 100 with at most two decimals`() {
+        show(FieldError.InvalidRate)
+        compose.onNodeWithText("Enter a rate from 0 to 100 with at most two decimals").assertIsDisplayed()
+    }
+
+    @Test
+    fun `SetEmisPaid asks how many EMIs were already paid`() {
+        show(FieldError.SetEmisPaid)
+        compose.onNodeWithText("Set how many EMIs were already paid").assertIsDisplayed()
+    }
 }

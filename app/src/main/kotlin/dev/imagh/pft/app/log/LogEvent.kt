@@ -140,6 +140,9 @@ enum class EntityKind {
 
     /** A recurring rule or subscription, or one of its dates (slice E, the Recurring screen's confirm sheet). */
     RECURRING_RULE,
+
+    /** A loan (slice F, first emitted by the loan form's failed save). */
+    LOAN,
 }
 
 /**

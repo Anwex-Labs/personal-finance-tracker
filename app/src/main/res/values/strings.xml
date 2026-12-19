@@ -130,6 +130,9 @@
     <string name="field_out_of_range">Enter a whole number from %1$d to %2$d</string>
     <string name="field_unavailable">No longer available. Choose another</string>
     <string name="field_start_too_old">The first date can be at most %1$d days ago</string>
+    <!-- The loan form: a rate in percent (0 to 100, at most two decimals), and a first unpaid EMI too far back. -->
+    <string name="field_invalid_rate">Enter a rate from 0 to 100 with at most two decimals</string>
+    <string name="field_set_emis_paid">Set how many EMIs were already paid</string>
     <!-- Date field (DateField): the dialog's two buttons. -->
     <string name="date_picker_ok">OK</string>
     <string name="date_picker_cancel">Cancel</string>
