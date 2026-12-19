@@ -312,7 +312,8 @@ class LoanDetailFlowTest {
         show()
         openDetail()
         nodesSaying("Instalment 01") shouldBe 1
-        nodesSaying("₹25,000.00") shouldBe 3
+        // The hero, the two EMI rows and the History's "Created" entry (it says "EMI ₹25,000.00").
+        nodesSaying("₹25,000.00") shouldBe 4
         linked(loan).size shouldBe 2
 
         tap("Confirm early")
@@ -329,8 +330,8 @@ class LoanDetailFlowTest {
         occurrences(loan).single().state shouldBe OccurrenceState.CREATED
         // Three rows under EMIs now: the two by hand and the confirmed one, which comes first (it is the newest).
         compose.onNodeWithText("EMIs").assertIsDisplayed()
-        // The hero and three rows say the EMI; the two by hand are still there.
-        nodesSaying("₹25,000.00") shouldBe 4
+        // The hero, three rows and the History's "Created" entry say the EMI; the two by hand are still there.
+        nodesSaying("₹25,000.00") shouldBe 5
         nodesSaying("Instalment ") shouldBe 2
     }
 

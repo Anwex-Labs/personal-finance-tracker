@@ -220,7 +220,10 @@ internal class LoanDetailViewModel(
                             services.loanSchedules,
                             services.recurringOverview,
                             services.transactions,
-                        ) { NameLookups.read(services.accounts, services.categories, services.tags) },
+                            LoanDetailLookups(
+                                LoanHistorySource(services.auditQueries, services.identity, services.recordNames),
+                            ) { NameLookups.read(services.accounts, services.categories, services.tags) },
+                        ),
                         services.loanSchedules,
                         services.recurringCatchUp,
                         clock,

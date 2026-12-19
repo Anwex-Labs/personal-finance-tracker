@@ -10,6 +10,8 @@ import dev.imagh.pft.app.testing.closeWhenIdle
 import dev.imagh.pft.app.ui.transactions.NameLookups
 import dev.imagh.pft.ledger.audit.AuditEntry
 import dev.imagh.pft.ledger.audit.AuditLog
+import dev.imagh.pft.ledger.audit.AuditQueries
+import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.loan.Loan
 import dev.imagh.pft.ledger.loan.LoanDraft
 import dev.imagh.pft.ledger.tx.TransactionRunner
@@ -50,6 +52,9 @@ internal abstract class LoanDetailViewModelTestBase {
     /** The reads' own transactions: one per read of the detail. */
     protected val readRuns = CountingRunner(kit.runner)
 
+    /** The audit queries as the History reads them, counting how many loans' history were asked for. */
+    protected val historyReads = CountingAuditQueries(kit.auditQueries)
+
     protected val reads =
         LoanDetailReads(
             readRuns,
@@ -57,7 +62,10 @@ internal abstract class LoanDetailViewModelTestBase {
             kit.loanSchedules,
             kit.recurringOverview,
             kit.transactions,
-        ) { NameLookups.read(kit.accounts, kit.categories, kit.tags) }
+            LoanDetailLookups(
+                LoanHistorySource(historyReads, kit.identity, kit.recordNames),
+            ) { NameLookups.read(kit.accounts, kit.categories, kit.tags) },
+        )
 
     @Before
     fun start() {
@@ -84,6 +92,19 @@ internal abstract class LoanDetailViewModelTestBase {
         override suspend fun <T> inTransaction(block: suspend () -> T): T {
             runs++
             return real.inTransaction(block)
+        }
+    }
+
+    /** The real audit queries, counting the loan histories asked for. */
+    protected class CountingAuditQueries(
+        private val real: AuditQueries,
+    ) : AuditQueries by real {
+        var loanReads = 0
+            private set
+
+        override suspend fun forLoan(id: LoanId): List<AuditEntry> {
+            loanReads++
+            return real.forLoan(id)
         }
     }
 

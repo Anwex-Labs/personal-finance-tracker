@@ -6,10 +6,10 @@ import dev.imagh.pft.app.ui.common.HistoryRefs
 import dev.imagh.pft.app.ui.common.OLDEST_FIRST
 import dev.imagh.pft.app.ui.common.entryOf
 import dev.imagh.pft.app.ui.common.ids
+import dev.imagh.pft.app.ui.common.storedDayOrNull
 import dev.imagh.pft.budget.period.PeriodType
 import dev.imagh.pft.ledger.audit.AuditAction
 import dev.imagh.pft.ledger.audit.AuditEntry
-import java.time.DateTimeException
 import java.time.LocalDate
 
 /** The audit `entityType` of a budget's own rows. */
@@ -199,7 +199,7 @@ private class Rendering(
         }
 
     private fun revisionCreated(row: AuditEntry): Shown? {
-        val from = dayOrNull(row.newValue(EFFECTIVE_FROM))
+        val from = storedDayOrNull(row.newValue(EFFECTIVE_FROM))
         val amount = row.newValue(LIMIT)
         val before = limits.values.limitBefore(from)
         limits[row.entityId] = Limit(from, amount)
@@ -239,12 +239,4 @@ private fun Collection<Limit>.limitBefore(from: LocalDate?): String? =
         mapNotNull { limit -> limit.from?.takeIf { it < day }?.let { it to limit.amount } }
             .maxByOrNull { it.first }
             ?.second
-    }
-
-private fun dayOrNull(raw: String?): LocalDate? =
-    try {
-        raw?.let(LocalDate::parse)
-    } catch (_: DateTimeException) {
-        // Stored text is untrusted like any input: a day that does not read is left out, never shown raw.
-        null
     }

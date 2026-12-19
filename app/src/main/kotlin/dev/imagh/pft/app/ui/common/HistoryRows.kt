@@ -10,7 +10,9 @@ import dev.imagh.pft.ledger.ids.UserId
 import dev.imagh.pft.ledger.query.RecordNames
 import dev.imagh.pft.money.Paise
 import dev.imagh.pft.money.PaiseFormat
+import java.time.DateTimeException
 import java.time.Instant
+import java.time.LocalDate
 
 /**
  * The names a history needs, looked up by the id text the audit rows hold. Built by the ViewModel from a history
@@ -123,6 +125,17 @@ internal fun moneyText(
     raw: String?,
     unknown: String,
 ): String = raw?.toLongOrNull()?.let { PaiseFormat.format(Paise(it)) } ?: unknown
+
+/**
+ * The day a stored `yyyy-MM-dd` text holds, or null when it is missing or does not read: stored text is untrusted like
+ * any input, so a day that does not read is left out, never shown raw.
+ */
+internal fun storedDayOrNull(raw: String?): LocalDate? =
+    try {
+        raw?.let(LocalDate::parse)
+    } catch (_: DateTimeException) {
+        null
+    }
 
 /**
  * These names ignoring case, then exactly, a record with no name (null) last and read as [unknown]. A total order,

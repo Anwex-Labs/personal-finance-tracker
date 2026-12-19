@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import dev.imagh.pft.R
+import dev.imagh.pft.app.ui.common.AuditHistoryList
 import dev.imagh.pft.app.ui.common.FactsSection
 import dev.imagh.pft.app.ui.common.GroupedSection
 import dev.imagh.pft.app.ui.common.GroupedSectionScope
@@ -27,17 +28,22 @@ import dev.imagh.pft.app.ui.transactions.ActionText
 import dev.imagh.pft.app.ui.transactions.NameLookups
 import dev.imagh.pft.app.ui.transactions.SectionHeading
 import dev.imagh.pft.app.ui.transactions.TransactionRowMapper
+import dev.imagh.pft.app.ui.transactions.historyTexts
 import dev.imagh.pft.app.ui.transactions.rowTexts
 import dev.imagh.pft.ledger.query.LedgerEntry
+import java.time.ZoneId
 
 /**
  * The detail's body under the header, as lazy items: the status chips, how far the loan has got, the Next EMI (or
- * "Set up EMI schedule"), the "Close loan" prompt of an all-paid loan, the facts, the EMIs and the purchase converted
- * into the loan. [working] switches the buttons off while an action is in flight; [names] are what a row points at.
+ * "Set up EMI schedule"), the "Close loan" prompt of an all-paid loan, the facts, the EMIs, the purchase converted
+ * into the loan and, last, the History. [working] switches the buttons off while an action is in flight; [read] has
+ * the names a row points at and the audit rows behind the History (none draws no section) and [zone] is the zone the
+ * History's times are shown in.
  */
 internal fun LazyListScope.loanDetailBody(
     model: LoanDetailModel,
-    names: NameLookups,
+    read: LoanDetailRead,
+    zone: ZoneId,
     working: Boolean,
     actions: LoanDetailActions,
 ) {
@@ -52,14 +58,33 @@ internal fun LazyListScope.loanDetailBody(
         Column(Modifier.padding(top = PftTheme.spacing.lg)) { FactsSection(model.facts.map { it.label to it.value }) }
     }
     if (model.emis.isNotEmpty()) {
-        item(key = "emis") { Entries(R.string.loan_detail_emis_header, model.emis, names, actions, model.earlier) }
+        item(key = "emis") { Entries(R.string.loan_detail_emis_header, model.emis, read.names, actions, model.earlier) }
     }
     if (model.converted.isNotEmpty()) {
         item(
             key = "converted",
-        ) { Entries(R.string.loan_detail_converted_header, model.converted, names, actions, null) }
+        ) { Entries(R.string.loan_detail_converted_header, model.converted, read.names, actions, null) }
     }
+    item(key = "history") { History(read.history, zone) }
     item(key = "end") { Spacer(Modifier.height(PftTheme.spacing.xl)) }
+}
+
+/** The loan's history, newest first, under its heading, drawn by the shared block; nothing when there is none. */
+@Composable
+private fun History(
+    read: LoanHistoryRead?,
+    zone: ZoneId,
+) {
+    if (read == null) return
+    val words = rememberLoanDetailWords()
+    val moment = historyTexts(zone).moment
+    val texts = loanHistoryTexts(words, moment)
+    val entries = remember(read, texts) { LoanHistoryMapper.toHistory(read.entries, read.names, texts) }
+    if (entries.isEmpty()) return
+    Column {
+        SectionHeading(stringResource(R.string.loan_detail_history))
+        AuditHistoryList(entries)
+    }
 }
 
 /** A grouped island with room above it. */

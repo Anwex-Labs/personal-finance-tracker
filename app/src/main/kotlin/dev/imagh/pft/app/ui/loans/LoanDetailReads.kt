@@ -12,6 +12,18 @@ import dev.imagh.pft.recurring.loan.LoanScheduleService
 import java.time.LocalDate
 
 /**
+ * The side reads of the loan detail, grouped to keep [LoanDetailReads] small.
+ *
+ * @property history the audit rows of a loan and the names they point at (the History section, F6d). Read only once
+ *   the loan is found, so an id that names no live loan reads nothing from the audit trail.
+ * @property names every account, category and tag a row or the schedule can point at, archived ones included.
+ */
+internal class LoanDetailLookups(
+    val history: LoanHistorySource,
+    val names: suspend () -> NameLookups,
+)
+
+/**
  * What the loan detail reads (slice F6c, plan FD8, FD11), in **one transaction**, so the loan, its progress, its EMIs,
  * its schedule and its next date, and the names a row points at all come from one moment. Reads only: nothing is
  * generated or written, and nothing is logged.
@@ -22,7 +34,7 @@ import java.time.LocalDate
  * @param recurring core's detail of a rule: its next date. Also what the confirm sheet reads why a date cannot be
  *   added from.
  * @param transactions gives an EMI its lines, which a row needs.
- * @param names every account, category and tag a row or the schedule can point at, archived ones included.
+ * @param lookups the names and the audit rows the detail points at.
  */
 internal class LoanDetailReads(
     private val runner: TransactionRunner,
@@ -30,7 +42,7 @@ internal class LoanDetailReads(
     private val schedules: LoanScheduleService,
     val recurring: RecurringOverview,
     private val transactions: TransactionService,
-    private val names: suspend () -> NameLookups,
+    private val lookups: LoanDetailLookups,
 ) {
     /**
      * Loan [id] as of [today], or null when there is no such live loan. A loan whose rows are corrupt is not caught:
@@ -47,7 +59,8 @@ internal class LoanDetailReads(
                     schedule = schedules.scheduleOf(id)?.let { recurring.detail(it.meta.id, today) },
                     emis = detail.emis.mapNotNull { entryOf(it) },
                     converted = detail.converted.mapNotNull { entryOf(it) },
-                    names = names(),
+                    names = lookups.names(),
+                    history = lookups.history.read(id),
                 )
             }
         }

@@ -6,6 +6,7 @@ import dev.imagh.pft.app.ui.common.HistoryRefs
 import dev.imagh.pft.app.ui.common.OLDEST_FIRST
 import dev.imagh.pft.app.ui.common.entryOf
 import dev.imagh.pft.app.ui.common.ids
+import dev.imagh.pft.app.ui.common.storedDayOrNull
 import dev.imagh.pft.ledger.audit.AuditAction
 import dev.imagh.pft.ledger.audit.AuditEntry
 import dev.imagh.pft.ledger.audit.AuditSource
@@ -135,16 +136,13 @@ private typealias Shown = Pair<String, List<String>>
 private fun AuditEntry.isResume(): Boolean =
     entityType == RULE && action == AuditAction.UPDATE && changes[STATUS]?.new == ACTIVE
 
-/** A stored `yyyy-MM-dd` day, or null when it is missing or is not one. */
-private fun String?.asDate(): LocalDate? = this?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-
 /**
  * The due dates this resume row can have skipped: strictly after the day the rule had stopped (its `status_since`
  * before the change) and strictly before the day it resumed in [zone], as `RecurringService.resume` writes them. Null
  * when the row does not say when the rule stopped, so nothing is claimed for it.
  */
 private fun AuditEntry.resumeGap(zone: ZoneId): ClosedRange<LocalDate>? {
-    val stopped = changes[STATUS_SINCE]?.old.asDate() ?: return null
+    val stopped = storedDayOrNull(changes[STATUS_SINCE]?.old) ?: return null
     val first = stopped.plusDays(1)
     val last = at.atZone(zone).toLocalDate().minusDays(1)
     return first..last
@@ -167,7 +165,7 @@ private fun AuditEntry.isSkippedWith(
         userId == resume.userId &&
         deviceId == resume.deviceId &&
         !at.isAfter(resume.at.plus(RESUME_FOLD_WINDOW)) &&
-        changes[DUE_DATE]?.new.asDate()?.let { it in gap } == true
+        storedDayOrNull(changes[DUE_DATE]?.new)?.let { it in gap } == true
 
 /**
  * One run of [RecurringHistoryMapper.toHistory]: it remembers each date's due date from the row that created it

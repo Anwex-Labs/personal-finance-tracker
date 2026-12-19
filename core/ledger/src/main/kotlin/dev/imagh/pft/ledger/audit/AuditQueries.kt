@@ -1,12 +1,14 @@
 package dev.imagh.pft.ledger.audit
 
 import dev.imagh.pft.ledger.ids.BudgetId
+import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.RecurringRuleId
 import dev.imagh.pft.ledger.ids.TransactionId
 
 /**
- * The read side of the audit trail for one transaction (slice C D5), one budget (slice D D4e) or one recurring rule
- * (slice E E4e): the persistence boundary behind the detail screens' history. Implemented with Room in `app`.
+ * The read side of the audit trail for one transaction (slice C D5), one budget (slice D D4e), one recurring rule
+ * (slice E E4e) or one loan (slice F F6d): the persistence boundary behind the detail screens' history. Implemented
+ * with Room in `app`.
  */
 interface AuditQueries {
     /**
@@ -34,4 +36,13 @@ interface AuditQueries {
      * record that happens to share an id, are never returned. An unknown id gives an empty list.
      */
     suspend fun forRecurringRule(id: RecurringRuleId): List<AuditEntry>
+
+    /**
+     * Every audit entry about loan [id] (plan FD14, F6d): its own (`loan`) rows only, a loan having no child
+     * records of its own to audit (an EMI is an ordinary transaction with its own history). The entries of a
+     * **deleted** loan are still returned. Oldest first; ties on time are broken by the entry's own id, so the
+     * order is total. Entries of any other loan, or of another kind of record that happens to share the id, are
+     * never returned. An unknown id gives an empty list.
+     */
+    suspend fun forLoan(id: LoanId): List<AuditEntry>
 }
