@@ -7,6 +7,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import dev.imagh.pft.app.di.AppServices
+import dev.imagh.pft.app.ui.transactions.DetailLoanNavigation
 import dev.imagh.pft.app.ui.transactions.Returned
 import dev.imagh.pft.app.ui.transactions.TransactionDetailNavigation
 import dev.imagh.pft.app.ui.transactions.TransactionDetailRoute
@@ -110,6 +111,8 @@ internal fun NavGraphBuilder.transactionEditRoute(
  *   underneath, which says "That transaction no longer exists". The edit form leaves the same flag on this entry
  *   when its transaction vanished; this screen forwards it the same way.
  * - **Delete** pops after leaving the deleted id as [TRANSACTION_DELETED] on the entry underneath, which offers Undo.
+ * - **Loans (slice F7a).** The Loan fact pushes that loan's detail; "New loan from this purchase" pushes the loan form
+ *   with `convert=<this transaction's id>`. Both come back here, which reads again on resume.
  */
 internal fun NavGraphBuilder.transactionDetailRoute(
     navController: NavController,
@@ -147,6 +150,11 @@ internal fun NavGraphBuilder.transactionDetailRoute(
                     navController.previousBackStackEntry?.savedStateHandle?.set(TRANSACTION_DELETED, id)
                     navController.popBackStack()
                 },
+                loans =
+                    DetailLoanNavigation(
+                        onOpenLoan = { navController.navigate(loanDetail(it)) },
+                        onNewLoan = { navController.navigate(loanEdit(convert = it)) },
+                    ),
             ),
             missing = missing,
         )

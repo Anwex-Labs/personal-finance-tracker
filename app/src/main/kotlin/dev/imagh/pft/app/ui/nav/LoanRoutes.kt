@@ -100,7 +100,12 @@ private fun NavGraphBuilder.loanEditRoute(
 ) {
     composable(
         Routes.LOAN_EDIT,
-        arguments = listOf(stringArgument(Routes.ARG_ID), stringArgument(Routes.ARG_SCHEDULE)),
+        arguments =
+            listOf(
+                stringArgument(Routes.ARG_ID),
+                stringArgument(Routes.ARG_SCHEDULE),
+                stringArgument(Routes.ARG_CONVERT),
+            ),
     ) { entry ->
         LoanEditRoute(
             services,
@@ -108,6 +113,8 @@ private fun NavGraphBuilder.loanEditRoute(
             // Untrusted: only compared as text against stored ids, never trusted to be one.
             loanId = entry.arguments?.getString(Routes.ARG_ID),
             scheduleMode = entry.arguments?.getString(Routes.ARG_SCHEDULE) == SCHEDULE_ON,
+            // Untrusted too: the ViewModel accepts only a transaction id it can convert.
+            convert = entry.arguments?.getString(Routes.ARG_CONVERT),
             navigation =
                 LoanEditNavigation(
                     done = { navController.popBackStack() },
@@ -118,7 +125,7 @@ private fun NavGraphBuilder.loanEditRoute(
     }
 }
 
-/** An optional text argument (`id`, `schedule`): absent is null. */
+/** An optional text argument (`id`, `schedule`, `convert`): absent is null. */
 private fun stringArgument(name: String) =
     navArgument(name) {
         type = NavType.StringType

@@ -76,8 +76,9 @@ internal data class EditChoices(
  *   at all. The route then leaves the screen.
  * @property type expense, income or transfer: decides the fields shown and what is saved.
  * @property typeOptions the types the user may switch between, in the order shown: all three when creating,
- *   expense and income when editing one of those, and none when editing a transfer (a transfer never becomes
- *   an expense or the other way round).
+ *   expense and income when editing one of those (expense only for an EMI of a loan or a purchase converted into
+ *   one, which core will not make an income), and none when editing a transfer (a transfer never becomes an
+ *   expense or the other way round).
  * @property amount the amount in rupees as typed, with its error.
  * @property accountId the account the money moved on (a transfer's source), or null while none is chosen.
  * @property accountError why the account is refused, or null.

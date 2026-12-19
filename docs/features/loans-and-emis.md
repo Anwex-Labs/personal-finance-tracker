@@ -27,7 +27,7 @@ exists shows "That loan no longer exists".
 - **Screen reader.** A row is read as one: the name, the line, the pill, and "left to pay, ₹51,00,000.00" for the
   figure (the caption replaces the word "Balance"); the bar says only its percentage.
 
-**Not built yet (later steps):** linking an expense to a loan from the transaction detail (F7a and later).
+**Linking an expense to a loan** is done from the transaction's own screen (see *Loan actions on a transaction* below).
 
 Goldens: `loans-list-light`, `loans-list-closed-dark`, `loans-empty-light`, `loans-list-large-text-light`.
 
@@ -124,13 +124,40 @@ Tap a loan on the Loans list. The screen shows:
     is not set reads "none" and a value that cannot be read reads "unknown"; raw stored text is never shown.
   - **Closed** and **Reopened** (read from the loan's closed day being set or cleared), **Deleted** and **Restored**.
   - Confirm early and Skip add or skip an EMI but write no loan row, so History does not change. An EMI's link to the loan
-    shows in that transaction's own history (F7a), not here.
+    shows in that transaction's own history ("Linked to loan Home loan"), not here.
 
 Editing a loan that has a schedule: the tenure must stay above the EMIs the schedule starts after (the EMIs paid before
 tracking, or more when it was added late), and the form says so before you save.
 
 Goldens: `loan-detail-{schedule-light,schedule-dark,schedule-large-text-light,no-schedule-light,closed-light,all-paid-light,no-tenure-light,converted-light}`
 and `loan-edit-schedule-{light,dark,too-old-light}`, `loan-detail-history-{light,dark,large-text-light}`.
+
+## Loan actions on a transaction (F7a)
+
+Open an expense and its **More options** menu (top right) offers the loan actions. An income or a transfer has no
+such menu.
+
+- **Link to a loan.** Opens a list of your open loans, by name; tap one and the expense becomes one of its EMIs. The
+  transaction shows a **Loan** fact, "EMI · Home loan", and the loan's EMIs list gains it. Tapping the fact opens the loan.
+- **Converted to EMI.** For a purchase you moved onto an EMI (a phone bought on a card). Pick the loan the same way,
+  and the fact reads "Converted to EMI · iPhone EMI". The purchase stops counting in the budgets and spending the EMIs
+  now carry.
+- **New loan from this purchase** (the last row of the Converted to EMI list, and the only row when you have no open
+  loans). Opens the new-loan form already filled in: the lender (the card's issuer, else the account's name), the
+  principal (the purchase amount), the first EMI a month after the purchase, and **Pays from** (the purchase's account
+  while it is active). You enter the EMI amount and the tenure. Saving creates the loan and converts the purchase together.
+- **Unlink from loan.** Offered once linked or converted; it removes the fact and, for a converted purchase, makes the
+  purchase count again.
+- **A deleted loan.** The fact reads "EMI · deleted loan" (or "Converted to EMI · deleted loan"): plain text, not tappable,
+  and Unlink is still offered.
+- **The edit form.** An expense that is linked or converted can only stay an Expense in the edit form (Income is not offered).
+- **History.** "Linked to loan Home loan", "Unlinked from loan", "Converted to EMI · iPhone EMI", "Conversion undone";
+  a loan that cannot be found reads "unknown".
+- **If the screen is out of date.** Another action may have changed things since it opened. The screen then says
+  "Unlink it from its loan first" or "Only an expense can be linked to a loan", and reads again; a loan that has since
+  been deleted is simply no longer offered. If the purchase was linked or turned into an income while the new-loan form
+  was open, saving shows the same kind of message on the form and creates nothing.
+- **TalkBack.** The menu and each picker row are buttons at least 48dp tall; the Loan fact is read once.
 
 ## What a loan holds
 
@@ -153,8 +180,7 @@ An expense can be tied to a loan in two ways: as one of the loan's **EMIs**, or 
 the loan (a phone bought on a card, then moved to EMI). It cannot be both, and only an expense can be either: an income or
 a transfer is refused. A link can be moved to another loan or removed, and a closed loan can still be linked (a last EMI
 entered late); a deleted loan cannot. Once an expense is linked it can still be edited (amount, title, items), but it can no
-longer be made an income until it is unlinked. **No user-facing behaviour yet**: no screen offers a link until the
-transaction detail gains its loan actions.
+longer be made an income until it is unlinked. The transaction's screen offers these (F7a, below).
 
 ## Loan reads (F4)
 

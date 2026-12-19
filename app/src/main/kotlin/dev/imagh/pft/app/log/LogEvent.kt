@@ -191,6 +191,15 @@ enum class EntityAction {
 
     /** Open a closed loan again, resuming its EMI schedule (slice F F6c). */
     REOPEN,
+
+    /** Make an expense an EMI of a loan, from the transaction's detail (slice F F7a). */
+    LINK_LOAN,
+
+    /** Clear a transaction's link to a loan, an EMI's or a converted purchase's (slice F F7a). */
+    UNLINK_LOAN,
+
+    /** Mark a purchase as converted into a loan's EMIs (slice F F7a). */
+    CONVERT,
 }
 
 /**

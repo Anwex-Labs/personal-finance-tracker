@@ -36,8 +36,8 @@ import dev.imagh.pft.ledger.validation.Validation
  * It also has one read, [emiCount], which `:core:recurring` uses to start a late-added EMI schedule after the EMIs a
  * loan already has.
  *
- * No `ui/` code calls this yet: F7a's transaction detail will (link, convert, unlink), and catch-up in
- * `:core:recurring` links the EMIs it generates. Nothing here logs or puts user text in an error (CLAUDE.md §3.7).
+ * The transaction detail calls it (F7a: link, convert, unlink), and catch-up in `:core:recurring` links the EMIs it
+ * generates. Nothing here logs or puts user text in an error (CLAUDE.md §3.7).
  *
  * @param writer the audited write path.
  * @param transactions the transaction store.

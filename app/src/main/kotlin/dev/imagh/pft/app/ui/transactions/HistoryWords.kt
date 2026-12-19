@@ -26,7 +26,11 @@ internal fun historyTexts(zone: ZoneId): HistoryTexts {
     return remember(resources, configuration, zone) { buildHistoryTexts(resources, zone) }
 }
 
-private fun buildHistoryTexts(
+/**
+ * The history's words read from [resources], dates formatted in [zone]. Internal so a test can pin the real strings;
+ * screens use [historyTexts].
+ */
+internal fun buildHistoryTexts(
     resources: Resources,
     zone: ZoneId,
 ): HistoryTexts {
@@ -79,6 +83,13 @@ private fun buildHistoryTexts(
                 date = { day.format(it) },
                 time = { moment.format(it) },
                 byline = { user, device -> text(R.string.history_byline, user, device) },
+            ),
+        loans =
+            LoanLinkWords(
+                linked = { text(R.string.history_loan_linked, it) },
+                unlinked = text(R.string.history_loan_unlinked),
+                converted = { text(R.string.history_loan_converted, it) },
+                conversionUndone = text(R.string.history_loan_conversion_undone),
             ),
     )
 }

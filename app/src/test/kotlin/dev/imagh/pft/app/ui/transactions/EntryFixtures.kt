@@ -9,6 +9,7 @@ import dev.imagh.pft.ledger.ids.AccountId
 import dev.imagh.pft.ledger.ids.CategoryId
 import dev.imagh.pft.ledger.ids.DeviceId
 import dev.imagh.pft.ledger.ids.EntityId
+import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.TagId
 import dev.imagh.pft.ledger.ids.TransactionId
 import dev.imagh.pft.ledger.ids.TransactionLineId
@@ -69,6 +70,8 @@ internal object EntryFixtures {
         direction: Direction = if (type == TransactionType.INCOME) Direction.IN else Direction.OUT,
         group: String? = null,
         occurredAt: Instant = at,
+        loanId: LoanId? = null,
+        neutralisedByLoanId: LoanId? = null,
     ) = LedgerTransaction(
         meta = meta(TransactionId(id)),
         type = type,
@@ -84,6 +87,8 @@ internal object EntryFixtures {
         sourceMessageId = null,
         accountFragment = null,
         transferGroupId = group,
+        loanId = loanId,
+        neutralisedByLoanId = neutralisedByLoanId,
     )
 
     fun line(

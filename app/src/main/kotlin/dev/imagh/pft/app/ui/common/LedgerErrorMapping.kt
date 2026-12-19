@@ -1,5 +1,7 @@
 package dev.imagh.pft.app.ui.common
 
+import androidx.annotation.StringRes
+import dev.imagh.pft.R
 import dev.imagh.pft.ledger.validation.LedgerError
 
 /**
@@ -58,12 +60,26 @@ fun LedgerError.toFieldError(): FieldError? =
         // An EMI rule edited, deleted or restored through the recurring screens (slice F, FD9): those screens do not
         // offer it (F8 sends the user to the loan), so this is a guard with a form-level message, never a field.
         is LedgerError.ManagedByLoan,
-        // An EMI or converted purchase edited into an income, or linked the other way (slice F, FD4, FD5): no screen
-        // can do either until the transaction detail offers loan actions (F7), which says "Unlink it from its loan
-        // first" or hides the action. A guard now, with a form-level message and no field.
+        // An EMI or converted purchase linked the other way (slice F, FD4, FD5): the transaction detail offers Link and
+        // Convert to an unlinked expense only, so this is a stale screen; its form-level text is [formMessageRes]'s.
+        // (The edit form no longer offers Income for a linked expense, so it cannot reach this by editing.)
         is LedgerError.LoanLinked,
-        // An income offered to a loan as an EMI or a converted purchase: the loan actions (F7) are offered on an
-        // expense only, so this is a guard, never a field.
+        // An income offered to a loan as an EMI or a converted purchase: the detail offers the loan actions on an
+        // expense only, so this is a stale screen, never a field; its text is [formMessageRes]'s.
         is LedgerError.NotLinkable,
         -> null
+    }
+
+/**
+ * The fixed, form-level message for the two answers a stale transaction detail gets from the loan links (slice F7a):
+ * "Unlink it from its loan first" ([LedgerError.LoanLinked]) and "Only an expense can be linked to a loan"
+ * ([LedgerError.NotLinkable]); null for every other error (they have a field, or a message of their own). The texts
+ * are fixed: they carry no name, no amount and none of the error's text.
+ */
+@StringRes
+internal fun LedgerError.formMessageRes(): Int? =
+    when (this) {
+        is LedgerError.LoanLinked -> R.string.error_loan_linked
+        is LedgerError.NotLinkable -> R.string.error_not_linkable
+        else -> null
     }

@@ -1,5 +1,6 @@
 package dev.imagh.pft.app.ui.common
 
+import dev.imagh.pft.R
 import dev.imagh.pft.ledger.validation.LedgerError
 import dev.imagh.pft.ledger.validation.Validation
 import dev.imagh.pft.money.Paise
@@ -95,40 +96,51 @@ class FieldStateTest {
         assertSame(FieldError.Duplicate, LedgerError.DuplicateName("category").toFieldError())
     }
 
+    private val formLevel: List<LedgerError> =
+        listOf(
+            LedgerError.NotInitialised(),
+            LedgerError.IdentityCorrupt(),
+            LedgerError.AlreadyInitialised(),
+            LedgerError.AmountNotPositive(),
+            LedgerError.AmountTooLarge(Paise(1)),
+            LedgerError.NotFound("account"),
+            LedgerError.Deleted("account"),
+            LedgerError.Archived("account"),
+            LedgerError.InvalidSettingKey(),
+            LedgerError.SettingValueTooLong(10),
+            LedgerError.DepthExceeded(),
+            LedgerError.KindMismatch(),
+            LedgerError.HasChildren(),
+            LedgerError.InvalidOrder(),
+            LedgerError.InvalidIcon(),
+            LedgerError.SystemCategoryProtected(),
+            LedgerError.BreakdownMismatch(),
+            LedgerError.TooManyLines(50),
+            LedgerError.DuplicateLine(),
+            LedgerError.IsTransfer(),
+            LedgerError.SameAccount(),
+            LedgerError.TransferCannotBeItemised(),
+            LedgerError.InvalidRange(),
+            LedgerError.NotAssignable(),
+            LedgerError.AlreadyHandled(),
+            LedgerError.ManagedByLoan(),
+            LedgerError.LoanLinked(),
+            LedgerError.NotLinkable(),
+        )
+
     @Test
     fun `form-level errors map to null`() {
-        val formLevel: List<LedgerError> =
-            listOf(
-                LedgerError.NotInitialised(),
-                LedgerError.IdentityCorrupt(),
-                LedgerError.AlreadyInitialised(),
-                LedgerError.AmountNotPositive(),
-                LedgerError.AmountTooLarge(Paise(1)),
-                LedgerError.NotFound("account"),
-                LedgerError.Deleted("account"),
-                LedgerError.Archived("account"),
-                LedgerError.InvalidSettingKey(),
-                LedgerError.SettingValueTooLong(10),
-                LedgerError.DepthExceeded(),
-                LedgerError.KindMismatch(),
-                LedgerError.HasChildren(),
-                LedgerError.InvalidOrder(),
-                LedgerError.InvalidIcon(),
-                LedgerError.SystemCategoryProtected(),
-                LedgerError.BreakdownMismatch(),
-                LedgerError.TooManyLines(50),
-                LedgerError.DuplicateLine(),
-                LedgerError.IsTransfer(),
-                LedgerError.SameAccount(),
-                LedgerError.TransferCannotBeItemised(),
-                LedgerError.InvalidRange(),
-                LedgerError.NotAssignable(),
-                LedgerError.AlreadyHandled(),
-                LedgerError.ManagedByLoan(),
-                LedgerError.LoanLinked(),
-                LedgerError.NotLinkable(),
-            )
-
         formLevel.forEach { assertNull(it.toFieldError(), it::class.simpleName) }
+    }
+
+    @Test
+    fun `only the two loan link answers have a form-level message, each its own`() {
+        assertEquals(R.string.error_loan_linked, LedgerError.LoanLinked().formMessageRes())
+        assertEquals(R.string.error_not_linkable, LedgerError.NotLinkable().formMessageRes())
+
+        val withOwnMessage = formLevel.filter { it.formMessageRes() != null }.map { it::class }
+        assertEquals(listOf(LedgerError.LoanLinked::class, LedgerError.NotLinkable::class), withOwnMessage)
+        assertNull(LedgerError.BlankName().formMessageRes())
+        assertNull(LedgerError.DuplicateName("tag").formMessageRes())
     }
 }

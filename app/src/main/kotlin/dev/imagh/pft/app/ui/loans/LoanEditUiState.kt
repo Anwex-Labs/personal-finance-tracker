@@ -1,5 +1,6 @@
 package dev.imagh.pft.app.ui.loans
 
+import androidx.annotation.StringRes
 import dev.imagh.pft.app.ui.common.FieldError
 import dev.imagh.pft.app.ui.common.FieldState
 import dev.imagh.pft.ledger.account.Account
@@ -54,6 +55,9 @@ import java.time.LocalDate
  * @property scheduleStartsAfter on an edit of a loan that has a schedule, how many EMIs that schedule starts after
  *   (the EMIs paid before tracking, plus any linked when the schedule was added late). The tenure must be above it, or
  *   the schedule would have no EMI left. Zero for a loan with no schedule and for a new loan.
+ * @property purchaseRefusal the string resource of a fixed message when core refused to convert the purchase this form
+ *   was opened for, because it was linked to a loan or became an income since (the whole save was rolled back), else
+ *   null. Cleared by the next Save.
  * @property saveFailed true after an unexpected failure to save: the screen shows a fixed "try again" message,
  *   cleared by editing a field or submitting again; the typed text is kept.
  */
@@ -83,6 +87,7 @@ internal data class LoanEditUiState(
     val scheduleMode: Boolean = false,
     val linkedEmis: Int = 0,
     val scheduleStartsAfter: Int = 0,
+    @StringRes val purchaseRefusal: Int? = null,
 ) {
     /**
      * True when the EMI schedule section is drawn: a new loan always, an edited one only if it has a schedule or was

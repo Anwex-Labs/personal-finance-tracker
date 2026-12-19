@@ -92,6 +92,21 @@ internal class ValueWords(
 )
 
 /**
+ * How a change of a transaction's loan link reads (slice F7a).
+ *
+ * @property linked the transaction became an EMI of the loan with this name ("Linked to loan Home loan").
+ * @property unlinked the transaction stopped being an EMI.
+ * @property converted the purchase was converted into the loan with this name ("Converted to EMI · iPhone EMI").
+ * @property conversionUndone the purchase is no longer converted.
+ */
+internal class LoanLinkWords(
+    val linked: (String) -> String,
+    val unlinked: String,
+    val converted: (String) -> String,
+    val conversionUndone: String,
+)
+
+/**
  * The words and formats a history needs, already translated by the screen, so the mapper stays a pure function and
  * a test needs no resources (the same split as [RowTexts]).
  */
@@ -101,4 +116,5 @@ internal class HistoryTexts(
     val changes: ChangeWords,
     val values: ValueWords,
     val moment: MomentWords,
+    val loans: LoanLinkWords,
 )
