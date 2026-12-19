@@ -61,6 +61,9 @@ Part of the digest (`docs/learnings/DIGEST.md` is the index). Each bullet ends w
 - The fake `TransactionRunner` rolls back stores and audit together, so core rollback tests are real; prove the same at real Room too (`RoomLoanScheduleIntegrationTest`) [2026-12-16]
 - A refusal test shows a composed service's transaction only when the refusal comes after a write (`create`, `edit`); for close, reopen, delete and restore nothing can be refused after the loan is written, so use a store that fails (`FailingRuleWrites`) [2026-12-16]
 - `runner.py start <worktree> <tag> :core:recurring:test` runs one core module's tests [2026-12-16]
+- A `heightIn(48.dp)` guard on a 48dp switch row survived mutation (the row's own content was already 48dp) and was deleted: assert the drawn height instead, which kills the padding that actually sets it [2026-12-18]
+- 47 clicks of "previous month" is an acceptable way to reach a past date in a flow test through the real date picker (no timing, no clock tricks) [2026-12-18]
+- A form that depends on the seeded Loan EMI category (any loan with a schedule) needs `kit.categories.seedDefaults()` in its test setup, or the save fails with a missing category [2026-12-18]
 
 ## Goldens (Roborazzi)
 - Native graphics only; `roborazzi.test.verify=true` makes `check` verify; record with `./gradlew :app:recordRoborazziDebug` (add `--tests '*FooScreenshotTest'` to record one class). Release and debug unit-test variants must render identically [2026-10-29, 2026-11-14]

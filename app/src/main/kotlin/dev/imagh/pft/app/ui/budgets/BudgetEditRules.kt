@@ -1,5 +1,6 @@
 package dev.imagh.pft.app.ui.budgets
 
+import dev.imagh.pft.app.ui.common.DigitsText
 import dev.imagh.pft.app.ui.common.FieldCheck
 import dev.imagh.pft.app.ui.common.FieldError
 import dev.imagh.pft.app.ui.common.FieldState
@@ -107,20 +108,17 @@ private fun BudgetEditUiState.withCounting(mode: CountingMode): BudgetEditUiStat
 /**
  * Checks this field's text as an alert level: a whole percent from 1 to 100 written in ASCII digits.
  *
- * The text is trimmed and read character by character (`'0'..'9'`, never `isDigit`, which also takes Arabic-Indic
- * and full-width digits), and `toIntOrNull` refuses what overflows, so no hidden character survives. Core checks the
- * stored basis points again.
+ * The text is read by [DigitsText.parseBounded] (trimmed, ASCII digits only, no overflow). Core checks the stored
+ * basis points again.
  *
  * @return the percent and this state with no error; or a null value and [FieldError.Required] (blank) or
  *   [FieldError.InvalidPercent] (anything else). The text is never altered.
  */
 internal fun FieldState.checkPercent(): FieldCheck<Int> {
-    val trimmed = text.trim()
-    val percent = trimmed.takeIf { it.all { char -> char in '0'..'9' } }?.toIntOrNull()
+    val percent = DigitsText.parseBounded(text, MIN_PERCENT..MAX_PERCENT)
     return when {
-        trimmed.isEmpty() -> FieldCheck(null, copy(error = FieldError.Required))
-        percent == null || percent !in MIN_PERCENT..MAX_PERCENT ->
-            FieldCheck(null, copy(error = FieldError.InvalidPercent))
+        text.isBlank() -> FieldCheck(null, copy(error = FieldError.Required))
+        percent == null -> FieldCheck(null, copy(error = FieldError.InvalidPercent))
         else -> FieldCheck(percent, copy(error = null))
     }
 }

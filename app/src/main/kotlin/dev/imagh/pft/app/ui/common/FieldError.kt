@@ -57,6 +57,18 @@ sealed interface FieldError {
     data class StartTooOld(
         val days: Int,
     ) : FieldError
+
+    /** A field of the loan form that has its own message (see [message]). */
+    sealed interface LoanFieldError : FieldError
+
+    /** A loan's interest rate is not a percentage from 0 to 100 with at most two decimals (the loan form). */
+    data object InvalidRate : LoanFieldError
+
+    /**
+     * A new loan's first unpaid EMI is further back than a schedule can start (the same limit as
+     * [StartTooOld]), so the user is asked to say how many EMIs were already paid; shown on that field.
+     */
+    data object SetEmisPaid : LoanFieldError
 }
 
 /** The text the user reads for this error, from string resources (never from typed content). */
@@ -75,4 +87,12 @@ internal fun FieldError.message(): String =
         is FieldError.OutOfRange -> stringResource(R.string.field_out_of_range, min, max)
         FieldError.Unavailable -> stringResource(R.string.field_unavailable)
         is FieldError.StartTooOld -> stringResource(R.string.field_start_too_old, days)
+        is FieldError.LoanFieldError -> loanMessage()
+    }
+
+@Composable
+private fun FieldError.LoanFieldError.loanMessage(): String =
+    when (this) {
+        FieldError.InvalidRate -> stringResource(R.string.field_invalid_rate)
+        FieldError.SetEmisPaid -> stringResource(R.string.field_set_emis_paid)
     }

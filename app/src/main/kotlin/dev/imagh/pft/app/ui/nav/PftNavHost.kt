@@ -207,7 +207,7 @@ private fun PftNavGraph(
             transactionDetailRoute(navController, services, clock)
             searchRoute(navController, services, clock)
             recurringRoutes(navController, services, clock, catchUpRuns)
-            loanRoutes(navController, services)
+            loanRoutes(navController, services, clock)
         }
     }
 }

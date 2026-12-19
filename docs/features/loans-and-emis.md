@@ -1,8 +1,9 @@
 # Loans and EMIs
 
-Status: **In progress (plan slice F). Built through F6a (core, database, links, the loan reads, the EMI schedule and its linking by recurring catch-up, and the read-only Loans list).**
-The one visible part is the Loans list, reached from More. There is no loan form, no loan detail, no schedule screen and
-no way to link an expense by hand yet. Later steps of the plan add them, and this page grows with them.
+Status: **In progress (plan slice F). Built through F6b (core, database, links, the loan reads, the EMI schedule and its linking by recurring catch-up, the Loans list and the loan form).**
+The visible parts are the Loans list, reached from More, and its add button, which opens the loan form. There is no loan
+detail, no schedule screen and no way to link an expense by hand yet; a loan's row cannot be tapped (so a saved loan
+cannot be edited from the app until F6c). Later steps of the plan add them, and this page grows with them.
 PRD: LN-1 to LN-3. Plan: [2026-12-14-m1a-slice-f-loans.md](../plans/2026-12-14-m1a-slice-f-loans.md).
 
 A loan is a borrowing repaid in monthly EMIs: a home loan, a car loan, a phone on EMI. The household's aim is to see, for
@@ -25,11 +26,60 @@ shows loans that already exist; nothing in the app can create one yet, so on a f
 - **Screen reader.** A row is read as one: the name, the line, the pill, and "left to pay, ₹51,00,000.00" for the
   figure (the caption replaces the word "Balance"); the bar says only its percentage.
 
-**Not built yet (later steps):** the add button and the loan form (F6b), tapping a row to open a loan's detail (F6c), the
-EMI schedule screen, linking an expense to a loan from the transaction detail (F7a and later). Until then the list shows no
-add button and its rows are not tappable.
+**Not built yet (later steps):** tapping a row to open a loan's detail (F6c), the EMI schedule screen, linking an
+expense to a loan from the transaction detail (F7a and later). Until then the rows are not tappable; the add button opens
+the loan form (F6b, below).
 
 Goldens: `loans-list-light`, `loans-list-closed-dark`, `loans-empty-light`, `loans-list-large-text-light`.
+
+## The loan form (F6b)
+
+The add button on the Loans list opens **New loan**; the form is also the edit form for an existing loan (**Edit loan**,
+reached from the loan detail once F6c lands). Save is in the bottom bar. Every wrong field shows its own fixed message at once
+and keeps what you typed; nothing is rounded or changed for you.
+
+**Fields**, in order:
+- **Lender** (required) and **Name (optional)**, to tell two loans from one lender apart.
+- **EMI amount**: the monthly instalment, more than zero.
+- **First EMI on**: the date of the loan's very first EMI (today by default).
+- **Tenure in months (optional)**: 1 to 600.
+- **EMIs already paid**: how many were paid before you added the loan, "0" by default; it must be filled in and be less than
+  the tenure (0 to 600 when there is no tenure). Hint: "Paid before you added this loan".
+- **Amount borrowed (optional)**, more than zero.
+- **Interest rate (optional)**: per year, from 0 to 100 with up to two decimals (8.5 and 8.55 are fine, 8.555 and 101 are
+  not); 0 is allowed (a no-cost EMI). A rupee sign or a comma is refused.
+- **Loan account, last 4 digits (optional)**: exactly four digits.
+
+**EMI schedule** (below the fields):
+- **Track upcoming EMIs** is on by default. Turn it off for a loan you only want to record: no schedule is created and the
+  account and "When due" choices go away.
+- **Pays from** (required while tracking) is the account each EMI is paid from.
+- **When due**: **Ask me first** (the default: each EMI waits in Needs you for you to confirm) or **Add automatically**.
+- **A preview line** says what saving will do, for example "First EMI to track: Jan 5, 2026" and then "12 past EMIs will
+  wait for you" (Ask me first) or "12 past EMIs will be added now" (Add automatically). Dates follow your phone's locale.
+  The first EMI to track is the first one not yet paid (First EMI on plus the EMIs already paid). The line is hidden while a
+  field it depends on is wrong.
+- **An old loan.** If the first EMI not yet paid would be more than a year back, Save is refused with "Set how many EMIs
+  were already paid" on **EMIs already paid**: say how many have been paid so the schedule starts near today. Nothing is
+  saved until you do.
+
+**Saving a new loan** saves the loan and its schedule together (a refused schedule leaves no loan), then adds the EMIs
+already due at once: they appear in Needs you (or as transactions, for "Add automatically") as soon as you are back on the
+list. If adding them fails the loan is still saved and the next time you open the app tries again.
+
+**Editing a loan** (Q4: what decides the schedule's dates is fixed):
+- **First EMI on** and **EMIs already paid** are shown as read-only facts, with the note "These are fixed once a loan is
+  added. To change them, delete it and add it again."
+- The **Track upcoming EMIs** switch is shown on and disabled when the loan has a schedule; its **Pays from** and
+  **When due** stay editable. The tenure must stay above the EMIs already paid.
+- **A loan with no schedule shows no schedule section** and an edit does not add one. Adding a schedule to an existing loan
+  is the loan detail's "Set up EMI schedule" (F6c).
+
+Goldens: `loan-edit-empty-light`, `loan-edit-auto-light`, `loan-edit-schedule-off-light`, `loan-edit-confirm-{light,dark}`,
+`loan-edit-confirm-large-text-light`, `loan-edit-edit-light`, `loan-edit-edit-no-schedule-light`,
+`loan-edit-errors-{light,dark}` and `loan-edit-errors-large-text-light`.
+
+Screen reader: a read-only fact (label over value) is one item; each field's error is spoken as that field's error.
 
 ## What a loan holds
 
