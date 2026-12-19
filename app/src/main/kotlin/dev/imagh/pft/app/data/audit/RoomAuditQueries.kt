@@ -3,6 +3,7 @@ package dev.imagh.pft.app.data.audit
 import dev.imagh.pft.ledger.audit.AuditEntry
 import dev.imagh.pft.ledger.audit.AuditQueries
 import dev.imagh.pft.ledger.ids.BudgetId
+import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.RecurringRuleId
 import dev.imagh.pft.ledger.ids.TransactionId
 
@@ -18,4 +19,12 @@ class RoomAuditQueries(
 
     override suspend fun forRecurringRule(id: RecurringRuleId): List<AuditEntry> =
         dao.forRecurringRule(id.value).map(AuditEntryMapper::toModel)
+
+    override suspend fun forLoan(id: LoanId): List<AuditEntry> =
+        dao.forEntity(LOAN, id.value).map(AuditEntryMapper::toModel)
+
+    private companion object {
+        /** The audit entity type of a loan's own rows (`Loan.auditType`). */
+        const val LOAN = "loan"
+    }
 }
