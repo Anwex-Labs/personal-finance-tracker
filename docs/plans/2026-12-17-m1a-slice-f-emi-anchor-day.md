@@ -411,6 +411,10 @@ after migration.
    28 Mar, 28 Apr); confirm 31 Mar; Home's Upcoming next shows 31 May; the loan detail's last EMI reads Sep 2027
    and the rule detail's count matches. Until F6b, the same flow is proven at Room by
    `RoomRecurringEmiIntegrationTest`.
+   **Status (F6b, 2026-12-18): done on `pft35` (date 1 May 2026).** The preview read "First EMI to track: Feb 28,
+   2026" and "3 past EMIs will wait for you"; Needs you listed 28 Feb, 31 Mar and 30 Apr (not 28 Mar or 28 Apr) and
+   the rule read "next May 31"; confirming 31 Mar moved the loan to "5 of 24 paid". Not checked: Home's Upcoming
+   list, the loan detail's last EMI (F6c) and the loan edit form (reachable from F6c).
 4. **Rollback:** F5c reverts cleanly (no rule has an anchor before F5d). F5d before any v10 install reverts
    cleanly; after one, prefer a forward fix (Room never downgrades); a reverted build would ignore the column and
    return to clamped dates for anchored rules.

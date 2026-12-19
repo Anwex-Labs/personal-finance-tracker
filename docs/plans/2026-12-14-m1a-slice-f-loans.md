@@ -350,6 +350,18 @@ Planned in [`2026-12-17-m1a-slice-f-emi-anchor-day.md`](2026-12-17-m1a-slice-f-e
   - `DigitsTextTest`; `BudgetEditRules` and `RecurringEditRules` tests unchanged and green after they move to it.
 - **Green:** `ui/loans/{LoanEditScreen,LoanEditViewModel,LoanEditUiState,LoanEditRules,LoanScheduleFields,RateText}.kt`; route `loans/edit?id=`; `ui/common/DigitsText.kt`.
 - **Phases:** state, rules and ViewModel; screen and goldens; docs.
+- **As built (F6b):**
+  - **No schedule on edit.** An edited loan that has no live EMI rule shows no schedule section and its save does not call `addSchedule` (only `edit`). **Forward note (F6c):** its "Set up EMI schedule" must settle how it opens the form's schedule section, and the linked-EMI and start-date question from the F5a forward note (`addSchedule` ignores EMIs already linked to the loan).
+  - **Fields.** "EMIs already paid" starts "0"; blank is Required (not zero). The tenure, on an edit, must exceed the stored paid count (the paid count is then a fact and is not checked); a new loan's paid count is 0 to tenure minus 1 (0 to 600 with no tenure). Tenure and paid are read by `DigitsText`, the rate by `RateText` over `PaiseParser` (a rupee sign or comma refused first).
+  - **Catch-up.** `LoanEditViewModel` takes `RecurringCatchUp` as its sixth parameter and, after a saved **new** loan with a schedule, runs `catchUp(today, zone)` once and only then reports saved; an edit and a loan with no schedule run none. A failure logs `RecurringCatchUpFailed` and does not undo the save.
+  - **`InvalidRange` is told apart after the call**, only when creating, tracking is on and the start is before `today - 366` days (`startsTooLongAgo`): then `FieldError.SetEmisPaid` on "EMIs already paid"; any other `InvalidRange` is null (the generic failure).
+  - **`LedgerError` to field** (`refusedBy`): blank or too long to the lender (or the name, told by the typed text), `InvalidMaskedIdentifier` to the digits, a non-positive or too large amount to the EMI (or the principal), `NotFound`/`Deleted`/`Archived` of an account to Pays from. `ManagedByLoan`, `LoanLinked` and `NotLinkable` get no text here (F8 and F7a).
+  - **Preview.** "First EMI to track: Jan 5, 2026" and "N past EMIs will wait for you / will be added now" use locale dates (`rememberDateFormatter`); the dates come from `OccurrenceEngine` over the schedule `EmiRuleWriter.create` builds.
+  - **Promotions.** Core's `emiAnchorDay(firstEmiDate, start): Int?` is public and the one anchor rule for `EmiRuleWriter` and the preview; `DigitsText` moved to `ui/common/DigitsText.kt` (budget and recurring rules use it); `FactLine` moved to `ui/common/FormLines.kt` (was recurring's private `Fact`); recurring's `MODE_CHOICES`, `modeLabelRes`, `modeHintRes` are `internal` and reused. `FieldError.LoanFieldError` (`InvalidRate`, `SetEmisPaid`, two strings); `EntityKind.LOAN`; route `loans/edit?id=` (`convert=` is F7a's); the Loans FAB opens the form.
+  - **`LoansFlowTest`** had one test flipped: the add button now exists, rows are still untappable until F6c.
+  - **Goldens (11):** `loan-edit-{empty,auto,schedule-off,confirm,edit,edit-no-schedule,errors}-light`, `loan-edit-{confirm,errors}-dark`, `loan-edit-{confirm,errors}-large-text-light`.
+  - `TrackSwitch`'s label has an explicit `onSurface` colour because the golden harness surface fell back to black text in dark.
+  - Status: **built** (full `check` count: see PR).
 
 ### Step F6c — The loan detail. Uses FD7, FD8, FD11, FD13
 - **Red:** `LoanDetailFlowTest`: tapping a loan opens its detail (title, "HDFC Bank ··1234", hero, meter, "38 of 240 EMIs paid · ₹50,50,000 left · last EMI Dec 2042", "Includes 36 EMIs paid before tracking"); Next EMI → Confirm early through the sheet adds a linked VERIFIED EMI, and the EMIs list and the meter update; a loan with no schedule shows "Set up EMI schedule", which opens the form's schedule section; Close → "Closed", the schedule cancelled; Reopen; Delete → back to the list with Undo, and Undo restores the loan and its schedule; an unknown id in the route pops back with a fixed notice. `LoanDetailMapperTest` (unit): facts per field present or absent.
@@ -399,7 +411,7 @@ Planned in [`2026-12-17-m1a-slice-f-emi-anchor-day.md`](2026-12-17-m1a-slice-f-e
 | F5c | the anchor day in the schedule and the date engine (Q12) | base | F5b | T2 pure date maths, oracle-checked | one pure concern; existing rules unchanged |
 | F5d | `recurring_rule.anchor_day`, `EmiRuleWriter` sets it, Room v10 (Q12) | base | F5c | T3 schema, migration, `data/`, unattended dates | one column and its one writer |
 | F6a | mockup (T0, first), Loans screen, More row | base | F5b | T2 screen | one screen |
-| F6b | loan form, `DigitsText` promotion | base | F6a, F5d | T2 form, untrusted input | one form |
+| F6b | loan form, `DigitsText` promotion (built) | base | F6a, F5d | T2 form, untrusted input | one form |
 | F6c | loan detail and its actions | base | F6b | T2 screen | one screen |
 | F6d | loan history | base | F6c | T3 (T2 + `data/` bump) | one query + one mapper |
 | F7a | transaction detail loan actions, picker, conversion prefill, history words | base | F6b, F3b | T2 screen, untrusted route args | one detail section |
