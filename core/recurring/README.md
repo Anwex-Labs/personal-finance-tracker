@@ -198,8 +198,10 @@ user is asked how many EMIs were already paid), and a loan has **one live rule**
 **The anchor day (F5c, F5d; plan AN1 to AN9).** A loan whose first EMI is on the 29th to 31st keeps that day. When
 the start (`AnchoredDates.monthsFrom(firstEmiDate, emisBeforeTracking)`) lands in a shorter month it is clamped to that
 month's last day, and `EmiRuleWriter.create` then sets `RecurringRule.anchorDay` to the first EMI's day, only when
-that day is greater than the start's (`firstEmiDate.dayOfMonth > start.dayOfMonth`; the schedule refuses an anchor
-equal to its start's day, so there is one form for one schedule). A first EMI on 31 Oct 2025 with 4 EMIs paid starts on
+that day is greater than the start's (the schedule refuses an anchor equal to its start's day, so there is one form for
+one schedule). That rule is the public function **`emiAnchorDay(firstEmiDate, start): Int?`**
+(`loan/EmiSchedule.kt`, F6b): the one rule behind `EmiRuleWriter.create` and the app's loan form preview, so the preview
+shows the dates the saved rule will have. A first EMI on 31 Oct 2025 with 4 EMIs paid starts on
 28 Feb 2026 with anchor 31, so its dates are 28 Feb, 31 Mar, 30 Apr and so on, the loan's own
 (`LoanProgress.lastEmiDate` agrees). Any other start has no anchor. `sync` never touches it. The anchor is set at
 creation only, and no rule that existed before v10 has one: its dates are unchanged and nothing is back-dated or

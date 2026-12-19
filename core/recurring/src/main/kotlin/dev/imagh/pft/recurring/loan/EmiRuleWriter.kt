@@ -91,7 +91,7 @@ class EmiRuleWriter(
                 start,
                 null,
                 loan.scheduleCount(),
-                anchorDay = loan.firstEmiDate.dayOfMonth.takeIf { it > start.dayOfMonth },
+                anchorDay = emiAnchorDay(loan.firstEmiDate, start),
             ).validated()
         requireStartNotTooOld(dates, today)
         if (ofLoan(loan.meta.id).any { !it.meta.isDeleted }) throw LedgerError.InvalidRange()
