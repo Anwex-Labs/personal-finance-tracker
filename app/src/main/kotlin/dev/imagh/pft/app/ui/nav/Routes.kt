@@ -72,7 +72,7 @@ object Routes {
     /**
      * The loans list (slice F6a, plan FD13). A direct child of [MAIN] beside [RECURRING], so More (and later the
      * transaction detail and Recurring) can push it; it is not a tab, so the tab bar is hidden on it. It takes no
-     * argument. The loan detail and form routes arrive with their screens (F6c, F6b).
+     * argument. The loan detail route arrives with its screen (F6c).
      */
     const val LOANS = "loans"
 
@@ -102,6 +102,12 @@ object Routes {
 
     /** The recurring rule form: create when no id is given, edit when `id` is a rule's id (slice E E4c). */
     const val RECURRING_EDIT = "$RECURRING_EDIT_BASE?$ARG_ID={$ARG_ID}"
+
+    /**
+     * The loan form (slice F6b): create when no `id` is given, edit when `id` is a loan's id. A direct child of
+     * [MAIN] beside [LOANS]. Build it with [loanEdit]; the `id` is untrusted text the form's ViewModel judges.
+     */
+    const val LOAN_EDIT = "$LOAN_EDIT_BASE?$ARG_ID={$ARG_ID}"
 
     /** The account form: create when no id is given, edit when `id` is an account's id. Build it with [accountEdit]. */
     const val ACCOUNT_EDIT = "$ACCOUNT_EDIT_BASE?$ARG_ID={$ARG_ID}"
@@ -187,6 +193,10 @@ object Routes {
     fun recurringEdit(id: String? = null): String =
         if (id == null) RECURRING_EDIT_BASE else "$RECURRING_EDIT_BASE?$ARG_ID=${Uri.encode(id)}"
 
+    /** The route that opens the loan form: for a new loan when [id] is null, else for loan [id]. */
+    fun loanEdit(id: String? = null): String =
+        if (id == null) LOAN_EDIT_BASE else "$LOAN_EDIT_BASE?$ARG_ID=${Uri.encode(id)}"
+
     /** The route that opens the account form: for a new account when [id] is null, else for account [id]. */
     fun accountEdit(id: String? = null): String =
         if (id == null) ACCOUNT_EDIT_BASE else "$ACCOUNT_EDIT_BASE?$ARG_ID=${Uri.encode(id)}"
@@ -207,6 +217,9 @@ private const val RECURRING_DETAIL_BASE = "recurring/detail"
 
 /** The recurring rule form's path without its argument; the one place it is written. */
 private const val RECURRING_EDIT_BASE = "recurring/edit"
+
+/** The loan form's path without its argument; the one place it is written. */
+private const val LOAN_EDIT_BASE = "loans/edit"
 
 /** The account form's path without its argument; the one place it is written. */
 private const val ACCOUNT_EDIT_BASE = "accounts/edit"

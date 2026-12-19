@@ -624,6 +624,36 @@
     <string name="loans_empty_detail">Add a home, car or phone EMI to see what is left to pay and to log each EMI as it falls due.</string>
     <!-- The collapsed second section's toggle row: %1$d is how many closed loans. -->
     <string name="loans_closed_header">Closed (%1$d)</string>
+    <!-- The loan form (slice F6b). -->
+    <string name="loan_form_new_title">New loan</string>
+    <string name="loan_form_edit_title">Edit loan</string>
+    <string name="loan_lender_label">Lender</string>
+    <string name="loan_name_label">Name (optional)</string>
+    <string name="loan_emi_label">EMI amount</string>
+    <string name="loan_first_emi_label">First EMI on</string>
+    <string name="loan_tenure_label">Tenure in months (optional)</string>
+    <string name="loan_emis_paid_label">EMIs already paid</string>
+    <string name="loan_emis_paid_hint">Paid before you added this loan</string>
+    <string name="loan_principal_label">Amount borrowed (optional)</string>
+    <string name="loan_rate_label">Interest rate (optional)</string>
+    <string name="loan_rate_suffix" formatted="false">%</string>
+    <string name="loan_rate_hint">Per year, for example 8.5</string>
+    <string name="loan_fragment_label">Loan account, last 4 digits (optional)</string>
+    <string name="loan_fixed_note">These are fixed once a loan is added. To change them, delete it and add it again.</string>
+    <!-- The EMI schedule section: a switch, the paying account, when due (recurring_mode_* words) and a preview. -->
+    <string name="loan_schedule_heading">EMI schedule</string>
+    <string name="loan_track_label">Track upcoming EMIs</string>
+    <string name="loan_pays_from_label">Pays from</string>
+    <!-- "First EMI to track: Jan 5, 2026" (%1$s is the formatted date). -->
+    <string name="loan_preview_first">First EMI to track: %1$s</string>
+    <plurals name="loan_preview_past_wait">
+        <item quantity="one">%d past EMI will wait for you</item>
+        <item quantity="other">%d past EMIs will wait for you</item>
+    </plurals>
+    <plurals name="loan_preview_past_added">
+        <item quantity="one">%d past EMI will be added now</item>
+        <item quantity="other">%d past EMIs will be added now</item>
+    </plurals>
     <!-- More: the Loans row and its second line. -->
     <string name="more_loans">Loans</string>
     <string name="more_loans_supporting">EMIs and what is left to pay</string>

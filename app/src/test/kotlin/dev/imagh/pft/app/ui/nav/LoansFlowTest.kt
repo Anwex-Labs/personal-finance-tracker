@@ -262,12 +262,12 @@ class LoansFlowTest {
     }
 
     @Test
-    fun `until the loan form exists there is no add button and a row is not tappable`() {
+    fun `the add button is there and a row is not tappable until the loan detail exists`() {
         seedLoans()
         show()
         openLoans("3 open")
 
-        compose.onAllNodesWithContentDescription("Add loan").fetchSemanticsNodes().size shouldBe 0
+        compose.onNodeWithContentDescription("Add loan").assertIsDisplayed()
         // Positive control: the row is there, and nothing in it or above it can be clicked.
         has("Home loan") shouldBe true
         compose
