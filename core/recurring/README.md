@@ -171,37 +171,50 @@ create, edit, delete or restore a rule of kind `EMI` (`ManagedByLoan`), so a loa
 | API | Behaviour |
 |-----|-----------|
 | `EmiSchedule(accountId, mode)` | What the user chooses for a schedule: the account the EMIs are paid from and the mode (AUTO or CONFIRM). Everything else comes from the loan. |
-| `EmiRuleWriter(writer, stores, templateCheck, categories, ids)` | `create(loan, schedule, today)`, `sync(rule, loan, schedule)`, `delete(rule)`, `restore(rule)` and `ofLoan(loanId)` (every rule of the loan, deleted ones included, sorted by id). Each write is one `AuditedWriter` call; the checks before it only read, so a refusal writes nothing. **The app does not call it**: `LoanScheduleService` does, inside the loan's transaction. |
+| `EmiRuleWriter(writer, stores, templateCheck, categories, ids)` | `create(loan, schedule, today, linkedEmis = 0)`, `sync(rule, loan, schedule)`, `delete(rule)`, `restore(rule)` and `ofLoan(loanId)` (every rule of the loan, deleted ones included, sorted by id). Each write is one `AuditedWriter` call; the checks before it only read, so a refusal writes nothing. **The app does not call it**: `LoanScheduleService` does, inside the loan's transaction. |
 | `LoanScheduleService(runner, loans, links, recurring, emiRules)` | The app's one entry for a loan and its schedule: `create`, `edit`, `addSchedule`, `close`, `reopen`, `delete`, `restore` and `scheduleOf`. **Each is one `runner.inTransaction`**, so the loan, its rule and a converted purchase are written together or not at all. No `ui/` code calls `LoanService` for these (its `close` or `delete` would leave the schedule running). |
 | `RecurringRuleRepository.rulesOfLoan(loanId)` | Every rule whose `loan_id` is the loan, **deleted ones included**, in no particular order; a loan has at most one live EMI rule. Room serves it from the existing `loan_id` index (no schema change). |
 
 **The rule built for an EMI.** Its name is the loan's display name; it is an EXPENSE of the loan's EMI amount from
 `EmiSchedule.accountId` in the system "Loan EMI" category, no tags, MONTHLY, every 1, ACTIVE, in the chosen mode.
-The **start** is `AnchoredDates.monthsFrom(firstEmiDate, emisBeforeTracking)`, the first EMI not yet paid, so a 2019
-loan with 80 EMIs paid starts this year. `maxCount` is `tenureMonths - emisBeforeTracking`, or none for a loan with
-no tenure. The usual 366-day start limit applies (a start older than that is refused with `InvalidRange`, and the
-user is asked how many EMIs were already paid), and a loan has **one live rule**: a second `create` is refused.
+The **start** is `AnchoredDates.monthsFrom(firstEmiDate, paid)`, the first EMI not yet paid, so a 2019 loan with 80
+EMIs paid starts this year; `paid` is `emisBeforeTracking` plus the loan's live linked EMIs (none for a new loan, so
+`create` is unchanged for it). `maxCount` is `tenureMonths - paid`, or none for a loan with no tenure; nothing left
+(`paid` at or past the tenure) is `InvalidRange`. The usual 366-day start limit applies to that start (a start older
+than that is refused with `InvalidRange`, and the user is asked how many EMIs were already paid), and a loan has **one
+live rule**: a second `create` is refused. The start, anchor and count come from one public function,
+**`emiRecurrence(firstEmiDate, tenureMonths, paid): RecurrenceSchedule`** (`loan/EmiSchedule.kt`, F6c), validated, which
+`EmiRuleWriter.create` writes and a form can preview with `OccurrenceEngine.dueDates` (it throws `InvalidRange` when
+nothing is left).
 
 - **`sync`** is one audited UPDATE of whichever of `name`, `amount`, `max_count`, `account_id` and `mode` changed;
   nothing changed writes nothing (no audit entry). The account is checked live and unarchived only when it changes, so
-  a rule whose account was archived since can still be re-synced. Start date, category, status and the EMIs already
-  created are never touched. `LoanScheduleService.edit` re-syncs name, amount and count (the count follows a changed tenure) even when no
+  a rule whose account was archived since can still be re-synced. Start date, anchor day, category, status and the EMIs already
+  created are never touched. The count is read off the rule's own start (the tenure less the months from the first
+  EMI's month to the rule's start, which is `emisBeforeTracking` plus the EMIs linked when it was added), so a tenure
+  edit keeps the schedule after those EMIs; a tenure at or below them is `InvalidRange` (the rule would have none left). `LoanScheduleService.edit` re-syncs name, amount and count (the count follows a changed tenure) even when no
   `EmiSchedule` is passed, and then the rule keeps its own account and mode; a loan with no rule is only edited (`edit`
   never creates one, `addSchedule` does).
 - **Close** cancels the rule since the closing day and **reopen** resumes it, recording the dates inside the closure as
   SKIPPED so they stay visible (plan §12 Q8); both use `RecurringService`'s own status functions.
 - **Delete** tombstones the loan and its live rule; **restore** brings back the loan and every deleted EMI rule of
   that loan (exact, because nothing else deletes one). Both go through `EmiRuleWriter` only.
-- **`addSchedule`** is refused on a closed loan (reopen it first). A loan whose EMIs are all paid is not closed by
-  itself; the detail offers "Close loan".
+- **`addSchedule`** is refused on a closed loan (reopen it first). **It starts after the EMIs the loan already has**
+  (F6c, owner decision 2026-12-18): `paid` is `emisBeforeTracking` plus `LoanLinks.emiCount` (the live EMIs linked by
+  `loan_id`; a purchase converted into the loan is not one), so a 12-month loan from 5 Jan 2026 with three manual EMIs
+  gets a rule from 5 Apr with 9 EMIs, and catch-up never repeats Jan to Mar. EMIs are **counted, not dated**: one paid
+  early or late must not make the next date duplicate. The 366-day limit applies to the new start, and `paid` at or
+  past the tenure is `InvalidRange` (the detail does not offer the action). With no linked EMIs the rule is what it
+  was. `InvalidRange` still has three meanings here (start too old, a live rule exists, a closed loan) and now a
+  fourth, all EMIs paid. A loan whose EMIs are all paid is not closed by itself; the detail offers "Close loan".
 
 **The anchor day (F5c, F5d; plan AN1 to AN9).** A loan whose first EMI is on the 29th to 31st keeps that day. When
-the start (`AnchoredDates.monthsFrom(firstEmiDate, emisBeforeTracking)`) lands in a shorter month it is clamped to that
+the start (`AnchoredDates.monthsFrom(firstEmiDate, paid)`) lands in a shorter month it is clamped to that
 month's last day, and `EmiRuleWriter.create` then sets `RecurringRule.anchorDay` to the first EMI's day, only when
 that day is greater than the start's (the schedule refuses an anchor equal to its start's day, so there is one form for
 one schedule). That rule is the public function **`emiAnchorDay(firstEmiDate, start): Int?`**
-(`loan/EmiSchedule.kt`, F6b): the one rule behind `EmiRuleWriter.create` and the app's loan form preview, so the preview
-shows the dates the saved rule will have. A first EMI on 31 Oct 2025 with 4 EMIs paid starts on
+(`loan/EmiSchedule.kt`, F6b): the one rule behind `emiRecurrence`, so `EmiRuleWriter.create` and the app's loan form preview
+show the same dates. A first EMI on 31 Oct 2025 with 4 EMIs paid starts on
 28 Feb 2026 with anchor 31, so its dates are 28 Feb, 31 Mar, 30 Apr and so on, the loan's own
 (`LoanProgress.lastEmiDate` agrees). Any other start has no anchor. `sync` never touches it. The anchor is set at
 creation only, and no rule that existed before v10 has one: its dates are unchanged and nothing is back-dated or

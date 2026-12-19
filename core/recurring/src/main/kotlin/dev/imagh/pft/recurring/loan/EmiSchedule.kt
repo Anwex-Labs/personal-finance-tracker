@@ -1,7 +1,11 @@
 package dev.imagh.pft.recurring.loan
 
 import dev.imagh.pft.ledger.ids.AccountId
+import dev.imagh.pft.ledger.time.AnchoredDates
+import dev.imagh.pft.ledger.validation.LedgerError
 import dev.imagh.pft.recurring.RuleMode
+import dev.imagh.pft.recurring.schedule.Frequency
+import dev.imagh.pft.recurring.schedule.RecurrenceSchedule
 import java.time.LocalDate
 
 /**
@@ -33,3 +37,38 @@ fun emiAnchorDay(
     firstEmiDate: LocalDate,
     start: LocalDate,
 ): Int? = firstEmiDate.dayOfMonth.takeIf { it > start.dayOfMonth }
+
+/**
+ * The monthly recurrence of a loan's EMIs once [paid] of them are paid: the one function behind the rule
+ * [EmiRuleWriter.create] writes and the loan form's preview, so what the form says is what catch-up does.
+ * - **start** `AnchoredDates.monthsFrom(firstEmiDate, paid)`: the first schedule date not yet matched by an EMI;
+ * - **anchor day** [emiAnchorDay]: the first EMI's day, kept when a short month clamped the start;
+ * - **count** `tenureMonths - paid`, or none with no tenure.
+ *
+ * [paid] is the number of EMIs already there, by count and not by date (an EMI paid a few days early or late must
+ * not shift the next date): the loan's `emisBeforeTracking` plus the live EMIs linked to it
+ * (`LoanLinks.emiCount`). A new loan has none linked, so it passes `emisBeforeTracking`.
+ *
+ * @param firstEmiDate the loan's first EMI date.
+ * @param tenureMonths how many EMIs there are in all, or null.
+ * @param paid how many EMIs are already paid, 0 or more.
+ * @return the validated schedule.
+ * @throws LedgerError.InvalidRange if nothing is left to schedule ([paid] is at or past the tenure) or the dates
+ *   are outside years 1 to 9999. The message is fixed and names no date.
+ */
+fun emiRecurrence(
+    firstEmiDate: LocalDate,
+    tenureMonths: Int?,
+    paid: Int,
+): RecurrenceSchedule {
+    require(paid >= 0) { "EMIs paid cannot be negative" }
+    val start = AnchoredDates.monthsFrom(firstEmiDate, paid.toLong())
+    return RecurrenceSchedule(
+        Frequency.MONTHLY,
+        1,
+        start,
+        null,
+        tenureMonths?.minus(paid),
+        anchorDay = emiAnchorDay(firstEmiDate, start),
+    ).validated()
+}
