@@ -157,8 +157,9 @@ private fun ActionRows(
     }
 }
 
+/** The words of an action row in a grouped island (named consumers: the transaction detail and the loan detail). */
 @Composable
-private fun ActionText(text: String) {
+internal fun ActionText(text: String) {
     Text(
         text,
         Modifier.padding(horizontal = PftTheme.spacing.lg, vertical = PftTheme.spacing.md),
