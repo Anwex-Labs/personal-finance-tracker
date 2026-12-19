@@ -312,6 +312,8 @@
     <string name="entity_failed_pause">Couldn\'t pause it. Try again.</string>
     <string name="entity_failed_resume">Couldn\'t resume it. Try again.</string>
     <string name="entity_failed_cancel">Couldn\'t cancel it. Try again.</string>
+    <string name="entity_failed_close">Couldn\'t close the loan. Try again.</string>
+    <string name="entity_failed_reopen">Couldn\'t reopen the loan. Try again.</string>
     <string name="entity_delete_in_use">In use by transactions. Archive it instead.</string>
     <string name="accounts_add">Add account</string>
     <string name="accounts_not_found">That account no longer exists</string>
