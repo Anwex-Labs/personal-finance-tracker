@@ -1,5 +1,6 @@
 package dev.imagh.pft.app.ui.loans
 
+import dev.imagh.pft.R
 import dev.imagh.pft.app.ui.common.FieldError
 import dev.imagh.pft.app.ui.common.FieldState
 import dev.imagh.pft.ledger.ids.AccountId
@@ -700,8 +701,16 @@ class LoanEditRulesTest {
     @Test
     fun `rules the form cannot reach are not shown by it`() {
         valid.refusedBy(LedgerError.ManagedByLoan(), today) shouldBe null
-        valid.refusedBy(LedgerError.LoanLinked(), today) shouldBe null
-        valid.refusedBy(LedgerError.NotLinkable(), today) shouldBe null
         valid.refusedBy(LedgerError.SameAccount(), today) shouldBe null
+    }
+
+    @Test
+    fun `a purchase linked or made an income meanwhile is the purchase refusal and ends the saving`() {
+        val saving = valid.copy(saving = true)
+
+        saving.refusedBy(LedgerError.LoanLinked(), today) shouldBe
+            valid.copy(saving = false, purchaseRefusal = R.string.error_loan_linked)
+        saving.refusedBy(LedgerError.NotLinkable(), today) shouldBe
+            valid.copy(saving = false, purchaseRefusal = R.string.error_not_linkable)
     }
 }

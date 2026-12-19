@@ -13,9 +13,11 @@ import dev.imagh.pft.app.ui.common.FieldState
 import dev.imagh.pft.app.ui.common.SaveOutcome
 import dev.imagh.pft.app.ui.common.launchSave
 import dev.imagh.pft.app.ui.transactions.RUPEE_SIGN
+import dev.imagh.pft.ledger.account.Account
 import dev.imagh.pft.ledger.account.AccountService
 import dev.imagh.pft.ledger.loan.Loan
 import dev.imagh.pft.ledger.loan.LoanOverview
+import dev.imagh.pft.ledger.transaction.LedgerTransaction
 import dev.imagh.pft.ledger.validation.LedgerError
 import dev.imagh.pft.money.PaiseFormat
 import dev.imagh.pft.recurring.RecurringCatchUp
@@ -57,6 +59,13 @@ import java.time.ZoneId
  *   It applies only to a loan that can take one (no live schedule, open, EMIs left to pay); for any other the
  *   argument is ignored and the ordinary edit form opens. A start still more than a year back after counting the
  *   linked EMIs is said by the form ([LoanEditUiState.scheduleTooOld]) and refused by core, nothing logged.
+ * - **Converting a purchase** (the transaction detail's "New loan from this purchase", F7a) opens the **new-loan** form
+ *   prefilled from that purchase ([convertedFrom]): lender, principal, first EMI a month on and Pays from. The argument
+ *   is untrusted: [ConvertRequest] accepts only a live, unlinked expense, and for anything else the form is the
+ *   ordinary empty one and converts nothing. Save is `LoanScheduleService.create` with the purchase, so the loan, its
+ *   schedule and the conversion are **one transaction** (a purchase that was linked, deleted or turned into an income
+ *   meanwhile writes nothing: a deleted one ends in not-found, the others say so in
+ *   [LoanEditUiState.purchaseRefusal]).
  * - **One save.** [submit] sets [LoanEditUiState.saving] before it launches the save and ignores calls while saving,
  *   once saved, before the form has loaded and after not-found. It must be called on the main thread (the UI does),
  *   which makes the check-then-set atomic.
@@ -77,6 +86,8 @@ import java.time.ZoneId
  * @param loanId the id of the loan to edit as it arrived (untrusted text), or null to create.
  * @param catchUp writes the EMIs a new loan or a late schedule has already made due (see [submit]).
  * @param scheduleMode open the existing loan [loanId] to give it a schedule (see above); ignored when [loanId] is null.
+ * @param convert the purchase to convert into the new loan, from the route's `convert=` (see "Converting a purchase");
+ *   ignored when [loanId] is set.
  */
 internal class LoanEditViewModel(
     private val schedules: LoanScheduleService,
@@ -86,6 +97,7 @@ internal class LoanEditViewModel(
     loanId: String?,
     private val catchUp: RecurringCatchUp,
     private val scheduleMode: Boolean = false,
+    private val convert: ConvertRequest? = null,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(LoanEditUiState(editing = loanId != null))
 
@@ -94,6 +106,9 @@ internal class LoanEditViewModel(
 
     /** The loan being edited, once read; null when creating. Main thread only. */
     private var original: Loan? = null
+
+    /** The purchase this new loan converts, once read and found convertible; null otherwise. Main thread only. */
+    private var purchase: LedgerTransaction? = null
 
     init {
         viewModelScope.launch { load(loanId) }
@@ -116,7 +131,7 @@ internal class LoanEditViewModel(
             mutableState.value = verdict.state.copy(saveFailed = false)
             return
         }
-        mutableState.value = verdict.state.copy(saving = true, saveFailed = false)
+        mutableState.value = verdict.state.copy(saving = true, saveFailed = false, purchaseRefusal = null)
         val target = original
         val now = clock()
         val today = LocalDate.now(now)
@@ -143,7 +158,8 @@ internal class LoanEditViewModel(
     ) {
         val schedule = values.schedule
         when {
-            target == null -> schedules.create(values.toDraft(), schedule, convertedPurchase = null, today = today)
+            target == null ->
+                schedules.create(values.toDraft(), schedule, convertedPurchase = purchase?.meta?.id, today = today)
             schedulesOnly -> schedules.addSchedule(target.meta.id, checkNotNull(schedule), today)
             else -> schedules.edit(target.meta.id, values.edit, schedule)
         }
@@ -157,10 +173,13 @@ internal class LoanEditViewModel(
         val found = rawId?.let { findLoan(it) }
         val rule = found?.let { schedules.scheduleOf(it.meta.id) }
         val linked = found?.takeIf { scheduleMode && rule == null }?.let { linkedEmisOfOpen(it) }
+        val bought = if (rawId == null) readPurchase(lists.active + lists.archived) else null
         original = found
+        purchase = bought?.first
         mutableState.update {
             val loaded = it.copy(loaded = true, accounts = lists.active, accountNames = names, today = today)
             when {
+                bought != null -> loaded.convertedFrom(bought.first, bought.second, clock().zone)
                 rawId == null -> loaded.copy(firstEmiOn = today)
                 found == null -> loaded.copy(notFound = true)
                 linked != null ->
@@ -168,6 +187,16 @@ internal class LoanEditViewModel(
                 else -> loaded.prefilled(found, rule)
             }
         }
+    }
+
+    /**
+     * The purchase the route asked to convert with the account it was paid from, or null when there is none to convert
+     * (no argument, or one that names nothing convertible: see [ConvertRequest]). The account is one of [accounts],
+     * archived ones included.
+     */
+    private suspend fun readPurchase(accounts: List<Account>): Pair<LedgerTransaction, Account>? {
+        val found = convert?.purchase() ?: return null
+        return accounts.firstOrNull { it.meta.id == found.accountId }?.let { found to it }
     }
 
     /**
@@ -250,12 +279,14 @@ internal class LoanEditViewModel(
          *
          * @param loanId the loan to edit as it arrived (untrusted), or null to create.
          * @param scheduleMode open [loanId] only to give it an EMI schedule (the route's `schedule=1`).
+         * @param convert the route's `convert=<transactionId>` (untrusted), to prefill a new loan from that purchase.
          */
         fun factory(
             services: AppServices,
             clock: () -> Clock,
             loanId: String?,
             scheduleMode: Boolean = false,
+            convert: String? = null,
         ): ViewModelProvider.Factory =
             viewModelFactory {
                 initializer {
@@ -267,6 +298,7 @@ internal class LoanEditViewModel(
                         loanId,
                         services.recurringCatchUp,
                         scheduleMode,
+                        convert?.let { ConvertRequest(it, services.transactions) },
                     )
                 }
             }

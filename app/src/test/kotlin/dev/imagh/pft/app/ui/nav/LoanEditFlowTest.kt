@@ -32,6 +32,9 @@ import dev.imagh.pft.app.ui.theme.ThemePrefs
 import dev.imagh.pft.ledger.audit.AuditAction
 import dev.imagh.pft.ledger.loan.Loan
 import dev.imagh.pft.ledger.loan.LoanDraft
+import dev.imagh.pft.ledger.transaction.LineDraft
+import dev.imagh.pft.ledger.transaction.TransactionDraft
+import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.money.Paise
 import dev.imagh.pft.recurring.RecurringRule
 import dev.imagh.pft.recurring.RuleKind
@@ -443,6 +446,65 @@ class LoanEditFlowTest {
                 .getOrNull(SemanticsProperties.Error) == "Required"
         }
         storedLoans() shouldBe emptyList()
+    }
+
+    // --- convert a purchase (F7a)
+
+    @Test
+    fun `the convert argument opens the new loan form prefilled from the purchase, and saving converts it`() {
+        seed()
+        val purchase =
+            blocking {
+                kit.transactions
+                    .create(
+                        TransactionDraft(
+                            TransactionType.EXPENSE,
+                            Paise(QueryWorld.rs(49_999)),
+                            QueryWorld.ist(2026, 12, 3, 14, 0),
+                            world.bank.meta.id,
+                            title = "Phone",
+                            lines = listOf(LineDraft(null, Paise(QueryWorld.rs(49_999)), null)),
+                        ),
+                    ).transaction
+            }
+        show()
+        compose.openMore()
+        tap("Loans")
+        awaitText("None yet")
+
+        compose.runOnUiThread { navController!!.navigate(loanEdit(convert = purchase.meta.id.value)) }
+        awaitText("New loan")
+        awaitText("Track upcoming EMIs")
+
+        compose.onNode(hasText("Lender") and hasText("HDFC")).assertIsDisplayed()
+        compose.onNode(hasText("Amount borrowed", substring = true) and hasText("49,999.00")).assertIsDisplayed()
+        hasField("First EMI on, Jan 3, 2027") shouldBe true
+        hasField("Pays from, HDFC") shouldBe true
+
+        typeInto("EMI amount", "4200")
+        save()
+
+        awaitText("₹4,200.00 a month · 0 paid")
+        val loan = storedLoans().single()
+        loan.principal shouldBe Paise(QueryWorld.rs(49_999))
+        blocking { kit.transactionRepository.get(purchase.meta.id) }!!.neutralisedByLoanId shouldBe loan.meta.id
+        trail("ledger_transaction", purchase.meta.id.value) shouldBe listOf(AuditAction.CREATE, AuditAction.UPDATE)
+    }
+
+    @Test
+    fun `a convert argument that names nothing convertible opens the ordinary empty form`() {
+        seed()
+        show()
+        compose.openMore()
+        tap("Loans")
+        awaitText("None yet")
+
+        compose.runOnUiThread { navController!!.navigate(loanEdit(convert = "not-a-transaction")) }
+        awaitText("New loan")
+        awaitText("Track upcoming EMIs")
+
+        has("HDFC") shouldBe false
+        hasField("First EMI on, Dec 8, 2026") shouldBe true
     }
 
     // --- edit

@@ -112,12 +112,16 @@ object Routes {
     /** The argument name of the loan form's "only give this loan an EMI schedule" flag (`1`) in its route. */
     const val ARG_SCHEDULE = "schedule"
 
+    /** The argument name of the loan form's purchase to convert (a transaction's id) in its route (F7a). */
+    const val ARG_CONVERT = "convert"
+
     /**
      * The loan form (slice F6b): create when no `id` is given, edit when `id` is a loan's id; `schedule=1` opens an
-     * existing loan only to give it an EMI schedule (F6c). A direct child of [MAIN] beside [LOANS]. Build it with
-     * [loanEdit]; the `id` and the flag are untrusted text the form's route and ViewModel judge.
+     * existing loan only to give it an EMI schedule (F6c); `convert=<transactionId>` opens a **new** loan prefilled
+     * from that purchase, which Save then marks converted (F7a). A direct child of [MAIN] beside [LOANS]. Build it
+     * with [loanEdit]; the `id`, the flag and the purchase are untrusted text the form's route and ViewModel judge.
      */
-    const val LOAN_EDIT = "$LOAN_EDIT_BASE?$ARG_ID={$ARG_ID}&$ARG_SCHEDULE={$ARG_SCHEDULE}"
+    const val LOAN_EDIT = "$LOAN_EDIT_BASE?$ARG_ID={$ARG_ID}&$ARG_SCHEDULE={$ARG_SCHEDULE}&$ARG_CONVERT={$ARG_CONVERT}"
 
     /** The account form: create when no id is given, edit when `id` is an account's id. Build it with [accountEdit]. */
     const val ACCOUNT_EDIT = "$ACCOUNT_EDIT_BASE?$ARG_ID={$ARG_ID}"
@@ -220,13 +224,17 @@ internal fun loanDetail(id: String): String = "$LOAN_DETAIL_BASE?${Routes.ARG_ID
 
 /**
  * The route that opens the loan form: for a new loan when [id] is null, else for loan [id]; with [schedule] the
- * form opens only to give loan [id] an EMI schedule (ignored without an id).
+ * form opens only to give loan [id] an EMI schedule (ignored without an id). With [convert] (a transaction's id) and
+ * no [id], the new loan is prefilled from that purchase and converts it; a loan being edited never converts, so
+ * [convert] is dropped when [id] is given.
  */
 internal fun loanEdit(
     id: String? = null,
     schedule: Boolean = false,
+    convert: String? = null,
 ): String =
     when {
+        id == null && convert != null -> "$LOAN_EDIT_BASE?${Routes.ARG_CONVERT}=${Uri.encode(convert)}"
         id == null -> LOAN_EDIT_BASE
         schedule -> "$LOAN_EDIT_BASE?${Routes.ARG_ID}=${Uri.encode(id)}&${Routes.ARG_SCHEDULE}=$SCHEDULE_ON"
         else -> "$LOAN_EDIT_BASE?${Routes.ARG_ID}=${Uri.encode(id)}"

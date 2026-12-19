@@ -2,6 +2,7 @@ package dev.imagh.pft.app.ui.loans
 
 import dev.imagh.pft.app.ui.common.FieldError
 import dev.imagh.pft.app.ui.common.checkAmount
+import dev.imagh.pft.app.ui.common.formMessageRes
 import dev.imagh.pft.app.ui.common.positive
 import dev.imagh.pft.ledger.validation.LedgerError
 import java.time.LocalDate
@@ -85,7 +86,9 @@ private fun LoanEditUiState.afterLoanField(change: LoanEditChange): LoanEditUiSt
  *   ([LoanEditUiState.scheduleTooOld]) and the refusal only ends the save. The other meanings are not this form's to
  *   word: an edit never adds a schedule, so they are not shown (null), and an invalid range with nothing to say about
  *   the start is the same.
- * - Everything else (a loan that vanished, a rule this form cannot reach such as `ManagedByLoan`) is null.
+ * - A purchase being converted that was linked to a loan, or turned into an income, since the form opened
+ *   (`LoanLinked`, `NotLinkable`) is [LoanEditUiState.purchaseRefusal], a fixed message: the save was rolled back.
+ * - Everything else (a loan or purchase that vanished, a rule this form cannot reach such as `ManagedByLoan`) is null.
  *
  * The state is no longer saving. Nothing is logged: these are answers, not failures.
  */
@@ -102,8 +105,13 @@ internal fun LoanEditUiState.refusedBy(
         is LedgerError.NotFound -> unavailable(rule.what)
         is LedgerError.Deleted -> unavailable(rule.what)
         is LedgerError.Archived -> unavailable(rule.what)
+        is LedgerError.LoanLinked, is LedgerError.NotLinkable -> purchaseRefused(rule)
         else -> null
     }?.copy(saving = false)
+
+/** This state with the fixed message for [rule] (a link answer) as the purchase refusal. */
+private fun LoanEditUiState.purchaseRefused(rule: LedgerError): LoanEditUiState? =
+    rule.formMessageRes()?.let { copy(purchaseRefusal = it) }
 
 /** The meaning of an invalid range this form can word (see [refusedBy]), or null. */
 private fun LoanEditUiState.invalidRange(today: LocalDate): LoanEditUiState? =

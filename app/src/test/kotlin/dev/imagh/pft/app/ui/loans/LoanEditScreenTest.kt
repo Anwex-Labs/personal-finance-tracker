@@ -31,6 +31,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.input.ImeAction
+import dev.imagh.pft.R
 import dev.imagh.pft.app.ui.HostedComposeRule
 import dev.imagh.pft.app.ui.common.FieldError
 import dev.imagh.pft.app.ui.common.FieldState
@@ -194,6 +195,19 @@ class LoanEditScreenTest {
         val message = compose.onNodeWithText("Couldn't save. Try again.")
         message.assertIsDisplayed()
         message.fetchSemanticsNode().config.getOrNull(SemanticsProperties.LiveRegion) shouldBe LiveRegionMode.Polite
+    }
+
+    @Test
+    fun `a purchase refusal shows its fixed message as a polite live region, and none shows nothing`() {
+        show(loaded)
+        exists("Unlink it from its loan first") shouldBe false
+
+        update(loaded.copy(purchaseRefusal = R.string.error_loan_linked))
+
+        val message = compose.onNodeWithText("Unlink it from its loan first")
+        message.assertIsDisplayed()
+        message.fetchSemanticsNode().config.getOrNull(SemanticsProperties.LiveRegion) shouldBe LiveRegionMode.Polite
+        exists("Couldn't save. Try again.") shouldBe false
     }
 
     // --- what is typed goes out as typed

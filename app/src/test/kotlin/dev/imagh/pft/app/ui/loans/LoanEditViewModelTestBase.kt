@@ -83,6 +83,7 @@ internal abstract class LoanEditViewModelTestBase {
     protected fun open(
         rawId: String?,
         scheduleMode: Boolean = false,
+        convert: String? = null,
     ): LoanEditViewModel =
         LoanEditViewModel(
             kit.loanSchedules,
@@ -92,7 +93,11 @@ internal abstract class LoanEditViewModelTestBase {
             rawId,
             kit.recurringCatchUp,
             scheduleMode,
+            convert?.let { ConvertRequest(it, kit.transactions) },
         ).also { awaitMain { it.state.value.loaded } }
+
+    /** The form for converting purchase [raw] (the route's `convert=`, untrusted text) into a new loan. */
+    protected fun convertForm(raw: String): LoanEditViewModel = open(null, convert = raw)
 
     /** The form for giving [loan], which has no schedule, one (the loan detail's "Set up EMI schedule"). */
     protected fun scheduleForm(loan: Loan): LoanEditViewModel = open(loan.meta.id.value, scheduleMode = true)
