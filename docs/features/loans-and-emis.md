@@ -1,9 +1,9 @@
 # Loans and EMIs
 
-Status: **In progress (plan slice F). Built through F6b (core, database, links, the loan reads, the EMI schedule and its linking by recurring catch-up, the Loans list and the loan form).**
-The visible parts are the Loans list, reached from More, and its add button, which opens the loan form. There is no loan
-detail, no schedule screen and no way to link an expense by hand yet; a loan's row cannot be tapped (so a saved loan
-cannot be edited from the app until F6c). Later steps of the plan add them, and this page grows with them.
+Status: **In progress (plan slice F). Built through F6c (core, database, links, the loan reads, the EMI schedule and its linking by recurring catch-up, the Loans list, the loan form and the loan detail).**
+The visible parts are the Loans list, reached from More, its add button (the loan form) and a loan's detail, which opens
+from its row and is where a loan is edited, closed, reopened, deleted and given an EMI schedule. There is no loan history
+(F6d) and no way to link an expense to a loan by hand yet. Later steps of the plan add them, and this page grows with them.
 PRD: LN-1 to LN-3. Plan: [2026-12-14-m1a-slice-f-loans.md](../plans/2026-12-14-m1a-slice-f-loans.md).
 
 A loan is a borrowing repaid in monthly EMIs: a home loan, a car loan, a phone on EMI. The household's aim is to see, for
@@ -11,8 +11,10 @@ each loan, how many EMIs are paid, how many are left and how much remains to pay
 
 ## The Loans screen (F6a)
 
-More has a **Loans** row ("EMIs and what is left to pay") that opens the list; Back returns to More. Today the list only
-shows loans that already exist; nothing in the app can create one yet, so on a fresh install it shows its empty state.
+More has a **Loans** row ("EMIs and what is left to pay") that opens the list; Back returns to More. The add button
+creates a loan (the loan form, below); on a fresh install the list shows its empty state. **Tap a row to open the loan's
+detail** (below). After a delete on the detail the list shows "Loan deleted" with Undo; opening a loan that no longer
+exists shows "That loan no longer exists".
 
 - **Open loans**, sorted by name (the lender when there is no name), ignoring case.
 - **Each row** reads the name, then "₹25,000.00 a month · 38 of 240 paid" (amounts always show two decimals), with the
@@ -26,16 +28,15 @@ shows loans that already exist; nothing in the app can create one yet, so on a f
 - **Screen reader.** A row is read as one: the name, the line, the pill, and "left to pay, ₹51,00,000.00" for the
   figure (the caption replaces the word "Balance"); the bar says only its percentage.
 
-**Not built yet (later steps):** tapping a row to open a loan's detail (F6c), the EMI schedule screen, linking an
-expense to a loan from the transaction detail (F7a and later). Until then the rows are not tappable; the add button opens
-the loan form (F6b, below).
+**Not built yet (later steps):** linking an expense to a loan from the transaction detail (F7a and later) and the loan's
+history (F6d).
 
 Goldens: `loans-list-light`, `loans-list-closed-dark`, `loans-empty-light`, `loans-list-large-text-light`.
 
 ## The loan form (F6b)
 
 The add button on the Loans list opens **New loan**; the form is also the edit form for an existing loan (**Edit loan**,
-reached from the loan detail once F6c lands). Save is in the bottom bar. Every wrong field shows its own fixed message at once
+reached from the loan detail's Edit). Save is in the bottom bar. Every wrong field shows its own fixed message at once
 and keeps what you typed; nothing is rounded or changed for you.
 
 **Fields**, in order:
@@ -73,13 +74,56 @@ list. If adding them fails the loan is still saved and the next time you open th
 - The **Track upcoming EMIs** switch is shown on and disabled when the loan has a schedule; its **Pays from** and
   **When due** stay editable. The tenure must stay above the EMIs already paid.
 - **A loan with no schedule shows no schedule section** and an edit does not add one. Adding a schedule to an existing loan
-  is the loan detail's "Set up EMI schedule" (F6c).
+  is the loan detail's "Set up EMI schedule" (below).
 
 Goldens: `loan-edit-empty-light`, `loan-edit-auto-light`, `loan-edit-schedule-off-light`, `loan-edit-confirm-{light,dark}`,
 `loan-edit-confirm-large-text-light`, `loan-edit-edit-light`, `loan-edit-edit-no-schedule-light`,
 `loan-edit-errors-{light,dark}` and `loan-edit-errors-large-text-light`.
 
 Screen reader: a read-only fact (label over value) is one item; each field's error is spoken as that field's error.
+
+## The loan detail (F6c)
+
+Tap a loan on the Loans list. The screen shows:
+
+- **Header.** The loan's name (the lender when it has no name), "HDFC Bank ··1234" under it (the lender and the last four
+  digits of the loan account; only what the title does not already say), and the EMI as the big figure with "a month"
+  under it. Back is at the start; a **More options** menu at the end has **Close loan** (or **Reopen loan** for a closed
+  one) and **Delete loan**. The bottom bar has **Edit**.
+- **Status in words.** "Closed" for a closed loan, "All paid" for an open loan whose EMIs are all paid.
+- **Progress.** A bar (none when the tenure is not set) and a line: "38 of 240 EMIs paid · ₹50,50,000.00 left · last EMI
+  Dec 2042", or "2 EMIs paid · Tenure not set" with no tenure. When the loan has EMIs paid before tracking, a second line
+  says "Includes 36 EMIs paid before tracking". The figures are always the app's own count of EMIs linked to the loan.
+- **Next EMI.** When the loan has a schedule, a row reads "Next EMI Jan 5, 2027". Tapping it opens the same sheet the
+  Recurring screens use: **Confirm early** adds the EMI (linked to the loan, so the bar and the list update at once) and
+  **Skip** skips it. Overdue EMIs wait in Needs you, not here.
+- **Set up EMI schedule.** A loan that is open, has no schedule and still has EMIs to pay shows this row. It opens the loan
+  form titled **Schedule EMIs**, with the loan shown as read-only facts: you choose only **Pays from** and **When due**,
+  and the preview says what saving will do. **The schedule starts after the EMIs the loan already has**: the EMIs paid
+  before tracking plus the EMIs you have already recorded against the loan (counted, not dated: an EMI paid a few days
+  early or late does not move the next date), so catch-up never adds an EMI you already entered and the progress never
+  passes the tenure. If that first EMI to track is still more than a year back, the form says "The first EMI to track is
+  too long ago to schedule." and nothing is saved (the EMIs-paid count is fixed once a loan is added).
+- **All paid.** When every EMI is paid the line drops the amount left, the "All paid" chip appears and a **Close loan** row
+  is offered. Nothing closes the loan by itself.
+- **Facts.** Lender, Principal, Interest rate, First EMI, Tenure and Schedule ("Pays from HDFC Savings · asks you"); a fact
+  the loan does not have is left out.
+- **EMIs.** The newest 24, newest first, each a row that opens the transaction, and "and 12 earlier" when there are more.
+- **Converted purchase.** A purchase converted into this loan is listed apart, under "Converted purchase"; it is not an EMI
+  and counts toward no figure.
+- **Close and Reopen.** Closing stops the schedule; reopening resumes it, the dates in between showing as skipped.
+- **Delete** asks nothing: the screen goes back to the list, which shows "Loan deleted" with **Undo**. Undo brings back the
+  loan and its schedule (the dates in between are filled in by the next catch-up, never silently). The loan's EMIs stay as
+  ordinary expenses.
+- **If something fails** (for example a close that cannot be saved) a fixed message says so and nothing changes; the
+  buttons are off while an action is under way, so a double tap is one action.
+- **Screen reader.** The progress bar and line are read together once; each EMI row is read as one item.
+
+Editing a loan that has a schedule: the tenure must stay above the EMIs the schedule starts after (the EMIs paid before
+tracking, or more when it was added late), and the form says so before you save.
+
+Goldens: `loan-detail-{schedule-light,schedule-dark,schedule-large-text-light,no-schedule-light,closed-light,all-paid-light,no-tenure-light,converted-light}`
+and `loan-edit-schedule-{light,dark,too-old-light}`.
 
 ## What a loan holds
 
@@ -107,8 +151,7 @@ transaction detail gains its loan actions.
 
 ## Loan reads (F4)
 
-What the Loans screens show, computed on every read and stored nowhere. The list is built (F6a, above); the detail
-comes with F6c.
+What the Loans screens show, computed on every read and stored nowhere. The list (F6a) and the detail (F6c) are built, above.
 
 - **The list** is split into open and closed loans. Each section is ordered by name (or the lender when there is no
   name), ignoring case, then by id, so equal names keep a stable order. Each row carries the loan's progress.
@@ -122,16 +165,18 @@ comes with F6c.
 
 ## EMI schedule (F5a, F5b)
 
-What a loan's schedule will do for the user once the screens land. **No screen yet**: the loan form and detail come
-with F6 (the schedule is created, changed and ended only through the loan, never from the Recurring screens).
+What a loan's schedule does for the user. It is created, changed and ended only through the loan (the loan form and
+detail), never from the Recurring screens.
 
 - **A schedule is optional.** Choose the account the EMIs are paid from and whether each EMI is logged automatically or
   waits for your confirmation. Everything else comes from the loan: the name, the EMI amount, the EMI day and the
   number of EMIs left (tenure minus EMIs paid before tracking).
 - **It starts at the first EMI not yet paid**, so an old loan does not create years of past EMIs. If that date is more
-  than a year ago, you are asked to say how many EMIs were already paid.
-- **One schedule per loan.** Editing the loan's name, EMI amount or tenure updates the schedule; EMIs already created
-  are never changed.
+  than a year ago, you are asked to say how many EMIs were already paid. A schedule added later to a loan that already
+  has EMIs starts after them, by count (see "Set up EMI schedule" above); if all the loan's EMIs are already paid there is
+  nothing left to schedule and it is refused.
+- **One schedule per loan.** Editing the loan's name, EMI amount or tenure updates the schedule (a tenure at or below the
+  EMIs the schedule starts after is refused and nothing is saved); EMIs already created are never changed.
 - **EMIs the schedule logs are linked to the loan (F5b).** An EMI that is logged automatically, or that you confirm in
   Needs you, is linked to its loan in the same step as the expense is written, so it counts toward the loan's progress
   and is never half-done. If the loan was deleted by some route that skips its schedule, an automatic EMI waits in Needs

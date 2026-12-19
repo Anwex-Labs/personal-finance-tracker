@@ -32,6 +32,7 @@ Part of the digest (`docs/learnings/DIGEST.md` is the index). Each bullet ends w
 
 - Any test that builds an `AppContainer` must pass its own no-op `attachCatchUp`: the default registers a real observer on the process-wide `ProcessLifecycleOwner`, which lingers across Robolectric tests in one JVM; `ContainerCatchUpScanTest` fails the build if one forgets [2026-12-08]
 - Drive and prove a main-thread lifecycle observer with `LifecycleRegistry.createUnsafe(owner)`, `observerCount` and `shadowOf(Looper.getMainLooper()).idle()` (the attach is a post); join a Room-backed trigger's work with `job.children.toList().joinAll()` on a test-owned scope [2026-12-08]
+- A transaction row is one `clearAndSetSemantics` node: find it by its words (`nodesSaying`), not by child text; `rememberDateFormatter()` cannot be called inside a `LazyListScope` body; a `PftNavHost` flow test injects a failing audit log through `AppServices(db, clock, auditLog)` to prove a failed action says so and writes nothing [2026-12-18]
 
 ## Test quality (prove tests bite)
 - Every guard needs a test that fails when the guard is removed; run a mutation check and see red first. A happy-path outcome that is identical with and without the guard proves nothing (two rapid submits vs `saving`) [2026-11-02, 2026-11-16]
@@ -88,3 +89,4 @@ Part of the digest (`docs/learnings/DIGEST.md` is the index). Each bullet ends w
 - Flow tests mix the kit's fixed `TestClock` and the UI's real clock, so rows the UI writes sort after the kit's rows [2026-12-09]
 - A backtick test name cannot contain ":" [2026-12-09]
 - A tap on a non-tappable row passes vacuously: assert the click action (`hasClickAction() or hasAnyAncestor(hasClickAction())`). To collapse a `CollapsingHeaderScaffold` in a golden use a 600dp screen and `swipeUp` on `HeaderTags.LIST`. `runner.py mutate` on a flow test needs the 600000 Bash timeout [2026-12-17]
+- Recording goldens: never `rm` with a glob over a new prefix (`loan-edit-schedule-*.png` also matched an existing golden); use exact names. The golden `Surface` sets no content colour, so a capture of text with no explicit colour provides `LocalContentColor` [2026-12-18]
