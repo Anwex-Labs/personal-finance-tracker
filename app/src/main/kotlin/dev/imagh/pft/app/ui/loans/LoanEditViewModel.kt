@@ -47,15 +47,23 @@ import java.time.ZoneId
  *   already paid are fixed once created** (plan §12 Q4): changes to them are ignored and the edit carries neither.
  *   A save goes through `LoanScheduleService.edit`, which updates the loan and brings its rule in line (name, amount,
  *   count, and the account and mode when the schedule section is shown) in one transaction. A loan with no schedule
- *   shows no schedule section: adding one is the loan detail's "Set up EMI schedule" (F6c). The id is an untrusted
- *   navigation argument, compared as text with the stored ids; an unknown, deleted or malformed one ends in
- *   [LoanEditUiState.notFound].
+ *   shows no schedule section, except in schedule mode (below). The id is an untrusted navigation argument,
+ *   compared as text with the stored ids; an unknown, deleted or malformed one ends in [LoanEditUiState.notFound].
+ *   **A tenure at or below the EMIs the schedule starts after is refused on the tenure field** (the form asks for
+ *   more), because core would leave the schedule no EMI.
+ * - **Schedule mode** (the loan detail's "Set up EMI schedule", F6c) opens an existing loan **only to give it a
+ *   schedule**: the section is on and the loan's fields are read-only facts. Saving calls `addSchedule` alone (never
+ *   `edit`), which starts the schedule after the EMIs the loan already has, then runs the catch-up as for a new loan.
+ *   It applies only to a loan that can take one (no live schedule, open, EMIs left to pay); for any other the
+ *   argument is ignored and the ordinary edit form opens. A start still more than a year back after counting the
+ *   linked EMIs is said by the form ([LoanEditUiState.scheduleTooOld]) and refused by core, nothing logged.
  * - **One save.** [submit] sets [LoanEditUiState.saving] before it launches the save and ignores calls while saving,
  *   once saved, before the form has loaded and after not-found. It must be called on the main thread (the UI does),
  *   which makes the check-then-set atomic.
- * - **EMIs already due.** Saving a new loan with a schedule runs the catch-up once and only then reports saved, so
- *   Needs you shows the waiting EMIs (or the automatic ones are added) at once, exactly as many as
- *   [LoanEditUiState.preview] said. A failure there does not undo the saved loan. An edit runs none.
+ * - **EMIs already due.** Saving a new loan with a schedule, or a late schedule for an existing loan, runs the
+ *   catch-up once and only then reports saved, so Needs you shows the waiting EMIs (or the automatic ones are added)
+ *   at once, exactly as many as [LoanEditUiState.preview] said. A failure there does not undo the saved schedule. An
+ *   edit runs none.
  * - **Refusals and failures.** A refusal that is about a field is shown under it and nothing is logged (see
  *   [refusedBy], which tells the three meanings of `InvalidRange` apart). A loan deleted after the form loaded ends in
  *   not-found with nothing logged. Any other failure saves nothing, resets saving, shows a fixed message, keeps the
@@ -67,7 +75,8 @@ import java.time.ZoneId
  * @param accounts the accounts "Pays from" offers and names.
  * @param clock gives the clock for "today" and the zone; asked once when the form loads and once per save.
  * @param loanId the id of the loan to edit as it arrived (untrusted text), or null to create.
- * @param catchUp writes the EMIs a new loan has already made due (see [submit]).
+ * @param catchUp writes the EMIs a new loan or a late schedule has already made due (see [submit]).
+ * @param scheduleMode open the existing loan [loanId] to give it a schedule (see above); ignored when [loanId] is null.
  */
 internal class LoanEditViewModel(
     private val schedules: LoanScheduleService,
@@ -76,6 +85,7 @@ internal class LoanEditViewModel(
     private val clock: () -> Clock,
     loanId: String?,
     private val catchUp: RecurringCatchUp,
+    private val scheduleMode: Boolean = false,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(LoanEditUiState(editing = loanId != null))
 
@@ -110,18 +120,32 @@ internal class LoanEditViewModel(
         val target = original
         val now = clock()
         val today = LocalDate.now(now)
-        // Only a new loan with a schedule has EMIs due that nothing has written yet; an edit never does.
-        val catchUpZone = now.zone.takeIf { target == null && values.schedule != null }
+        // Only a new loan or a late schedule has EMIs due that nothing has written yet; an edit never does.
+        val catchUpZone = now.zone.takeIf { (target == null || current.scheduleMode) && values.schedule != null }
         viewModelScope.launchSave(
             EntityKind.LOAN,
             { finished(it, today, catchUpZone) },
             { showRefusal(it, today) },
         ) {
-            if (target == null) {
-                schedules.create(values.toDraft(), values.schedule, convertedPurchase = null, today = today)
-            } else {
-                schedules.edit(target.meta.id, values.edit, values.schedule)
-            }
+            write(target, current.scheduleMode, values, today)
+        }
+    }
+
+    /**
+     * The one write of a valid form: a new loan with its schedule, a late schedule for an existing loan (nothing of the
+     * loan is edited), or an edit of the loan and its schedule.
+     */
+    private suspend fun write(
+        target: Loan?,
+        schedulesOnly: Boolean,
+        values: LoanValues,
+        today: LocalDate,
+    ) {
+        val schedule = values.schedule
+        when {
+            target == null -> schedules.create(values.toDraft(), schedule, convertedPurchase = null, today = today)
+            schedulesOnly -> schedules.addSchedule(target.meta.id, checkNotNull(schedule), today)
+            else -> schedules.edit(target.meta.id, values.edit, schedule)
         }
     }
 
@@ -132,15 +156,27 @@ internal class LoanEditViewModel(
         val names = (lists.active + lists.archived).associate { it.meta.id to it.name }
         val found = rawId?.let { findLoan(it) }
         val rule = found?.let { schedules.scheduleOf(it.meta.id) }
+        val linked = found?.takeIf { scheduleMode && rule == null }?.let { linkedEmisOfOpen(it) }
         original = found
         mutableState.update {
             val loaded = it.copy(loaded = true, accounts = lists.active, accountNames = names, today = today)
             when {
                 rawId == null -> loaded.copy(firstEmiOn = today)
                 found == null -> loaded.copy(notFound = true)
+                linked != null ->
+                    loaded.prefilled(found, rule).copy(scheduleMode = true, tracking = true, linkedEmis = linked)
                 else -> loaded.prefilled(found, rule)
             }
         }
+    }
+
+    /**
+     * How many EMIs [loan] already has, when it can be given a schedule (open, EMIs left to pay: the cases core's
+     * `addSchedule` accepts), else null, which opens the ordinary edit form.
+     */
+    private suspend fun linkedEmisOfOpen(loan: Loan): Int? {
+        val detail = overview.detail(loan.meta.id)
+        return detail?.emiCount?.takeUnless { loan.isClosed || detail.progress.allPaid }
     }
 
     /**
@@ -213,11 +249,13 @@ internal class LoanEditViewModel(
          * A factory that builds the ViewModel over [services] and [clock] (there is no DI framework).
          *
          * @param loanId the loan to edit as it arrived (untrusted), or null to create.
+         * @param scheduleMode open [loanId] only to give it an EMI schedule (the route's `schedule=1`).
          */
         fun factory(
             services: AppServices,
             clock: () -> Clock,
             loanId: String?,
+            scheduleMode: Boolean = false,
         ): ViewModelProvider.Factory =
             viewModelFactory {
                 initializer {
@@ -228,6 +266,7 @@ internal class LoanEditViewModel(
                         clock,
                         loanId,
                         services.recurringCatchUp,
+                        scheduleMode,
                     )
                 }
             }
@@ -236,7 +275,8 @@ internal class LoanEditViewModel(
 
 /**
  * This form filled in from [loan] and its live EMI [rule] (null when it has none): every field it shows, the
- * create-only ones as the facts they now are, and the schedule section on exactly when there is a rule.
+ * create-only ones as the facts they now are, and the schedule section on exactly when there is a rule (schedule mode
+ * switches it on for a loan with none).
  */
 private fun LoanEditUiState.prefilled(
     loan: Loan,
@@ -255,6 +295,7 @@ private fun LoanEditUiState.prefilled(
         tracking = rule != null,
         accountId = rule?.accountId,
         mode = rule?.mode ?: mode,
+        scheduleStartsAfter = rule?.let { emisBeforeSchedule(loan.firstEmiDate, it.startDate) } ?: 0,
     )
 
 /** The form cannot take a Save right now: a save is running, or it has not loaded yet. */

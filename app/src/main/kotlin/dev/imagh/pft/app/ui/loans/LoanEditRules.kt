@@ -12,8 +12,9 @@ private const val ACCOUNT = "account"
 /**
  * This state after [change] (slice F6b, plan FD13). Every change clears the save-failed message. A change to a field
  * that is fixed once a loan exists (the first EMI date, EMIs already paid and the tracking switch) does nothing
- * while [LoanEditUiState.editing] (plan §12 Q4), and the account and mode changes do nothing where the form shows no
- * schedule.
+ * while [LoanEditUiState.editing] (plan §12 Q4), the account and mode changes do nothing where the form shows no
+ * schedule, and **every field of the loan is fixed in [LoanEditUiState.scheduleMode]**, where only the account and
+ * the mode change.
  */
 internal fun LoanEditUiState.after(change: LoanEditChange): LoanEditUiState {
     val next =
@@ -25,7 +26,7 @@ internal fun LoanEditUiState.after(change: LoanEditChange): LoanEditUiState {
             is LoanEditChange.PaysFrom,
             is LoanEditChange.Mode,
             -> if (scheduleShown) afterScheduleField(change) else this
-            else -> afterLoanField(change)
+            else -> if (scheduleMode) this else afterLoanField(change)
         }
     return next.copy(saveFailed = false)
 }
@@ -77,11 +78,13 @@ private fun LoanEditUiState.afterLoanField(change: LoanEditChange): LoanEditUiSt
  * - An account that is archived, deleted or gone since the form opened is on Pays from.
  * - **[LedgerError.InvalidRange] has three meanings in core** (`LoanScheduleService`): the first unpaid EMI is more
  *   than `RecurringLimits.MAX_PAST_START_DAYS` days back, the loan already has a live EMI rule, or the loan is
- *   closed. Only the first is the user's to fix here, by setting how many EMIs were already paid, so it is told
- *   apart by the one fact behind it: **a new loan whose schedule would start more than that far back** ([today] is
- *   core's own "today"). The other two cannot happen on a new loan and are not this form's to word: an edit never
- *   adds a schedule, so they are not shown (null), and an invalid range with nothing to say about the start is the
- *   same.
+ *   closed (and, for a late schedule, every EMI is paid). Only the first is told apart, by the one fact behind it:
+ *   **a schedule that would start more than that far back** ([today] is core's own "today"). On a new loan it is
+ *   the user's to fix, by setting how many EMIs were already paid. **In [LoanEditUiState.scheduleMode] the paid
+ *   count is fixed**, so it is not shown on that field: the form already says it itself
+ *   ([LoanEditUiState.scheduleTooOld]) and the refusal only ends the save. The other meanings are not this form's to
+ *   word: an edit never adds a schedule, so they are not shown (null), and an invalid range with nothing to say about
+ *   the start is the same.
  * - Everything else (a loan that vanished, a rule this form cannot reach such as `ManagedByLoan`) is null.
  *
  * The state is no longer saving. Nothing is logged: these are answers, not failures.
@@ -95,13 +98,20 @@ internal fun LoanEditUiState.refusedBy(
         is LedgerError.NameTooLong -> nameTooLong(rule.max)
         is LedgerError.InvalidMaskedIdentifier -> copy(fragment = fragment.copy(error = FieldError.InvalidLastFour))
         is LedgerError.AmountNotPositive, is LedgerError.AmountTooLarge -> amountRefused()
-        is LedgerError.InvalidRange ->
-            if (startsTooLongAgo(today)) copy(emisPaid = emisPaid.copy(error = FieldError.SetEmisPaid)) else null
+        is LedgerError.InvalidRange -> invalidRange(today)
         is LedgerError.NotFound -> unavailable(rule.what)
         is LedgerError.Deleted -> unavailable(rule.what)
         is LedgerError.Archived -> unavailable(rule.what)
         else -> null
     }?.copy(saving = false)
+
+/** The meaning of an invalid range this form can word (see [refusedBy]), or null. */
+private fun LoanEditUiState.invalidRange(today: LocalDate): LoanEditUiState? =
+    when {
+        !startsTooLongAgo(today) -> null
+        scheduleMode -> this
+        else -> copy(emisPaid = emisPaid.copy(error = FieldError.SetEmisPaid))
+    }
 
 /** The lender if its trimmed text is over [max], else the name (the only other field core measures that way). */
 private fun LoanEditUiState.nameTooLong(max: Int): LoanEditUiState =

@@ -16,8 +16,12 @@ import java.time.LocalDate
  *
  * **The EMI schedule** is a new loan's choice ([tracking], default on) and an edited loan's fact: while [editing], a
  * loan that has a schedule shows its section (its account and mode stay editable, [tracking] is on and cannot be
- * turned off here: the schedule goes with the loan) and a loan that has none shows no section (adding one to an
- * existing loan is the loan detail's "Set up EMI schedule", F6c). See [scheduleShown].
+ * turned off here: the schedule goes with the loan) and a loan that has none shows no section, **unless the form was
+ * opened to give it one** ([scheduleMode], the loan detail's "Set up EMI schedule", F6c). See [scheduleShown].
+ *
+ * **Schedule mode** is an existing loan opened only to add its schedule: [editing] is true (the loan exists), [tracking]
+ * is on and cannot be turned off, every field of the loan is a read-only fact and only the account and the mode
+ * change; saving writes the schedule and nothing of the loan.
  *
  * @property editing true when an existing loan is edited, false when one is created.
  * @property loaded false until the accounts (and the loan being edited) have been read, so nothing is drawn and no
@@ -44,6 +48,12 @@ import java.time.LocalDate
  * @property today the day the defaults were worked out for (the clock's zone); null until [loaded].
  * @property saving true from a valid Save until the save finishes; the screen disables Save.
  * @property saved true once the loan is saved; the route then leaves the screen.
+ * @property scheduleMode true when an existing loan with no schedule was opened to give it one (see above).
+ * @property linkedEmis in [scheduleMode], how many live EMIs the loan already has: the schedule starts after them (core
+ *   counts them as paid), so the preview and the "too long ago" fact count them with [emisPaid]. Zero otherwise.
+ * @property scheduleStartsAfter on an edit of a loan that has a schedule, how many EMIs that schedule starts after
+ *   (the EMIs paid before tracking, plus any linked when the schedule was added late). The tenure must be above it, or
+ *   the schedule would have no EMI left. Zero for a loan with no schedule and for a new loan.
  * @property saveFailed true after an unexpected failure to save: the screen shows a fixed "try again" message,
  *   cleared by editing a field or submitting again; the typed text is kept.
  */
@@ -70,9 +80,22 @@ internal data class LoanEditUiState(
     val saving: Boolean = false,
     val saved: Boolean = false,
     val saveFailed: Boolean = false,
+    val scheduleMode: Boolean = false,
+    val linkedEmis: Int = 0,
+    val scheduleStartsAfter: Int = 0,
 ) {
-    /** True when the EMI schedule section is drawn: a new loan always, an edited one only if it has a schedule. */
+    /**
+     * True when the EMI schedule section is drawn: a new loan always, an edited one only if it has a schedule or was
+     * opened to be given one.
+     */
     val scheduleShown: Boolean get() = tracking || !editing
+
+    /**
+     * True in [scheduleMode] when the first EMI to track is more than a year back even after counting the loan's linked
+     * EMIs: core would refuse the schedule for good (the EMIs already paid are fixed), so the form says so itself, in
+     * one fixed sentence, instead of asking for a change the user cannot make.
+     */
+    val scheduleTooOld: Boolean get() = scheduleMode && today?.let(::startsTooLongAgo) == true
 
     internal companion object {
         /** The "EMIs already paid" a new loan starts with. */

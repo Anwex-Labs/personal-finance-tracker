@@ -64,9 +64,10 @@ private const val MOST_PAID_WITHOUT_TENURE = LoanLimits.MAX_TENURE_MONTHS
  * `Validation.requireName`, the amounts through `PaiseParser` and positivity, the fragment through
  * `AccountRules.requireMaskedIdentifier`, the rate through [RateText], and the tenure and EMIs already paid as ASCII
  * whole numbers ([DigitsText]): a tenure from 1 to 600 (on an edit, above the EMIs already paid, which are then a
- * fact and not checked), and EMIs already paid from 0 to one fewer than the tenure (0 to 600 with no tenure). Nothing
- * is clamped: a refused field says so and keeps its text. Core checks each again on save, and alone judges what needs
- * the database or today (the account's state, how old the first unpaid EMI is).
+ * fact and not checked, and above the EMIs its schedule starts after), and EMIs already paid from 0 to one fewer than
+ * the tenure (0 to 600 with no tenure). Nothing is clamped: a refused field says so and keeps its text. Core checks
+ * each again on save, and alone judges what needs the database or today (the account's state, how old the first
+ * unpaid EMI is).
  */
 internal fun LoanEditUiState.validated(): LoanEditVerdict {
     val lenderCheck = lender.check { Validation.requireName(it, LedgerLimits.MAX_NAME_LENGTH) }
@@ -141,9 +142,13 @@ private fun LoanEditUiState.fixedEmisPaid(): Int? =
         0..LoanLimits.MAX_TENURE_MONTHS,
     )
 
-/** The tenures the form takes: 1 to 600, and on an edit above the EMIs already paid. */
+/**
+ * The tenures the form takes: 1 to 600, and on an edit above the EMIs already paid and above the EMIs the loan's
+ * schedule starts after (a schedule added late starts after more than were paid before tracking), so the schedule
+ * keeps at least one EMI: core refuses an edit that leaves it none.
+ */
 private fun LoanEditUiState.tenureRange(): IntRange {
-    val least = if (editing) (fixedEmisPaid() ?: 0) + 1 else 1
+    val least = if (editing) maxOf(fixedEmisPaid() ?: 0, scheduleStartsAfter) + 1 else 1
     return least..LoanLimits.MAX_TENURE_MONTHS
 }
 
