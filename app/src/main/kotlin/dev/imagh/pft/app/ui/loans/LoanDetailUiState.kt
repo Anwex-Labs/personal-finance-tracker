@@ -22,6 +22,8 @@ import java.time.ZoneOffset
  * @property emis [LoanDetail.emis] as entries, newest first, in the same order.
  * @property converted [LoanDetail.converted] as entries, in the same order.
  * @property names the accounts, categories and tags a row or the schedule fact points at, archived ones included.
+ * @property history the audit rows behind the History section and the names they need, read in the same transaction
+ *   (F6d, plan FD14); null only for a read built by hand, which draws no History.
  */
 internal data class LoanDetailRead(
     val detail: LoanDetail,
@@ -29,6 +31,7 @@ internal data class LoanDetailRead(
     val emis: List<LedgerEntry.Single>,
     val converted: List<LedgerEntry.Single>,
     val names: NameLookups,
+    val history: LoanHistoryRead? = null,
 ) {
     /**
      * Whether "Set up EMI schedule" is offered (plan F6c): an open loan with no live EMI rule and EMIs still to

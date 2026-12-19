@@ -38,7 +38,9 @@ import dev.imagh.pft.app.ui.theme.PftSymbol
  *   ("38 of 240 EMIs paid · ₹50,50,000.00 left · last EMI Dec 2042") and the EMIs paid before tracking; then the
  *   **Next EMI** with Confirm early and Skip (through the confirm sheet), or **Set up EMI schedule** when the loan
  *   has none; for an all-paid loan a **Close loan** row (nothing closes it by itself); the facts; the **EMIs** (the
- *   newest, then "and 12 earlier") and the **Converted purchase**, which open the transaction.
+ *   newest, then "and 12 earlier") and the **Converted purchase**, which open the transaction; last the **History**
+ *   (what happened to the loan, newest first, from the audit trail: the shared history block, as the budget and the
+ *   rule details draw theirs; none draws no section).
  * - **Actions.** The bottom bar has Edit. Every button is off while an action is in flight. The confirm sheet is the
  *   Recurring screens' shared one.
  *
@@ -73,7 +75,7 @@ internal fun LoanDetailScreen(
         bottomBar = model?.let { { EditBar(state.working) { actions.onEdit(false) } } },
         snackbarHost = { SnackbarHost(snackbars) },
     ) {
-        if (model != null && read != null) loanDetailBody(model, read.names, state.working, actions)
+        if (model != null && read != null) loanDetailBody(model, read, state.zone, state.working, actions)
     }
     state.sheet?.let { ConfirmOccurrenceSheet(it, state.today, actions.sheet, failure = sheetFailure) }
 }

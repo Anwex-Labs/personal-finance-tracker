@@ -4,6 +4,7 @@ import dev.imagh.pft.app.log.EntityAction
 import dev.imagh.pft.app.testing.awaitMain
 import dev.imagh.pft.app.testing.awaitSettled
 import dev.imagh.pft.app.ui.recurring.SheetChange
+import dev.imagh.pft.ledger.audit.AuditAction
 import dev.imagh.pft.ledger.transaction.TxnState
 import dev.imagh.pft.money.Paise
 import dev.imagh.pft.recurring.OccurrenceState
@@ -120,6 +121,66 @@ internal class LoanDetailViewModelTest : LoanDetailViewModelTestBase() {
         awaitMain { vm.state.value.outcome != null }
 
         vm.state.value.outcome shouldBe LoanDetailOutcome.NotFound
+    }
+
+    // --- the history (F6d, plan FD14)
+
+    @Test
+    fun `the read carries the loan's own audit rows and the names of who wrote them, and follows a close`() {
+        val loan = loan()
+        loan()
+        val vm = detail(loan)
+
+        vm
+            .read()
+            .history!!
+            .entries
+            .map { it.action } shouldBe listOf(AuditAction.CREATE)
+        vm
+            .read()
+            .history!!
+            .entries
+            .map { it.entityId }
+            .toSet() shouldBe setOf(loan.meta.id.value)
+        vm
+            .read()
+            .history!!
+            .names.users.values
+            .single() shouldBe "Akash"
+
+        vm.onAction(LoanAction.Close)
+        awaitMain {
+            !vm.state.value.working &&
+                vm
+                    .read()
+                    .detail.loan.isClosed
+        }
+
+        vm
+            .read()
+            .history!!
+            .entries
+            .map { it.action } shouldBe listOf(AuditAction.CREATE, AuditAction.UPDATE)
+        vm
+            .read()
+            .history!!
+            .entries
+            .map { it.entityId }
+            .toSet() shouldBe setOf(loan.meta.id.value)
+        // One on opening and one after the close, so the history follows every read.
+        historyReads.loanReads shouldBe 2
+    }
+
+    @Test
+    fun `an id that names no live loan, a deleted one or a blank one reads no history`() {
+        val gone = loan()
+        blocking { kit.loanSchedules.delete(gone.meta.id) }
+
+        for (raw in listOf("no-such-loan", "l' OR '1'='1", gone.meta.id.value, null, "", "  ")) {
+            detail(raw).state.value.outcome shouldBe LoanDetailOutcome.NotFound
+        }
+
+        historyReads.loanReads shouldBe 0
     }
 
     // --- reading again
