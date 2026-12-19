@@ -36,6 +36,12 @@ private const val POSITION = "position"
 /** The audit column that holds an account id. */
 private const val ACCOUNT_KEY = "account_id"
 
+/** The audit column that holds the loan an expense is an EMI of (slice F). */
+private const val LOAN_KEY = "loan_id"
+
+/** The audit column that holds the loan a purchase was converted into (slice F). */
+private const val CONVERTED_KEY = "neutralised_by_loan_id"
+
 /**
  * What of a transaction history shows, **in this order** (never the order an audit row happened to store its fields
  * in). The rest of a row (`direction`, `source`, the message and group facts) is bookkeeping, not for the user.
@@ -93,7 +99,10 @@ internal object TransactionHistoryMapper {
         val categories = mutableSetOf<String>()
         val tags = mutableSetOf<String>()
         val budgets = mutableSetOf<String>()
+        val loans = mutableSetOf<String>()
         entries.forEach { entry ->
+            entry.changes.valuesOf(LOAN_KEY).let(loans::addAll)
+            entry.changes.valuesOf(CONVERTED_KEY).let(loans::addAll)
             entry.changes.valuesOf(ACCOUNT_KEY).let(accounts::addAll)
             entry.changes.valuesOf("category_id").let(categories::addAll)
             entry.changes
@@ -112,6 +121,7 @@ internal object TransactionHistoryMapper {
             users = entries.map { it.userId }.toSet(),
             devices = entries.map { it.deviceId }.toSet(),
             budgets = budgets,
+            loans = loans,
         )
     }
 
@@ -169,9 +179,11 @@ private class Rendering(
             AuditAction.CREATE -> Shown(texts.titles.created, emptyList())
             AuditAction.DELETE -> Shown(texts.titles.deleted, emptyList())
             AuditAction.RESTORE -> Shown(texts.titles.restored, emptyList())
-            AuditAction.UPDATE ->
-                changed(row, TRANSACTION_COLUMNS) { column -> column.label() }
-                    ?.let { Shown(texts.titles.edited, it) }
+            AuditAction.UPDATE -> {
+                // The shown columns that changed, then the loan link and the conversion; nothing at all is no entry.
+                val lines = changed(row, TRANSACTION_COLUMNS) { it.label() }.orEmpty() + values.loanLines(row.changes)
+                if (lines.isEmpty()) null else Shown(texts.titles.edited, lines)
+            }
             AuditAction.ARCHIVE, AuditAction.UNARCHIVE -> null
         }
 
@@ -264,6 +276,21 @@ private class ValueRendering(
             Kind.STATE -> enumLabel(TxnState.entries, raw, texts.values.stateLabel)
         }
     }
+
+    /**
+     * "Linked to loan X" or "Unlinked from loan" for a changed `loan_id`, then "Converted to EMI · X" or "Conversion
+     * undone" for a changed `neutralised_by_loan_id`; a loan with no name reads as unknown. None for a row that
+     * changed neither.
+     */
+    fun loanLines(changes: Map<String, FieldChange>): List<String> =
+        listOfNotNull(
+            changes[LOAN_KEY]?.let { change ->
+                change.new?.let { texts.loans.linked(named(names.loans, it)) } ?: texts.loans.unlinked
+            },
+            changes[CONVERTED_KEY]?.let { change ->
+                change.new?.let { texts.loans.converted(named(names.loans, it)) } ?: texts.loans.conversionUndone
+            },
+        )
 
     private fun named(
         lookup: Map<String, String>,

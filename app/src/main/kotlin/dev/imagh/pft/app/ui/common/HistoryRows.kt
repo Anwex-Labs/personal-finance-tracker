@@ -5,6 +5,7 @@ import dev.imagh.pft.ledger.identity.IdentityService
 import dev.imagh.pft.ledger.ids.AccountId
 import dev.imagh.pft.ledger.ids.CategoryId
 import dev.imagh.pft.ledger.ids.DeviceId
+import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.TagId
 import dev.imagh.pft.ledger.ids.UserId
 import dev.imagh.pft.ledger.query.RecordNames
@@ -26,6 +27,8 @@ import java.time.LocalDate
  * @property devices device labels.
  * @property budgets budget names by id (a transaction's history, D4g), archived and deleted ones included; empty
  *   for a history that names none.
+ * @property loans loan names by id (a transaction's history, F7a), closed and deleted ones included; empty for a
+ *   history that names none.
  */
 internal class HistoryNames(
     val accounts: Map<String, String>,
@@ -34,6 +37,7 @@ internal class HistoryNames(
     val users: Map<UserId, String>,
     val devices: Map<DeviceId, String>,
     val budgets: Map<String, String> = emptyMap(),
+    val loans: Map<String, String> = emptyMap(),
 )
 
 /**
@@ -45,6 +49,7 @@ internal class HistoryNames(
  * @property users the users who wrote the rows.
  * @property devices the devices they wrote them on.
  * @property budgets budget ids (a transaction's history, D4g); empty for a history that points at none.
+ * @property loans loan ids (a transaction's history, F7a); empty for a history that points at none.
  */
 internal data class HistoryRefs(
     val accounts: Set<String>,
@@ -53,11 +58,12 @@ internal data class HistoryRefs(
     val users: Set<UserId>,
     val devices: Set<DeviceId>,
     val budgets: Set<String> = emptySet(),
+    val loans: Set<String> = emptySet(),
 )
 
 /**
  * The names of everything these refs point at, read through [identity] (users and devices) and [names] (accounts,
- * categories and tags, archived and deleted ones included). A record with no name is left out, so a missing name
+ * categories, tags and loans, archived and deleted ones included). A record with no name is left out, so a missing name
  * reads as the unknown word. Reads only; nothing is logged.
  *
  * @param budgetName the name of a budget id, for a history that points at budgets; none by default.
@@ -74,6 +80,7 @@ internal suspend fun HistoryRefs.resolve(
         users = identity.users().associate { it.id to it.displayName },
         devices = devices.mapNotNull { id -> identity.device(id)?.let { id to it.label } }.toMap(),
         budgets = budgets.named(budgetName),
+        loans = loans.named { names.loan(LoanId(it)) },
     )
 
 /**
