@@ -262,17 +262,22 @@ class LoansFlowTest {
     }
 
     @Test
-    fun `the add button is there and a row is not tappable until the loan detail exists`() {
+    fun `the add button is there and a row is tappable and opens that loan's detail`() {
         seedLoans()
         show()
         openLoans("3 open")
 
         compose.onNodeWithContentDescription("Add loan").assertIsDisplayed()
-        // Positive control: the row is there, and nothing in it or above it can be clicked.
-        has("Home loan") shouldBe true
+        // The row says the loan once and can be clicked (itself or an ancestor).
         compose
             .onAllNodes(hasText("Home loan") and (hasClickAction() or hasAnyAncestor(hasClickAction())))
             .fetchSemanticsNodes()
-            .size shouldBe 0
+            .size shouldBe 1
+
+        compose.onNodeWithText("Home loan").performClick()
+
+        awaitText("HDFC Bank")
+        awaitText("Includes 36 EMIs paid before tracking")
+        compose.tabCount() shouldBe 0
     }
 }

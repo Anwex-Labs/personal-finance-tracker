@@ -72,7 +72,7 @@ object Routes {
     /**
      * The loans list (slice F6a, plan FD13). A direct child of [MAIN] beside [RECURRING], so More (and later the
      * transaction detail and Recurring) can push it; it is not a tab, so the tab bar is hidden on it. It takes no
-     * argument. The loan detail route arrives with its screen (F6c).
+     * argument. A loan's detail is [LOAN_DETAIL].
      */
     const val LOANS = "loans"
 
@@ -104,10 +104,20 @@ object Routes {
     const val RECURRING_EDIT = "$RECURRING_EDIT_BASE?$ARG_ID={$ARG_ID}"
 
     /**
-     * The loan form (slice F6b): create when no `id` is given, edit when `id` is a loan's id. A direct child of
-     * [MAIN] beside [LOANS]. Build it with [loanEdit]; the `id` is untrusted text the form's ViewModel judges.
+     * One loan's detail (slice F6c, plan FD13), a direct child of [MAIN] beside [LOANS]. The `id` argument is untrusted
+     * text, judged by the ViewModel. Build it with [loanDetail].
      */
-    const val LOAN_EDIT = "$LOAN_EDIT_BASE?$ARG_ID={$ARG_ID}"
+    const val LOAN_DETAIL = "$LOAN_DETAIL_BASE?$ARG_ID={$ARG_ID}"
+
+    /** The argument name of the loan form's "only give this loan an EMI schedule" flag (`1`) in its route. */
+    const val ARG_SCHEDULE = "schedule"
+
+    /**
+     * The loan form (slice F6b): create when no `id` is given, edit when `id` is a loan's id; `schedule=1` opens an
+     * existing loan only to give it an EMI schedule (F6c). A direct child of [MAIN] beside [LOANS]. Build it with
+     * [loanEdit]; the `id` and the flag are untrusted text the form's route and ViewModel judge.
+     */
+    const val LOAN_EDIT = "$LOAN_EDIT_BASE?$ARG_ID={$ARG_ID}&$ARG_SCHEDULE={$ARG_SCHEDULE}"
 
     /** The account form: create when no id is given, edit when `id` is an account's id. Build it with [accountEdit]. */
     const val ACCOUNT_EDIT = "$ACCOUNT_EDIT_BASE?$ARG_ID={$ARG_ID}"
@@ -193,10 +203,6 @@ object Routes {
     fun recurringEdit(id: String? = null): String =
         if (id == null) RECURRING_EDIT_BASE else "$RECURRING_EDIT_BASE?$ARG_ID=${Uri.encode(id)}"
 
-    /** The route that opens the loan form: for a new loan when [id] is null, else for loan [id]. */
-    fun loanEdit(id: String? = null): String =
-        if (id == null) LOAN_EDIT_BASE else "$LOAN_EDIT_BASE?$ARG_ID=${Uri.encode(id)}"
-
     /** The route that opens the account form: for a new account when [id] is null, else for account [id]. */
     fun accountEdit(id: String? = null): String =
         if (id == null) ACCOUNT_EDIT_BASE else "$ACCOUNT_EDIT_BASE?$ARG_ID=${Uri.encode(id)}"
@@ -205,6 +211,26 @@ object Routes {
     fun tagEdit(id: String? = null): String =
         if (id == null) TAG_EDIT_BASE else "$TAG_EDIT_BASE?$ARG_ID=${Uri.encode(id)}"
 }
+
+/**
+ * The route that opens the detail of loan [id], encoded (the id is untrusted text at the other end). Top level, not in
+ * [Routes], whose function count is at detekt's limit.
+ */
+internal fun loanDetail(id: String): String = "$LOAN_DETAIL_BASE?${Routes.ARG_ID}=${Uri.encode(id)}"
+
+/**
+ * The route that opens the loan form: for a new loan when [id] is null, else for loan [id]; with [schedule] the
+ * form opens only to give loan [id] an EMI schedule (ignored without an id).
+ */
+internal fun loanEdit(
+    id: String? = null,
+    schedule: Boolean = false,
+): String =
+    when {
+        id == null -> LOAN_EDIT_BASE
+        schedule -> "$LOAN_EDIT_BASE?${Routes.ARG_ID}=${Uri.encode(id)}&${Routes.ARG_SCHEDULE}=$SCHEDULE_ON"
+        else -> "$LOAN_EDIT_BASE?${Routes.ARG_ID}=${Uri.encode(id)}"
+    }
 
 /** The budget detail's path without its argument; the one place it is written. */
 private const val BUDGET_DETAIL_BASE = "budgets/detail"
@@ -218,8 +244,14 @@ private const val RECURRING_DETAIL_BASE = "recurring/detail"
 /** The recurring rule form's path without its argument; the one place it is written. */
 private const val RECURRING_EDIT_BASE = "recurring/edit"
 
-/** The loan form's path without its argument; the one place it is written. */
+/** The loan detail's path without its argument; the one place it is written. */
+private const val LOAN_DETAIL_BASE = "loans/detail"
+
+/** The loan form's path without its arguments; the one place it is written. */
 private const val LOAN_EDIT_BASE = "loans/edit"
+
+/** The only value of [Routes.ARG_SCHEDULE] that turns schedule mode on. */
+internal const val SCHEDULE_ON = "1"
 
 /** The account form's path without its argument; the one place it is written. */
 private const val ACCOUNT_EDIT_BASE = "accounts/edit"

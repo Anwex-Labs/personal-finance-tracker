@@ -689,6 +689,22 @@
     <string name="loan_detail_schedule_value">Pays from %1$s · %2$s</string>
     <!-- The last four digits of the loan account, after the lender: "HDFC Bank ··1234". -->
     <string name="loan_detail_fragment">··%1$s</string>
+    <!-- The loan form in schedule mode shows the loan as facts: these are the labels the detail does not have. -->
+    <string name="loan_fact_name">Name</string>
+    <string name="loan_fact_account">Loan account</string>
+    <string name="loan_detail_title">Loan</string>
+    <string name="loan_detail_emis_header">EMIs</string>
+    <string name="loan_detail_converted_header">Converted purchase</string>
+    <string name="loan_detail_more_options">More options</string>
+    <!-- The overflow and the "All paid" prompt on the loan detail; "Set up EMI schedule" opens the loan form, titled "Schedule EMIs" (the longer words do not fit its title). -->
+    <string name="loan_action_close">Close loan</string>
+    <string name="loan_action_reopen">Reopen loan</string>
+    <string name="loan_action_delete">Delete loan</string>
+    <string name="loan_set_up_schedule">Set up EMI schedule</string>
+    <string name="loan_schedule_title">Schedule EMIs</string>
+    <!-- What the loan detail left on the Loans list: a loan that does not exist, and a delete to Undo. -->
+    <string name="loans_not_found">That loan no longer exists</string>
+    <string name="loans_deleted">Loan deleted</string>
     <!-- Shown in the loan form when a schedule is added to an existing loan whose first EMI to track is over a year back. -->
     <string name="loan_schedule_too_old">The first EMI to track is too long ago to schedule.</string>
     <!-- More: the Loans row and its second line. -->

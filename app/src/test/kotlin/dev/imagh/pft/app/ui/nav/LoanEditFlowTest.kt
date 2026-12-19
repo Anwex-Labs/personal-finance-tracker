@@ -233,7 +233,7 @@ class LoanEditFlowTest {
         compose.openMore()
         tap("Loans")
         awaitText("1 open")
-        compose.runOnUiThread { navController!!.navigate(Routes.loanEdit(id)) }
+        compose.runOnUiThread { navController!!.navigate(loanEdit(id)) }
         awaitText("Edit loan")
         awaitText("Lender")
     }
@@ -500,7 +500,7 @@ class LoanEditFlowTest {
         tap("Loans")
         awaitText("1 open")
 
-        compose.runOnUiThread { navController!!.navigate(Routes.loanEdit("no-such-loan")) }
+        compose.runOnUiThread { navController!!.navigate(loanEdit("no-such-loan")) }
 
         awaitRoute(Routes.LOANS)
         has("Lender") shouldBe false
