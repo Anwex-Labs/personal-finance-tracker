@@ -656,6 +656,41 @@
         <item quantity="one">%d past EMI will be added now</item>
         <item quantity="other">%d past EMIs will be added now</item>
     </plurals>
+    <!-- The loan detail (slice F6c): the hero's caption, the progress line, the facts and the EMIs list. -->
+    <string name="loan_detail_a_month">a month</string>
+    <string name="loan_detail_paid_of">%1$d of %2$d EMIs paid</string>
+    <plurals name="loan_detail_paid">
+        <item quantity="one">%d EMI paid</item>
+        <item quantity="other">%d EMIs paid</item>
+    </plurals>
+    <string name="loan_detail_left">%1$s left</string>
+    <string name="loan_detail_last_emi">last EMI %1$s</string>
+    <string name="loan_detail_tenure_not_set">Tenure not set</string>
+    <plurals name="loan_detail_before_tracking">
+        <item quantity="one">Includes %d EMI paid before tracking</item>
+        <item quantity="other">Includes %d EMIs paid before tracking</item>
+    </plurals>
+    <!-- "Next EMI Jan 5, 2026" (%1$s is the formatted date). -->
+    <string name="loan_detail_next_emi">Next EMI %1$s</string>
+    <!-- Under the newest 24 EMIs: %1$d is how many older ones are not listed. -->
+    <string name="loan_detail_earlier">and %1$d earlier</string>
+    <string name="loan_detail_lender">Lender</string>
+    <string name="loan_detail_principal">Principal</string>
+    <string name="loan_detail_rate">Interest rate</string>
+    <string name="loan_detail_first_emi">First EMI</string>
+    <string name="loan_detail_tenure">Tenure</string>
+    <string name="loan_detail_schedule">Schedule</string>
+    <plurals name="loan_detail_tenure_months">
+        <item quantity="one">%d month</item>
+        <item quantity="other">%d months</item>
+    </plurals>
+    <string name="loan_detail_percent">%1$s%%</string>
+    <!-- "Pays from HDFC Savings · asks you" (%1$s the account, %2$s recurring_asks_you / adds_automatically). -->
+    <string name="loan_detail_schedule_value">Pays from %1$s · %2$s</string>
+    <!-- The last four digits of the loan account, after the lender: "HDFC Bank ··1234". -->
+    <string name="loan_detail_fragment">··%1$s</string>
+    <!-- Shown in the loan form when a schedule is added to an existing loan whose first EMI to track is over a year back. -->
+    <string name="loan_schedule_too_old">The first EMI to track is too long ago to schedule.</string>
     <!-- More: the Loans row and its second line. -->
     <string name="more_loans">Loans</string>
     <string name="more_loans_supporting">EMIs and what is left to pay</string>
