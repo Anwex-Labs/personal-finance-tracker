@@ -692,8 +692,13 @@
     <!-- The loan form in schedule mode shows the loan as facts: these are the labels the detail does not have. -->
     <string name="loan_fact_name">Name</string>
     <string name="loan_fact_account">Loan account</string>
+    <!-- The loan detail's History section (LoanHistoryMapper); the other titles, labels and phrases are the loan_detail_*, loan_fact_* and history_* ones. -->
+    <string name="loan_history_closed">Closed</string>
+    <string name="loan_history_reopened">Reopened</string>
+    <string name="loan_history_emi">EMI</string>
     <string name="loan_detail_title">Loan</string>
     <string name="loan_detail_emis_header">EMIs</string>
+    <string name="loan_detail_history">History</string>
     <string name="loan_detail_converted_header">Converted purchase</string>
     <string name="loan_detail_more_options">More options</string>
     <!-- The overflow and the "All paid" prompt on the loan detail; "Set up EMI schedule" opens the loan form, titled "Schedule EMIs" (the longer words do not fit its title). -->
