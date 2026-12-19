@@ -183,6 +183,13 @@ Tap a row, on the Transactions tab or on Home, to open that transaction. The tab
 - **Items.** Only a transaction with more than one item has an **Items** section: one row per item, "Item 2 ·
   Stationery", with its tags and note under it and its amount at the end. A transaction with one item instead
   offers **Split into items**, which opens the form with its items section (a transfer is never itemised).
+- **Loan.** For an expense linked to a loan: "EMI · Home loan" or "Converted to EMI · iPhone EMI", after the Budgets;
+  tap it to open the loan. The **More options** menu (top right, expenses only) has **Link to a loan**, **Converted to
+  EMI** and **Unlink from loan**, and the pickers offer **New loan from this purchase**; see *Loan actions on a
+  transaction* in `loans-and-emis.md`. A deleted loan reads "deleted loan" and is not tappable. An expense that is linked
+  or converted cannot be changed to an Income in the edit form. History reads "Linked to loan Home loan", "Unlinked from
+  loan", "Converted to EMI · iPhone EMI" or "Conversion undone". If the screen is out of date the loan actions answer
+  "Unlink it from its loan first" or "Only an expense can be linked to a loan".
 - **Mark verified.** Offered only when a transaction has not been confirmed yet (one logged automatically, from a
   later release). Tapping it confirms it; the change is recorded in the history. A transfer cannot be marked here.
 - **Added by.** "Added by Akash on Pixel · Entered by hand": who created it, on which phone, and where it came from
