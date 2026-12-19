@@ -384,6 +384,15 @@ Planned in [`2026-12-17-m1a-slice-f-emi-anchor-day.md`](2026-12-17-m1a-slice-f-e
 - **Red:** `RoomAuditQueriesTest.forLoan`: the loan's entries in `(at, id)` order and none of another loan's. `LoanHistoryMapperTest`: "Created", "EMI ₹24,500.00 → ₹25,000.00", "Tenure 240 → 228 months", "Closed", "Reopened", an unreadable value "unknown".
 - **Green:** `AuditQueries.forLoan` + `RoomAuditQueries` (existing generic DAO query); `ui/loans/LoanHistoryMapper.kt` on `HistoryRows.kt`; the detail's History section.
 - **Phases:** query and mapper; section; docs.
+- **As built (F6d):** status **built** (full `check` count: see PR).
+  - `forLoan` is the existing generic `forEntity("loan", id)` under the sibling name (as `forBudget`, `forRecurringRule`); no new SQL. A deleted loan's rows are still returned.
+  - `LoanHistorySource(audit, identity, names).read(id)` returns `LoanHistoryRead(entries, names)`; `LoanDetailReads` calls it in the same transaction as the rest of the detail. `LoanDetailLookups(history, names)` groups the two lookups so `LoanDetailReads` stays under detekt's LongParameterList.
+  - `LoanDetailRead.history` defaults to null, so hand-built fixtures draw no History. `loanDetailBody(model, read, zone, working, actions)` takes the zone for the row times.
+  - The words are grouped as `LoanHistoryTitles`, `LoanHistoryLabels`, `LoanHistoryTermLabels`, `LoanHistoryValues`, `LoanHistoryPhrases` (detekt again); `LoanValueRendering` renders a stored value ("none" for a missing side, "unknown" for an unreadable one).
+  - Row rules: Created lists the facts ("EMIs already paid" only when non-zero; first EMI date and EMIs before tracking only here); Edited has a line per changed field; Closed and Reopened are read from a `closed_on` change; Deleted and Restored; an UPDATE that changes nothing visible is dropped; archive rows are ignored; newest first by `(at, id)`.
+  - Confirm early and Skip write no loan audit row, so History stays unchanged (tested). A loan's history is its own rows only.
+  - 3 new goldens `loan-detail-history-{light,dark,large-text-light}`; no existing golden changed. `LoanDetailFlowTest`'s ₹25,000.00 node counts were bumped because the Created row repeats the EMI.
+  - **Forward notes.** F7a adds the loan link words to the transaction history; F6d needs nothing more.
 
 ### Step F7a — Loan actions on the transaction detail. Uses FD5, FD13, FD14
 - **Red:**

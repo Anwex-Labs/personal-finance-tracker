@@ -1,9 +1,8 @@
 # Loans and EMIs
 
-Status: **In progress (plan slice F). Built through F6c (core, database, links, the loan reads, the EMI schedule and its linking by recurring catch-up, the Loans list, the loan form and the loan detail).**
+Status: **In progress (plan slice F). Built through F6d (core, database, links, the loan reads, the EMI schedule and its linking by recurring catch-up, the Loans list, the loan form, the loan detail and its history).**
 The visible parts are the Loans list, reached from More, its add button (the loan form) and a loan's detail, which opens
-from its row and is where a loan is edited, closed, reopened, deleted and given an EMI schedule. There is no loan history
-(F6d) and no way to link an expense to a loan by hand yet. Later steps of the plan add them, and this page grows with them.
+from its row and is where a loan is edited, closed, reopened, deleted and given an EMI schedule. There is no way to link an expense to a loan by hand yet. A later step of the plan adds it, and this page grows with it.
 PRD: LN-1 to LN-3. Plan: [2026-12-14-m1a-slice-f-loans.md](../plans/2026-12-14-m1a-slice-f-loans.md).
 
 A loan is a borrowing repaid in monthly EMIs: a home loan, a car loan, a phone on EMI. The household's aim is to see, for
@@ -28,8 +27,7 @@ exists shows "That loan no longer exists".
 - **Screen reader.** A row is read as one: the name, the line, the pill, and "left to pay, ₹51,00,000.00" for the
   figure (the caption replaces the word "Balance"); the bar says only its percentage.
 
-**Not built yet (later steps):** linking an expense to a loan from the transaction detail (F7a and later) and the loan's
-history (F6d).
+**Not built yet (later steps):** linking an expense to a loan from the transaction detail (F7a and later).
 
 Goldens: `loans-list-light`, `loans-list-closed-dark`, `loans-empty-light`, `loans-list-large-text-light`.
 
@@ -118,12 +116,21 @@ Tap a loan on the Loans list. The screen shows:
 - **If something fails** (for example a close that cannot be saved) a fixed message says so and nothing changes; the
   buttons are off while an action is under way, so a double tap is one action.
 - **Screen reader.** The progress bar and line are read together once; each EMI row is read as one item.
+- **History.** Below the EMIs, newest first, each row "by <person> on <device>" with its time:
+  - **Created**: a list of what the loan was created with (lender, name, EMI, tenure, principal, rate, first EMI date, loan
+    account). "EMIs already paid" appears only when it is not zero; the first EMI date and the EMIs paid before tracking
+    are fixed once a loan is added, so they appear only here.
+  - **Edited**: one line per change, for example "EMI ₹24,500.00 → ₹25,000.00" or "Tenure 240 → 228 months". A side that
+    is not set reads "none" and a value that cannot be read reads "unknown"; raw stored text is never shown.
+  - **Closed** and **Reopened** (read from the loan's closed day being set or cleared), **Deleted** and **Restored**.
+  - Confirm early and Skip add or skip an EMI but write no loan row, so History does not change. An EMI's link to the loan
+    shows in that transaction's own history (F7a), not here.
 
 Editing a loan that has a schedule: the tenure must stay above the EMIs the schedule starts after (the EMIs paid before
 tracking, or more when it was added late), and the form says so before you save.
 
 Goldens: `loan-detail-{schedule-light,schedule-dark,schedule-large-text-light,no-schedule-light,closed-light,all-paid-light,no-tenure-light,converted-light}`
-and `loan-edit-schedule-{light,dark,too-old-light}`.
+and `loan-edit-schedule-{light,dark,too-old-light}`, `loan-detail-history-{light,dark,large-text-light}`.
 
 ## What a loan holds
 
