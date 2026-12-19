@@ -314,6 +314,13 @@
     <string name="entity_failed_cancel">Couldn\'t cancel it. Try again.</string>
     <string name="entity_failed_close">Couldn\'t close the loan. Try again.</string>
     <string name="entity_failed_reopen">Couldn\'t reopen the loan. Try again.</string>
+    <string name="entity_failed_link_loan">Couldn\'t link it to the loan. Try again.</string>
+    <string name="entity_failed_unlink_loan">Couldn\'t unlink it from the loan. Try again.</string>
+    <string name="entity_failed_convert">Couldn\'t convert it to an EMI. Try again.</string>
+    <!-- What a loan action on the transaction detail says when its refusal is about the loan or the link (F7a). -->
+    <string name="error_loan_linked">Unlink it from its loan first</string>
+    <string name="error_not_linkable">Only an expense can be linked to a loan</string>
+    <string name="transaction_loan_gone">That loan no longer exists</string>
     <string name="entity_delete_in_use">In use by transactions. Archive it instead.</string>
     <string name="accounts_add">Add account</string>
     <string name="accounts_not_found">That account no longer exists</string>
@@ -397,6 +404,21 @@
     <string name="transaction_detail_category">Category</string>
     <string name="transaction_detail_tags">Tags</string>
     <string name="transaction_detail_budgets">Budgets</string>
+    <!-- The loan on a transaction's detail (slice F7a): the fact, the overflow that holds the loan actions, and their picker. -->
+    <string name="transaction_detail_loan">Loan</string>
+    <string name="transaction_loan_emi">EMI · %1$s</string>
+    <string name="transaction_loan_converted">Converted to EMI · %1$s</string>
+    <!-- Stands where a loan's name would be when the loan was deleted. -->
+    <string name="transaction_loan_deleted">deleted loan</string>
+    <string name="transaction_detail_more_options">More options</string>
+    <string name="transaction_loan_link">Link to a loan</string>
+    <string name="transaction_loan_convert">Converted to EMI</string>
+    <string name="transaction_loan_unlink">Unlink from loan</string>
+    <string name="loan_picker_link_prompt">Which loan is this an EMI of?</string>
+    <string name="loan_picker_convert_prompt">Which loan did this purchase become?</string>
+    <string name="loan_picker_empty">No open loans</string>
+    <string name="loan_picker_new">New loan from this purchase</string>
+    <string name="loan_picker_new_detail">Opens the loan form, filled in from this purchase</string>
     <!-- The Budgets field of the transaction form and its picker sheet (BudgetPicker, slice D D4g). -->
     <string name="transaction_budgets_label">Budgets (optional)</string>
     <string name="transaction_budgets_refused">A budget you chose can no longer take this. Choose again.</string>
@@ -442,6 +464,11 @@
     <string name="history_change">%1$s %2$s → %3$s</string>
     <!-- "Category Groceries": label and value, for what an added item was added with. -->
     <string name="history_fact">%1$s %2$s</string>
+    <!-- A transaction's loan link changing (TransactionHistoryMapper, F7a). -->
+    <string name="history_loan_linked">Linked to loan %1$s</string>
+    <string name="history_loan_unlinked">Unlinked from loan</string>
+    <string name="history_loan_converted">Converted to EMI · %1$s</string>
+    <string name="history_loan_conversion_undone">Conversion undone</string>
     <!-- Recurring (slice E): the words of a rule's row. "Every month" and "Every 2 weeks" are plurals so the count agrees. -->
     <plurals name="recurring_every_day">
         <item quantity="one">Every day</item>
