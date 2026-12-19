@@ -1,5 +1,6 @@
 package dev.imagh.pft.app.ui.transactions
 
+import dev.imagh.pft.app.log.EntityAction
 import dev.imagh.pft.app.ui.common.HistoryNames
 import dev.imagh.pft.app.ui.common.resolve
 import dev.imagh.pft.budget.BudgetNames
@@ -7,6 +8,7 @@ import dev.imagh.pft.ledger.audit.AuditEntry
 import dev.imagh.pft.ledger.audit.AuditQueries
 import dev.imagh.pft.ledger.identity.IdentityService
 import dev.imagh.pft.ledger.ids.BudgetId
+import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.TransactionId
 import dev.imagh.pft.ledger.query.RecordNames
 import dev.imagh.pft.ledger.transaction.LedgerTransaction
@@ -38,6 +40,21 @@ internal class TransactionDetail(
 
     /** "Split into items" is offered for an expense or income with one item (a transfer is never itemised). */
     val canSplit: Boolean get() = into == null && lines.size == 1
+
+    /**
+     * The loan actions this transaction offers (slice F7a, plan FD13), in the order the overflow lists them: Link and
+     * Convert for an expense with no loan link, Unlink for one that has a link (an EMI or a converted purchase), and
+     * none for an income or a transfer (core refuses to link either).
+     */
+    val loanActions: List<EntityAction>
+        get() {
+            val linked = transaction.loanId != null || transaction.neutralisedByLoanId != null
+            return when {
+                transaction.type != TransactionType.EXPENSE -> emptyList()
+                linked -> listOf(EntityAction.UNLINK_LOAN)
+                else -> listOf(EntityAction.LINK_LOAN, EntityAction.CONVERT)
+            }
+        }
 }
 
 /**
@@ -54,11 +71,19 @@ internal class HistoryRead(
     val incoming: String?,
 )
 
-/** What one read of a detail brings back. */
+/**
+ * What one read of a detail brings back.
+ *
+ * @property loanFact the "Loan" fact, or null when the transaction has no loan link.
+ * @property loanChoices the open loans the picker offers; read only for a transaction that offers Link or Convert,
+ *   empty otherwise.
+ */
 internal class DetailRead(
     val detail: TransactionDetail,
     val names: NameLookups,
     val history: HistoryRead,
+    val loanFact: LoanFact? = null,
+    val loanChoices: List<LoanChoice> = emptyList(),
 )
 
 /**
@@ -116,6 +141,7 @@ internal class HistorySource(
  * @param runner makes one read one snapshot: the transaction, its history and the names agree.
  * @param names reads every account, category and tag a row can point at, archived ones included.
  * @param history reads the audit trail.
+ * @param loans names the loan a transaction points at, lists the loans to pick from and writes the links.
  */
 internal class DetailStore(
     private val transactions: TransactionService,
@@ -123,6 +149,7 @@ internal class DetailStore(
     private val runner: TransactionRunner,
     private val names: suspend () -> NameLookups,
     private val history: HistorySource,
+    private val loans: DetailLoans,
 ) {
     /**
      * The transaction [raw] (**untrusted text**) with its history and names, or null when there is nothing to show:
@@ -136,7 +163,14 @@ internal class DetailStore(
             val detail = found?.let { detailOf(it.transaction, it.lines) }
             detail?.let {
                 val budgets = history.budgetNames(it.transaction.budgetIds)
-                DetailRead(it, names().copy(budgets = budgets), history.read(it))
+                val choices = if (EntityAction.LINK_LOAN in it.loanActions) loans.openLoans() else emptyList()
+                DetailRead(
+                    it,
+                    names().copy(budgets = budgets),
+                    history.read(it),
+                    loans.factOf(it.transaction),
+                    choices,
+                )
             }
         }
 
@@ -162,4 +196,19 @@ internal class DetailStore(
     suspend fun verify(id: TransactionId) {
         transactions.markVerified(id)
     }
+
+    /** Makes [id] an EMI of [loan] (audited). */
+    suspend fun link(
+        id: TransactionId,
+        loan: LoanId,
+    ) = loans.link(id, loan)
+
+    /** Marks [id] as converted into [loan] (audited). */
+    suspend fun convert(
+        id: TransactionId,
+        loan: LoanId,
+    ) = loans.convert(id, loan)
+
+    /** Clears [id]'s loan link (audited). */
+    suspend fun unlink(id: TransactionId) = loans.unlink(id)
 }
