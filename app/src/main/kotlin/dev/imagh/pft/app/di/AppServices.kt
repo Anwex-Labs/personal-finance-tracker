@@ -151,7 +151,7 @@ class AppServices(
     /**
      * Ties a transaction to a loan as an EMI or as the purchase converted into it, and unlinks it (slice F3a): the
      * only writer of those two fields. Core calls it (catch-up links the EMIs it generates, `LoanScheduleService`
-     * converts a purchase); **no `ui/` code calls it yet**: F7a's transaction detail will.
+     * converts a purchase) and so does the transaction detail's loan actions (F7a, through its ViewModel).
      */
     val loanLinks = LoanLinks(writer, transactionRepository, loanRepository)
 
@@ -239,8 +239,8 @@ class AppServices(
     /** The audit history of one transaction and its lines, removed lines included. */
     val auditQueries = RoomAuditQueries(database.auditDao())
 
-    /** The name of an account, category or tag by id, deleted ones included: what the audit history names. */
-    val recordNames = RecordNames(accountRepository, categoryRepository, tagRepository)
+    /** The name of an account, category, tag or loan by id, deleted ones included: what the audit history names. */
+    val recordNames = RecordNames(accountRepository, categoryRepository, tagRepository, loanRepository)
 
     /** The name of a budget by id, deleted ones included: what a transaction's history and detail name (D4g). */
     val budgetNames = BudgetNames(budgetRepository)
