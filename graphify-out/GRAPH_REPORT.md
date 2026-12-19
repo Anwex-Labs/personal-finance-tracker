@@ -1,47 +1,47 @@
-# Graph Report - personal-finance-tracker  (2026-12-18)
+# Graph Report - personal-finance-tracker  (2026-12-19)
 
 ## Corpus Check
-- 1192 files · ~1,052,664 words
+- 1203 files · ~1,060,638 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 134 file(s) not represented in the graph (top: .xml 108, .lockfile 10, .ttf 5)
 
 ## Summary
-- 14767 nodes · 59624 edges · 433 communities (195 shown, 238 thin omitted)
-- Extraction: 87% EXTRACTED · 13% INFERRED · 0% AMBIGUOUS · INFERRED: 7706 edges (avg confidence: 0.92)
+- 14916 nodes · 60294 edges · 426 communities (201 shown, 225 thin omitted)
+- Extraction: 87% EXTRACTED · 13% INFERRED · 0% AMBIGUOUS · INFERRED: 7785 edges (avg confidence: 0.92)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `ac84d00c`
+- Built from commit: `cd5e3dc9`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - redact.py
-- BaseDao
+- RecurringRuleEntity
 - PftTypographyTest
 - GroupedSectionTest
 - .detail
 - CategoryScopePickerTest.kt
 - hooks
 - RedactTests
-- LedgerError
-- PftTheme
+- CategoryTree
+- Column
 - MoneyTextTest
 - `build-logic` — convention plugins
 - Data portability (D-1..D-3)
 - ColorContrastTest
 - LoanEditViewModelTest
 - LoanDetailFlowTest
-- EntityRow
+- AccountRowMapperTest
 - detekt.yml
 - RoomTransactionIntegrationTest
 - PftSymbol
 - CollapsingHeaderScaffoldTest
 - RecurringEditUiState
 - LoanEditRulesTest
-- ContentScreenshotTest
+- `ui/loans` (F6a, F6b, F6c, F6d)
 - BudgetEditViewModelTest
-- RecurrenceSchedule
+- .event
 - DbKeyManagerJvmTest
 - RecurringViewModelTest
 - HeaderGlowScaffoldTest
@@ -50,10 +50,10 @@
 - RecurringFlowTest
 - TransactionEditViewModelTest
 - BalanceCardTest
-- RoomEntityRepository
-- RecurringEditFlowTest
+- PftNavHost.kt
+- RecurringEditViewModelTest
 - LoanEditFlowTest
-- TransactionsViewModelSortTest
+- TransactionSort
 - RecurringDetailFlowTest
 - CLAUDE.md Development Constitution
 - erdiagram.py
@@ -61,57 +61,56 @@
 - TransactionsFilterFlowTest
 - RecurringHistoryMapperTest
 - TransactionEditViewModelItemsTest
-- `ui/transactions` (C4a, C4b, C4c, C5a, C6, D4g)
-- MonthStrip.kt
+- GroupedSection
+- TransactionDetailScreenTest
 - TransactionsViewModelFilterTest
 - ForegroundCatchUpTest
-- TransactionsViewModelTest
+- CategoryGlyph
 - BudgetsFlowTest
-- AccountRowMapperTest
-- RecurringRuleId
+- TagPickerTest.kt
+- TransactionId
 - awaitMain
 - .check
 - BudgetHistoryMapperTest
 - HomeViewModelUpcomingTest
-- AppContainer
+- How to run and test
 - TransactionFilter
-- 7. Test plan
+- 13. Deviations from the plan, by slice
 - TransactionRowTest
 - TransactionsTabFlowTest
 - runner.py
 - BudgetsTransactionFormFlowTest
 - import_symbols.py
 - TransactionDetailFlowTest
-- TagsScreenTest
+- TagEditViewModel
 - RoomCategoryIntegrationTest
 - BudgetPeriod
 - EmojiInputValidatorTest
-- CategoriesScreenTest
-- Loan
+- BaseDao
+- LoanId
 - BudgetDetailScreenTest.kt
 - RoomTransferIntegrationTest
 - TagsViewModelTest
 - CategoriesFlowTest
 - MigrationTest
 - TagEditViewModelTest
-- 7. Test plan
+- TransactionsFlowTest
 - TabularFiguresTest
 - RoomInUseIntegrationTest
 - RecurringEditFlowTest
 - BudgetPickerTest.kt
 - TagsFlowTest
 - BudgetDetailFlowTest
-- 2. Current state
+- ThemeResolutionTest
 - .cli
 - BudgetDetailMapperTest
-- EntityRow
+- LoanHistoryFlowTest
 - RoomAuditColumnsTest
 - RoomTransactionMapperTest
 - HomeBudgetPagerFlowTest
 - TransactionQueriesSortIntegrationTest
-- SearchViewModelTest
-- GroupedSection.kt
 - TabNavigationFlowTest
+- LoansFlowTest
 - SearchFlowTest
 - TransactionEditViewModelBudgetsTest
 - Column
@@ -119,18 +118,18 @@
 - TransactionDetailViewModelTest.kt
 - ImportRunTest
 - HomeUpcomingFlowTest
-- FontBudgetTest
-- Paise
-- TransactionRowMapperTest
+- LoansViewModelTest
+- CategoryId
+- AccountEditScreen
 - RecurringEditScreenTest
 - EntityListScreenTest
-- TransactionBudgetsScreenshotTest
-- getvalue
+- AppContainerTest
+- InUseNoticeRouteTest
 - CategoryEditViewModelTest
 - TransactionEditViewModelEditTest
 - RecurringScreenTest
-- HomeViewModelBudgetCardsTest
-- MetaColumns
+- Slice A — Foundation (`feat/m1a-foundation`)
+- .clock
 - 2026-10-28-m1a-core-ledger.md
 - LoanEditScreenTest
 - BudgetsViewModelTest
@@ -140,40 +139,40 @@
 - CategoryEditScreenTest
 - RecurringHistoryFixtures
 - ConfirmOccurrenceSheetTest
-- QuickActionRowTest
+- TransactionLineEntity
 - tools/agent
 - AccountEditViewModelTest
 - RuleSummary
 - TransactionHistoryMapperTest
 - RecurringHistoryFlowTest
 - TabNavigationFlowTest
-- DayGroupTest
-- RecurringDetailScreenshotTest.kt
-- AppContainerTest
+- FlowTestSupport.kt
+- RecurringRoutes.kt
+- LoanEditValidation.kt
 - AuditEntryMapperTest
 - TransactionItemsScreenTest
 - AccountsViewModelTest
 - PreMigrationBackupTest
-- CategoryPickerTest.kt
+- RoomBudgetIntegrationTest
 - HistoryField
 - DetailWords
-- TransactionDetailScreenTest
+- BudgetEditScreenTest
 - LoanLists
 - BundledFontTest
-- FieldState
+- RecurringEditCatchUpTest
 - Agent usage budget and model routing
-- LoanEditScheduleModeScreenTest
+- .item
 - CategoriesActionsTest
 - LoanDetailScreenTest
 - orchestrate-pr.md
-- MoneyTextOnCardTest.kt
+- MoneyTextOnCardTest
 - RecurringDetailMapperTest
-- UpcomingRowMapperTest
-- CategoryEditEmojiViewModelTest
+- DueItem
+- LoanHistoryMapperTest
 - RoomRecurringIntegrationTest
 - check-retry.sh
 - check-commits.sh
-- Tab
+- Previews, the token sheet and screenshot goldens
 - TransactionsFilterScreenTest
 - LogEventTest
 - RecurringEditRulesTest
@@ -181,283 +180,276 @@
 - DatabaseStartupTest.kt
 - FilterStateSavedTest
 - .detail
-- AppSetting
-- HeaderTypePairingTest
+- RecurringOccurrenceEntity
+- .add
 - EntityRowTrailingTest
 - TransactionEditViewModel
 - TransactionsSortScreenTest
 - RecurringRuleMapperTest
-- RoomTagIntegrationTest
+- runSuspending
 - GlyphSourceTest
 - NavTransitionTest
 - TransactionUndoTest
-- TransactionMotionTest
+- IdentityRoomIntegrationTest
 - AuditTriggersTest
-- RoomBudgetIntegrationTest
-- SetupScreenTest
+- CategoriesScreenTest
+- FieldState
 - CategoriesViewModelTest
 - ItemsEditorStateTest
-- TransactionItemsFlowTest
-- .remember
+- PftKotlinCorePlugin.kt
+- Returned
 - TransactionQueriesOrderingIntegrationTest
 - shouldbe
 - BudgetRowMapperTest
 - Accounts
 - .ist
-- AccountPickerScreenshotTest
-- runSuspending
+- RoomBudgetRepositoryTest
+- BudgetHistoryFixtures
 - PftDatabaseTest
 - AccountsFlowTest
-- PftKotlinCorePlugin.kt
-- ThemeResolutionTest
-- InMemoryEntityRepository
-- RoomTransactionQueries.kt
-- LaunchViewModelTest
+- AndroidKeystoreKek
+- ThemePalette
+- BudgetSummary
+- `ui/budgets` (D4b, D4c, D4d, D4e)
+- DbKeyManagerTest.kt
 - RoomTransactionRepositoryTest
-- TransactionLineEntity
+- TagsScreenTest
 - ProgressMeterScreenshotTest
 - BudgetEntity
-- `data` (Room persistence, A4a)
+- LedgerTransactionEntity
 - PftDatabase
 - HomeScreenTest
-- RoomRecurringEmiIntegrationTest
+- DbKeyManager
 - RoomAuditedWriterIntegrationTest
 - BudgetDetailViewModelTest
 - TransactionQueriesCreatedByIntegrationTest
-- HomeViewModelTest
-- TagsViewModel.kt
+- Totals
+- TagsViewModel
 - TransactionAmountKeypadTest
-- MigrationTestSupport
+- HostedComposeRule.kt
 - with
-- RecurringEditCatchUpTest
-- AccountPickerTest.kt
-- AppServices
-- CategoriesRouteTest.kt
-- .item
+- BudgetEditUiState
+- HomeViewModelBudgetCardsTest
+- SafeLog
+- CategoriesRouteTest
+- LoanScheduleFields.kt
 - LoanDetailMapperTest
 - EntityRowBadgeTest
 - FilterState
 - RecurringDetailScreenTest
-- Slice A — Foundation (`feat/m1a-foundation`)
+- EncryptedMigrationTest
 - AccountsScreenTest
-- RecurringTexts
+- `ui/recurring` (E4b, E4c, E4d, E4e)
 - docs/TECHNICAL.md
-- HomeScreen
-- FontFileFacts
-- Transactions
 - CategoryRowMapperTest
+- DayGroupTest
+- Transactions
+- LoanHistoryScreenshotTest.kt
 - FieldErrorMessageTest
 - AuditHistoryListTest.kt
 - AccountEntity
 - EntityActionTextTest.kt
 - RecurringScreenshotTest
 - SymbolGridTest
-- PftRootTest.kt
+- CategoriesViewModel
 - BottomActionBarTest
 - CatalogSection
-- TagsRoute
+- Rendering
 - FtsSyncTriggers.kt
 - EntityListSamples.kt
 - PftThemeModeTest
 - LoanEditScreenshotTest
-- BudgetDetailBody.kt
-- DbKeyManagerTest.kt
+- TransactionRoutes.kt
+- EncryptedDatabaseTest.kt
 - DataUnavailableScreenTest
-- CategoryTree
-- SetupRouteTest
+- AccountEditScreenshotTest.kt
+- SetupRouteTest.kt
 - AmountFieldTest
-- MoneyText.kt
-- SearchScreenTest
-- LoanSchedulePreview.kt
-- BudgetSummary
-- WindowThemeTest
-- ReducedMotionTest
+- MoneyText
+- TransactionsScreenTest.kt
+- HeaderTypePairingTest
+- `ui/budgets` (D4b, D4c, D4d, D4e)
+- LoanDetailViewModelTestBase
+- TagsRoute
 - ThemePaletteTest
-- RecurringEditScreenshotTest
+- HeaderIconButtonTest
 - AuditColumnsCheckTest
-- text
-- PaiseParser
-- RoomBudgetRepositoryTest
-- TransactionDetailViewModel
-- CategoryEditScreenshotTest
+- getvalue
+- AmountKeypadTest
+- Paise
+- AuditQueriesIntegrationTest
+- PftSpacingTest
 - SetupFlowTest
-- RoomEntityRepository
-- Previews, the token sheet and screenshot goldens
+- SampleThing.kt
+- PftShapesTest
 - RoomAccountIntegrationTest
 - CategoryRoutesTest
 - LaunchSaveTest
 - sortOf
-- InUseNoticeRouteTest
+- CategoryPickerScreenshotTest.kt
 - Budgets
-- BudgetDetailScreenshotTest
-- SharedElementsTest.kt
-- TransactionEditRules.kt
-- BalanceCard.kt
-- TransactionRow.kt
-- AmountKeypadTest
+- TransactionsViewModel
+- TransactionMotionTest
+- CategoriesRoute
+- HomeBudgetScreenshotTest
+- .remember
+- getvalue
+- AccountEditViewModel
 - UiTextTest
-- `ui/budgets` (D4b, D4c, D4d, D4e)
-- AccountsViewModel
+- LoanDetailViewModel
+- .transactionEdit
 - CategoriesScreenshotTest.kt
-- BrandColors
-- UserProfile
-- TransactionsScreenTest.kt
-- SharedComposableTest.kt
+- TransactionBudgetsScreenshotTest.kt
+- render
+- UndoDeleteSnackbarTest.kt
+- MonthStrip
 - RoomOccurrenceRepositoryTest
-- CategoryGlyphScreenshotTest
-- DIGEST.md
+- EncryptedFtsTest
+- BudgetsScreenshotTest.kt
 - ColourSwatchesTest
-- AuditQueriesIntegrationTest
+- CategoryGlyphScreenshotTest
 - TransactionQueriesRecentIntegrationTest
+- test_guard.py
 - ActiveFilterChipsTest
-- TransactionRowMapper
+- TransactionDetailScreenshotTest.kt
 - HomeScreenUpcomingTest
-- HistoryNames
-- LoansRestoreTest
+- AccountsViewModel
+- .parseBounded
 - Recurring
-- CategoriesViewModel
-- 13. Deviations from the plan, by slice
-- 7. Test plan
+- WindowThemeTest
+- MigrationTestSupport
+- RoomAuditQueriesTest
 - HomeCardPagerTest
-- BudgetEdit
+- RecurringDetailViewModel
 - AccountEditScreenTest
 - PftMotion.kt
-- TransactionTotalsIntegrationTest
-- MoneyToneTest
-- FormScreenshotTest.kt
-- CategoryEditViewModel
-- EmptyStateTest
+- TransactionDetailViewModel
+- TestDatabase.kt
+- LoanRoutes.kt
+- DatabaseFactoryTest.kt
+- PftTheme
 - RoomLoanScheduleIntegrationTest
 - BudgetHistoryFlowTest
-- modifier
-- UndoDeleteSnackbarTest.kt
-- PftMotionTest
+- ThemePrefs
+- Catalog.kt
+- RecurringEditScreenshotTest
 - Plan: Agent usage, round 2 (no polling, small contexts, one-call test runs)
-- MoneyColors
-- BlockedReason
-- .idOf
-- StatusChipTest.kt
+- FontFileFacts
+- ConfirmSheetState
+- RecurringViewModel
+- ThemePrefsTest
 - decide
 - DbKeyManagerWiringTest.kt
 - PftThemeBrandTest
-- PftShapesTest
-- Sheet
-- `:core:money` — integer-paise money
-- BudgetsScreenshotTest
+- TagEntity
+- `ui/transactions` (C4a, C4b, C4c, C5a, C6, D4g)
+- TestClock
+- BudgetsViewModel
 - RecurringEditPreviewTest
-- Loans and EMIs (LN-1..LN-5)
-- PressScaleTest.kt
-- SetupScreenshotTest.kt
+- Personal Finance Tracker PRD
+- PressScaleTest
+- AccountsBalancesScreenshotTest.kt
 - usage_report.py
-- PftSpacingTest
-- .form
-- HomeDashboardScreenshotTest
-- IdentityRoomIntegrationTest
 - MoreViewModelTest.kt
-- BudgetsScreenTest.kt
-- TransactionItemsScreenshotTest
+- LoanSchedulePreviewTest
+- Key
+- BrandColors
+- HomeScreenshotTest
+- BudgetsScreenshotTest.kt
+- EditHarness
 - TagsScreenshotTest
 - Kind
 - Appearance: colour palettes, dynamic colour, background and type
-- RecurringValueRendering
-- EditHarness
-- TransactionSort
-- HomeUpcomingScreenshotTest
+- BudgetDetailViewModel
+- TemplateRecord
+- TransactionQuerySql
+- expandedHeaderHeight
 - MoreScreenTest
-- RecurringDetailTextsTest.kt
-- CollapsingHeaderScaffold.kt
-- Categories and tags
+- EntityListSnackbarClearanceTest.kt
+- HeaderPolicy
+- Where it lives
 - BundledSymbolsLicenceTest
 - Greeting
 - RecurringHistoryTextsTest.kt
-- file
+- ManifestHardeningTest
 - ui.sh
 - TotalsBannerTest
-- TransactionsViewModel.kt
+- CategoryAction
 - PftSurfacesTest
-- TransactionId
-- Paise
-- HeaderIconButtonTest
+- Plan: M1a — Core ledger (manual-entry household tracker)
+- LedgerEntry
+- LoanDetailActionsTest
 - ProgressMeterModelTest
-- show
-- SafeLogTest
-- 3. Design & decision
+- AuditTriggers
+- Collecting and Redacting Sample Messages Guide
+- LoanDetailBody.kt
 - CategoryColourTest.kt
+- LoanHistoryWordsTest.kt
 - TransactionSortTest.kt
 - TransferReadTest.kt
 - CategoryErrorsTest.kt
-- LoanRowMapperTest.kt
-- PaletteSamples.kt
-- MomentWords
-- RecurringEditValidation.kt
+- MoneyTone
+- Layered Modular Architecture (core vs app)
+- LoanValueRendering
+- Fixture
 - CatRuleTest
 - DevRouteTest.kt
-- .create
-- parse_svg
-- SheetWindow.kt
-- ProgressMeterOnCardTest.kt
+- EntityRow
 - State
-- Delivery constraints (small vertical slices, Claude Pro limits)
+- SearchPageCapTest.kt
+- ProgressMeterOnCardTest.kt
+- BudgetId
+- .append
 - Loans and EMIs
 - Project README
-- BottomActionBarSurfaceTest.kt
-- Public interface
-- localdate
-- EntityListSnackbarClearanceTest.kt
-- HostedComposeRule.kt
-- surface
-- SchedulePreview.kt
-- TagFixture
+- FormScreenshotTest.kt
+- AppServices
+- RecurringRule
+- GroupedSectionColorsTest
+- TransferLinesTest.kt
+- modifier
 - Automatic capture from SMS (S-1..S-13)
-- PaletteSwatchesTest.kt
-- TokenSheetScreenshotTest
+- PaletteSamples.kt
 - TransactionErrorsTest.kt
 - RecurringLimitsTest.kt
-- PeriodCalculator.kt
+- MoneyToneTest
 - Plan: Agent usage, round 3 (measured per PR; Sonnet orchestrator; fresh reviewer and ship agents)
-- .append
-- .parseBps
-- MainActivityStartupTest.kt
+- LoanValueRendering
 - LoanDetailTextsTest.kt
-- UsageReportTest
 - Leaky
-- LoanEditScheduleScreenshotTest
 - EditFormScaffoldTest
 - CategoryFixture
-- BudgetNamesTest.kt
-- EmiAnchorDayTest.kt
-- .catchUpRule
-- LaunchRoutingTest.kt
+- RecurringValueRendering
+- CategoryIconGlyphTest
+- SortSheetTest.kt
+- HeaderSlot
 - UpcomingWordsTest.kt
-- PftSymbolCategoriesTest
-- EditField
-- TimeWindowTest.kt
-- BudgetFixture
-- TransferLinesTest.kt
+- BudgetSheet
+- Row
 
 ## God Nodes (most connected - your core abstractions)
-1. `Paise` - 883 edges
-2. `PftTheme()` - 531 edges
-3. `awaitMain()` - 468 edges
-4. `runSuspending()` - 454 edges
-5. `ThemePrefs` - 442 edges
-6. `HostedComposeRule` - 343 edges
+1. `Paise` - 890 edges
+2. `PftTheme()` - 535 edges
+3. `awaitMain()` - 473 edges
+4. `runSuspending()` - 460 edges
+5. `ThemePrefs` - 446 edges
+6. `HostedComposeRule` - 347 edges
 7. `CategoryId` - 277 edges
-8. `AppServices` - 265 edges
+8. `AppServices` - 267 edges
 9. `LedgerError` - 242 edges
-10. `AccountId` - 238 edges
+10. `RoomTestKit` - 239 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `11. Rollout & verification` --references--> `EncryptedMigrationTest`  [INFERRED]
+  docs/plans/2026-11-30-m1a-slice-d-budgets.md → app/src/androidTest/kotlin/dev/imagh/pft/app/data/EncryptedMigrationTest.kt
+- `11. Rollout & verification` --references--> `EncryptedMigrationTest`  [INFERRED]
+  docs/plans/2026-12-14-m1a-slice-f-loans.md → app/src/androidTest/kotlin/dev/imagh/pft/app/data/EncryptedMigrationTest.kt
 - `Step 1 — `LogEvent` rendering (A5a)` --references--> `LogEvent`  [INFERRED]
   docs/plans/2026-11-01-m1a-a5-first-run-setup.md → app/src/main/kotlin/dev/imagh/pft/app/log/LogEvent.kt
 - `Step 2 — `LogEvent` can hold no text (A5a)` --references--> `LogEvent`  [INFERRED]
   docs/plans/2026-11-01-m1a-a5-first-run-setup.md → app/src/main/kotlin/dev/imagh/pft/app/log/LogEvent.kt
 - `3.5 Fonts: bundling, licensing, custom import` --references--> `SafeLog`  [INFERRED]
   docs/plans/2026-10-29-m1a-design-system.md → app/src/main/kotlin/dev/imagh/pft/app/log/SafeLog.kt
-- `The category picker` --references--> `CategoryPicker()`  [INFERRED]
-  docs/features/categories-and-tags.md → app/src/main/kotlin/dev/imagh/pft/app/ui/common/CategoryPicker.kt
-- `Core and ledger rules` --references--> `Emoji`  [INFERRED]
-  docs/learnings/digest/data-and-core.md → app/src/main/kotlin/dev/imagh/pft/app/ui/common/GlyphSource.kt
 
 ## Import Cycles
 - None detected.
@@ -471,63 +463,55 @@
 - **Secrets handling across constitution, technical rules and setup guide** — docs_technical_r2_no_secrets, docs_guides_local_setup_secrets_env [INFERRED 0.85]
 - **Untrusted message handling (templates, unverified flag, read-only)** — docs_prd_deterministic_parsing, docs_prd_untrusted_messages, docs_prd_unverified_state, docs_prd_read_only_messages [INFERRED 0.85]
 
-## Communities (433 total, 238 thin omitted)
+## Communities (426 total, 225 thin omitted)
 
 ### Community 0 - "redact.py"
 Cohesion: 0.07
 Nodes (21): _centre(), _labelled_nodes(), main(), _day(), _email_record(), html_to_text(), main(), mask_run() (+13 more)
 
-### Community 1 - "BaseDao"
-Cohesion: 0.05
-Nodes (13): BaseDao, LoanDao, LoanEntity, LoanMapper, RecurringRuleDao, RecurringRuleEntity, RecurringRuleTagEntity, RoomRecurringRuleRepository (+5 more)
+### Community 1 - "RecurringRuleEntity"
+Cohesion: 0.12
+Nodes (4): RecurringRuleDao, RecurringRuleEntity, RecurringRuleTagEntity, RoomRecurringRuleRepository
 
 ### Community 2 - "PftTypographyTest"
-Cohesion: 0.09
-Nodes (6): sansFamily(), PftTypographyTest, Resolved, Third-party assets, 3.7 Bundled sans fonts (UI-16, UI-17; DS6f spike done, then DS6h, DS6i), Step K2 — Manrope and Bricolage Grotesque, as options. Uses D2
+Cohesion: 0.10
+Nodes (3): sansFamily(), PftTypographyTest, Resolved
 
 ### Community 3 - "GroupedSectionTest"
-Cohesion: 0.08
-Nodes (5): GroupedSectionTest, CategoryPaletteTest, PftSymbolTest, The curated list, download()
+Cohesion: 0.06
+Nodes (4): FieldStateTest, GroupedSectionTest, CategoryPaletteTest, PftSymbolTest
 
 ### Community 4 - ".detail"
 Cohesion: 0.09
 Nodes (5): RecurringDetailActionsTest, RecurringDetailViewModelTest, CountingRunner, FailsOnDemand, RecurringDetailViewModelTestBase
 
 ### Community 5 - "CategoryScopePickerTest.kt"
-Cohesion: 0.06
-Nodes (33): after(), afterFixedField(), afterScopeChange(), bpsToPercent(), defaultEnd(), defaultStart(), withCounting(), withPeriod() (+25 more)
+Cohesion: 0.14
+Nodes (21): `a cell speaks its name once, a sub-category also its parent, and no badge says anything`(), `a parent and its sub-category can both be chosen, and tapping toggles without closing the sheet`(), `a second tap on Done while the sheet is closing hands over nothing more`(), `a selected archived category can be removed, and then Done drops it`(), `a selected id that is no category any more is not drawn but is handed back untouched`(), `an archived category that is already selected is shown, selected and marked Archived`(), `an archived sub-category already selected is drawn with its active parent and says whose it is`(), `Back closes the picker without handing anything over`() (+13 more)
 
 ### Community 6 - "hooks"
 Cohesion: 0.14
 Nodes (13): always_run, entry, exclude, files, id, language, name, pass_filenames (+5 more)
 
-### Community 8 - "LedgerError"
-Cohesion: 0.04
-Nodes (99): `ui/categories` (B4a, B4b), `ui/common` (shared components, DS3, DS4, DS5 and A5d), `ui/loans` (F6a, F6b, F6c), RecurringCatchUpFailed, DigitsText, Duplicate, FieldError, InvalidAmount (+91 more)
+### Community 8 - "CategoryTree"
+Cohesion: 0.16
+Nodes (3): Behaviours worth knowing, requireNotSystem(), CategoryTree
 
-### Community 9 - "PftTheme"
-Cohesion: 0.05
-Nodes (26): ChoiceRow(), DesignCatalog(), SectionContent(), EmptyStatePreview(), EmptyStateSamples(), GlyphPlaceholder(), EditFormPreview(), EditFormSample() (+18 more)
+### Community 9 - "Column"
+Cohesion: 0.06
+Nodes (36): AccentCheckSection(), SectionContent(), MotionSection(), SpringTrack(), BottomActionBarSamples(), CategoryGlyphPreview(), CategoryGlyphSamples(), SampleRow() (+28 more)
 
 ### Community 11 - "`build-logic` — convention plugins"
 Cohesion: 0.15
 Nodes (12): `build-logic` — convention plugins, Configuration, Data it owns, Dependencies, How the build scripts and build-logic are linted, How to run and test, Public interface, Purpose (+4 more)
 
 ### Community 14 - "ColorContrastTest"
-Cohesion: 0.10
+Cohesion: 0.12
 Nodes (11): Case, ColorContrastTest, Theme, DARK, LIGHT, contrast(), greyAtTone(), roles() (+3 more)
 
 ### Community 15 - "LoanEditViewModelTest"
-Cohesion: 0.08
-Nodes (18): `a failing write keeps the form, shows the fixed message and logs only the enum`(), `a first EMI to track more than a year back is said by the form, nothing is written and nothing is logged`(), `a loan deleted while the form was open ends it as not found`(), `a loan opened for its schedule shows the section on, with nothing chosen, and its facts read-only`(), `a schedule that appeared while the form was open is a failure with the fixed message, not a second rule`(), `Add automatically adds the due EMIs now, linked to the loan, on top of the ones already paid`(), `an account archived while the form was open is refused on Pays from`(), `an unknown or deleted loan is not found in schedule mode too`() (+10 more)
-
-### Community 16 - "LoanDetailFlowTest"
-Cohesion: 0.07
-Nodes (5): loanDetail(), LoansViewModelTest, FailsOnDemand, LoanDetailFlowTest, LoansFlowTest
-
-### Community 17 - "EntityRow"
-Cohesion: 0.10
-Nodes (20): toRow(), toRow(), toGlyphSource(), EntityRow, RowAmount, RowBadge, RowGlyph, Emoji (+12 more)
+Cohesion: 0.05
+Nodes (23): SaveOutcome, FAILED, SAVED, VANISHED, LoanEditViewModel, `a failing write keeps the form, shows the fixed message and logs only the enum`(), `a first EMI to track more than a year back is said by the form, nothing is written and nothing is logged`(), `a loan deleted while the form was open ends it as not found`() (+15 more)
 
 ### Community 18 - "detekt.yml"
 Cohesion: 0.15
@@ -539,195 +523,199 @@ Nodes (4): GhostTags, RoomTransactionIntegrationTest, Tags, World
 
 ### Community 27 - "PftSymbol"
 Cohesion: 0.02
-Nodes (100): Symbol, PftSymbol, ACCOUNT_BALANCE, ACCOUNT_BALANCE_WALLET, ADD, BACK, BACKSPACE, BAKERY_DINING (+92 more)
+Nodes (102): DevHeaderActions(), devRoutes(), Symbol, PftSymbol, ACCOUNT_BALANCE, ACCOUNT_BALANCE_WALLET, ADD, BACK (+94 more)
 
 ### Community 29 - "RecurringEditUiState"
-Cohesion: 0.09
-Nodes (31): after(), afterEndsChange(), afterFixedField(), afterRuleField(), checkWholeNumber(), refusedBy(), scheduleOrNull(), unavailable() (+23 more)
+Cohesion: 0.08
+Nodes (30): after(), afterEndsChange(), afterFixedField(), afterRuleField(), checkWholeNumber(), refusedBy(), scheduleOrNull(), unavailable() (+22 more)
 
-### Community 31 - "ContentScreenshotTest"
-Cohesion: 0.20
-Nodes (5): AmountRow(), Caption(), MoneyTextPreview(), MoneyTextSamples(), ContentScreenshotTest
+### Community 31 - "`ui/loans` (F6a, F6b, F6c, F6d)"
+Cohesion: 0.04
+Nodes (79): `log` (safe logging, A5a), Public interface, `ui/categories` (B4a, B4b), `ui/common` (shared components, DS3, DS4, DS5 and A5d), `ui/loans` (F6a, F6b, F6c, F6d), `ui/setup` and the UiState convention (A5e), `ui/tags` (B5b), RecurringCatchUpFailed (+71 more)
 
 ### Community 32 - "BudgetEditViewModelTest"
-Cohesion: 0.08
-Nodes (4): BudgetEditViewModelEditTest, BudgetEditViewModelTest, BudgetEditViewModelTestBase, FailsOnDemand
-
-### Community 33 - "RecurrenceSchedule"
 Cohesion: 0.07
-Nodes (46): RecurringRuleMapper, RecurringHistoryMapper, AnchoredDates, `:core:recurring` — recurring transactions and subscriptions, Public interface, Responsibilities & boundaries, EmiRuleWriter, emiAnchorDay() (+38 more)
+Nodes (5): BudgetEditViewModel, BudgetEditViewModelEditTest, BudgetEditViewModelTest, BudgetEditViewModelTestBase, FailsOnDemand
+
+### Community 33 - ".event"
+Cohesion: 0.05
+Nodes (22): EntitySaveFailed, ContainerCatchUpScanTest, LoggingScanTest, SafeLogTest, SourceScan, Violation, ThemeLiteralScanTest, APK size and release shrink (+14 more)
 
 ### Community 35 - "RecurringViewModelTest"
 Cohesion: 0.19
 Nodes (4): CountingRules, CountingRunner, FailsOnDemand, RecurringViewModelTest
 
-### Community 42 - "RoomEntityRepository"
-Cohesion: 0.17
-Nodes (5): RoomAccountRepository, RoomEntityRepository, RoomTagRepository, 3.1 Layers, 3. Design & decision
+### Community 38 - "ProgressMeterTest"
+Cohesion: 0.06
+Nodes (11): ProgressMeterTest, QuickActionRowTest, BudgetAssignmentCheckTest, BudgetDraftTest, BudgetEditTest, BudgetRevisionTest, BudgetTest, BudgetScheduleTest (+3 more)
+
+### Community 42 - "PftNavHost.kt"
+Cohesion: 0.06
+Nodes (20): MoreUiState, MoreViewModel, isIn(), PftNavGraph(), selectTab(), activeLabelFits(), activeLabelStyle(), PftTabBar() (+12 more)
+
+### Community 43 - "RecurringEditViewModelTest"
+Cohesion: 0.10
+Nodes (4): prefilled(), RecurringEditViewModel, FailsOnDemand, RecurringEditViewModelTest
 
 ### Community 44 - "LoanEditFlowTest"
 Cohesion: 0.15
 Nodes (3): asWords(), spokenName(), LoanEditFlowTest
 
-### Community 45 - "TransactionsViewModelSortTest"
+### Community 45 - "TransactionSort"
 Cohesion: 0.20
 Nodes (3): CountingQueries, TransactionsViewModelSortTest, TransactionSort
 
-### Community 46 - "RecurringDetailFlowTest"
-Cohesion: 0.14
-Nodes (3): FailsOnDemand, RecurringDetailFlowTest, RecurringRoutesTest
-
 ### Community 47 - "CLAUDE.md Development Constitution"
-Cohesion: 0.10
-Nodes (24): architect Agent, Architect Plan (docs/plans/YYYY-MM-DD-slug.md), code-reviewer Agent, Compact Review Report (approve/minor/changes requested), senior-full-stack-dev Agent, /architect Command, /dev Command (implement then auto-review), /review-changes Command (+16 more)
+Cohesion: 0.11
+Nodes (23): architect Agent, Architect Plan (docs/plans/YYYY-MM-DD-slug.md), code-reviewer Agent, Compact Review Report (approve/minor/changes requested), senior-full-stack-dev Agent, /architect Command, /dev Command (implement then auto-review), /review-changes Command (+15 more)
 
 ### Community 48 - "erdiagram.py"
-Cohesion: 0.08
+Cohesion: 0.07
 Nodes (20): _foreign_key_columns(), generate(), inject(), is_fresh(), latest_schema(), load_database(), main(), render_entity() (+12 more)
 
-### Community 53 - "`ui/transactions` (C4a, C4b, C4c, C5a, C6, D4g)"
+### Community 53 - "GroupedSection"
 Cohesion: 0.03
-Nodes (207): `ui/more` and `ui/accounts` (B2a, B2b), `ui/nav` and `ui/home` (A5f), `ui/search` (C5b), `ui/tags` (B5b), `ui/transactions` (C4a, C4b, C4c, C5a, C6, D4g), AccountRowMapper, CategoryScopePicker(), EmojiInputValidator (+199 more)
-
-### Community 54 - "MonthStrip.kt"
-Cohesion: 0.08
-Nodes (32): MoneySize, Hero, Large, DetailActions, TransactionDetail, historyTexts(), stateRes(), typeRes() (+24 more)
+Nodes (119): `ui/more` and `ui/accounts` (B2a, B2b), `ui/search` (C5b), MainActivity, MeterBlock(), AccountPicker(), AccountPickerRow(), AmountField(), AuditHistoryList() (+111 more)
 
 ### Community 56 - "ForegroundCatchUpTest"
 Cohesion: 0.20
 Nodes (4): ForegroundCatchUpTest, GatedOccurrences, OccurrencesFailing, RulesFailingOnce
 
-### Community 60 - "RecurringRuleId"
-Cohesion: 0.06
-Nodes (26): RoomOccurrenceRepository, revisionId(), OccurrenceId, RecurringRuleId, idOf(), Data it owns, Occurrence, OccurrenceRepository (+18 more)
+### Community 57 - "CategoryGlyph"
+Cohesion: 0.09
+Nodes (14): CategoryEditActions, CategoryEditScreen(), FixedRow(), SectionLabel(), ChosenEmoji(), EmojiTab(), IconChoice(), CategoryGlyph() (+6 more)
+
+### Community 59 - "TagPickerTest.kt"
+Cohesion: 0.08
+Nodes (29): TagPickerEmptySample(), TagPickerPreview(), TagPickerSample(), RecurringEditChoices, sampleTagLists(), EditChoices, TagPickerScreenshotTest, `a cell speaks its name once, and its badge says nothing`() (+21 more)
+
+### Community 60 - "TransactionId"
+Cohesion: 0.05
+Nodes (31): RoomAuditQueries, OccurrenceMapper, RoomOccurrenceRepository, verdictOf(), id(), RecurringDetailFixtures, OccurrenceId, RecurringRuleId (+23 more)
 
 ### Community 61 - "awaitMain"
-Cohesion: 0.12
+Cohesion: 0.11
 Nodes (5): awaitMain(), BudgetDetailViewModelActionsTest, editFromDetail(), FailsOnAppend, SetupViewModelTest
 
 ### Community 62 - ".check"
-Cohesion: 0.07
-Nodes (14): BudgetMapper, BudgetRevisionDao, BudgetRevisionEntity, BudgetRevisionMapper, RoomBudgetRevisionRepository, RoomBudgetMapperTest, BudgetRevision, BudgetRevisionRepository (+6 more)
+Cohesion: 0.08
+Nodes (7): BudgetMapper, RoomBudgetRepository, RoomBudgetMapperTest, asTransferLegs(), FailingLines, FailingTransactions, InMemoryEntityStore
 
 ### Community 64 - "HomeViewModelUpcomingTest"
 Cohesion: 0.21
 Nodes (3): CountingRunner, FailsOnDemand, HomeViewModelUpcomingTest
 
-### Community 65 - "AppContainer"
-Cohesion: 0.02
-Nodes (117): `:app` — Android application, Data it owns, Debug and release source sets, Dependencies, `di` and startup (A5b), `log` (safe logging, A5a), Manifest security posture (SEC-2, SEC-3, SEC-6), Public interface (+109 more)
+### Community 65 - "How to run and test"
+Cohesion: 0.03
+Nodes (65): `:app` — Android application, Configuration, Data it owns, Debug and release source sets, `di` and startup (A5b), How to run and test, Purpose, AppContainer (+57 more)
 
 ### Community 66 - "TransactionFilter"
-Cohesion: 0.21
-Nodes (3): cps(), RoomFtsIntegrationTest, TransactionFilter
+Cohesion: 0.07
+Nodes (14): cps(), RoomFtsIntegrationTest, TransactionQueriesIntegrationTest, TransactionTotalsIntegrationTest, Totals, TransactionFilter, 6. Implementation steps (TDD-ordered), Later-slice deltas (no new PRs; each rides its slice's PR) (+6 more)
 
-### Community 67 - "7. Test plan"
-Cohesion: 0.05
-Nodes (29): PeriodCalculatorTest, AnchoredDatesTest, TransactionServiceRecurringTest, TransferServiceRecurringTest, How to run & test, EmiRuleWriterTest, LoanScheduleLifecycleTest, LoanScheduleServiceTest (+21 more)
+### Community 67 - "13. Deviations from the plan, by slice"
+Cohesion: 0.06
+Nodes (42): bricolage(), displayFamily(), heroSizeSteps(), HeroSpec, newsreader(), pftMaterialTypography(), pftType(), sansWeights() (+34 more)
+
+### Community 69 - "TransactionsTabFlowTest"
+Cohesion: 0.06
+Nodes (7): Face, RowTexts, TransactionRowMapper, TransactionsTabFlowTest, SearchScreenTest, TransactionRowMapperTest, Step F7b — The "Converted to EMI" chip on rows. Uses FD6, FD13
 
 ### Community 71 - "runner.py"
 Cohesion: 0.15
 Nodes (22): _done_file(), _gradle_env(), _hang_pause_seconds(), junit_summary(), log_dir(), main(), mutate_worker(), _mutation_target() (+14 more)
 
 ### Community 73 - "import_symbols.py"
-Cohesion: 0.15
-Nodes (6): main(), parse_hashes(), parse_manifest(), to_vector_drawable(), DrawableTest, ManifestTest
+Cohesion: 0.09
+Nodes (11): The curated list, download(), main(), parse_hashes(), parse_manifest(), parse_svg(), to_vector_drawable(), UnsafeSvg (+3 more)
 
-### Community 75 - "TagsScreenTest"
-Cohesion: 0.28
-Nodes (3): sampleTagsState(), TagsUiState, TagsScreenTest
+### Community 75 - "TagEditViewModel"
+Cohesion: 0.15
+Nodes (6): TagEditActions, TagEditRoute(), TagEditScreen(), TagEditUiState, TagEditViewModel, Where the tags live
 
 ### Community 77 - "BudgetPeriod"
-Cohesion: 0.13
-Nodes (8): BudgetCardMapperTest, BudgetPeriod, PeriodProgress, Measured, Target, unionWindow(), within(), period()
+Cohesion: 0.18
+Nodes (7): BudgetCardMapperTest, BudgetPeriod, Measured, Target, unionWindow(), within(), period()
 
 ### Community 78 - "EmojiInputValidatorTest"
 Cohesion: 0.06
 Nodes (6): firstCluster(), initialsOf(), EmojiInputValidatorTest, text(), EmojiTabTest, InitialsTest
 
-### Community 79 - "CategoriesScreenTest"
-Cohesion: 0.18
-Nodes (3): sampleCategoriesState(), CategoriesUiState, CategoriesScreenTest
+### Community 79 - "BaseDao"
+Cohesion: 0.11
+Nodes (5): BudgetRevisionDao, BudgetRevisionEntity, BaseDao, LoanDao, LoanEntity
 
-### Community 80 - "Loan"
-Cohesion: 0.04
-Nodes (34): RoomLoanRepository, Deleted, LoanDetailOutcome, LoanDetailUiState, NotFound, entityAction(), LoanDetailViewModel, LoanEditViewModel (+26 more)
+### Community 80 - "LoanId"
+Cohesion: 0.03
+Nodes (40): RoomLoanRepository, prefilled(), emisBeforeSchedule(), CountingAuditQueries, LoanHistorySourceTest, LoanId, Loan, applying() (+32 more)
 
 ### Community 81 - "BudgetDetailScreenTest.kt"
 Cohesion: 0.18
 Nodes (45): `a budget on Home can always be removed, whatever the screen is told about the room left`(), `a budget on Home offers Remove from Home`(), `a budget with no daily pace has no Daily pace row`(), `a fact's value shares its label's line at normal text size`(), `a fixed-range budget has no chevrons, no swipe and no past periods`(), `a left swipe does not step on from the current period, but a right swipe steps back`(), `a manual budget says it covers the transactions you add to it`(), `a manual budget with nothing assigned says where to add them and offers no picker`() (+37 more)
 
 ### Community 82 - "RoomTransferIntegrationTest"
-Cohesion: 0.18
+Cohesion: 0.17
 Nodes (4): GhostAccounts, RoomTransferIntegrationTest, SecondLineFails, World
 
-### Community 87 - "7. Test plan"
-Cohesion: 0.05
-Nodes (31): LogEventShapeTest, TextBearing, How to run and test, AuditDiffTest, Thing, AuditedWriterTest, IdentityServiceTest, IdsTest (+23 more)
-
 ### Community 91 - "BudgetPickerTest.kt"
-Cohesion: 0.05
-Nodes (52): TagPickerEmptySample(), TagPickerPreview(), TagPickerSample(), RecurringEditChoices, sampleTagLists(), EditChoices, TagPickerScreenshotTest, `a cell speaks its name once, and its badge says nothing`() (+44 more)
+Cohesion: 0.06
+Nodes (50): `a row also shows the issuer and last four digits that tell similar accounts apart`(), `a second tap while the sheet is closing picks nothing more`(), `a selection that is not among the offered accounts marks nothing`(), AccountPickerTest, `Back closes the picker without picking`(), badgeLabels(), `lists only the active accounts, sorted by name ignoring case, each with a silent type badge`(), rowNames() (+42 more)
 
-### Community 94 - "2. Current state"
-Cohesion: 0.08
-Nodes (36): bricolage(), displayFamily(), heroSizeSteps(), HeroSpec, newsreader(), pftMaterialTypography(), pftType(), PftTypography (+28 more)
+### Community 94 - "ThemeResolutionTest"
+Cohesion: 0.11
+Nodes (4): dynamicPaletteColors(), resolveColorScheme(), resolvePaletteColors(), ThemeResolutionTest
 
 ### Community 95 - ".cli"
 Cohesion: 0.14
 Nodes (5): MutateTest, RepoTestCase, RunTest, StampTest, StartWaitTest
 
 ### Community 96 - "BudgetDetailMapperTest"
-Cohesion: 0.17
-Nodes (4): AmountWords, PeriodWords, PillWords, BudgetDetailMapperTest
-
-### Community 97 - "EntityRow"
-Cohesion: 0.08
-Nodes (30): MeterBlock(), BudgetRowMapper, Standing, toRow(), BudgetTexts, toRow(), moneySign(), Budget (+22 more)
+Cohesion: 0.16
+Nodes (5): AmountWords, PeriodWords, PillWords, BudgetDetailMapperTest, BudgetProgress
 
 ### Community 98 - "RoomAuditColumnsTest"
 Cohesion: 0.13
-Nodes (5): Probe, RoomAuditColumnsTest, AuditColumnsCheck, AuditedTable, Step C1c — Room v5 for transactions and lines
+Nodes (5): Probe, RoomAuditColumnsTest, AuditColumnsCheck, Step D3 — Room v7. Uses §4, BD5, BD6, Step E3 — Room v8. Uses §4, ED5, ED8
 
 ### Community 99 - "RoomTransactionMapperTest"
-Cohesion: 0.19
-Nodes (3): LedgerTransactionMapper, LoanLinkRow, RoomTransactionMapperTest
-
-### Community 103 - "GroupedSection.kt"
-Cohesion: 0.07
-Nodes (17): AccountPickerRow(), EntityRowContent(), EntitySection(), hasSupportingContent(), RowHeadline(), RowMenu(), RowSupporting(), GroupedRow (+9 more)
+Cohesion: 0.21
+Nodes (3): TransactionLineMapper, LoanLinkRow, RoomTransactionMapperTest
 
 ### Community 107 - "Column"
-Cohesion: 0.05
-Nodes (42): AccentCheckSection(), MotionSection(), SpringTrack(), groups(), ScopeCell(), CategoryGlyph(), fixedSp(), CategoryCell() (+34 more)
+Cohesion: 0.12
+Nodes (16): GlyphSize, Chip, Hero, Row, TokenSheetPage, TokenSheetPageFrame(), AmountStylesSection(), MoneyContainers() (+8 more)
 
 ### Community 109 - "TransactionDetailViewModelTest.kt"
-Cohesion: 0.16
-Nodes (16): `a budget the transaction is in reads by name in the facts and history, archived or deleted too`(), `a deleted category, tag and account still read by name in the history`(), `a failing delete writes nothing, shows the fixed failure and logs only the kind and the action`(), `a failing verify keeps the transaction unverified, shows the fixed failure and logs the enums only`(), `a transaction with no budget reads no budget name`(), `a verified transaction does not offer Mark verified`(), `after a delete the screen is leaving, so a verify does nothing and shows no not-found`(), `an unverified transaction offers Mark verified, and verifying it is audited with who did it`() (+8 more)
+Cohesion: 0.17
+Nodes (15): `a budget the transaction is in reads by name in the facts and history, archived or deleted too`(), `a deleted category, tag and account still read by name in the history`(), `a failing delete writes nothing, shows the fixed failure and logs only the kind and the action`(), `a failing verify keeps the transaction unverified, shows the fixed failure and logs the enums only`(), `a transaction with no budget reads no budget name`(), `a verified transaction does not offer Mark verified`(), `after a delete the screen is leaving, so a verify does nothing and shows no not-found`(), `an unverified transaction offers Mark verified, and verifying it is audited with who did it`() (+7 more)
 
-### Community 113 - "Paise"
+### Community 112 - "LoansViewModelTest"
+Cohesion: 0.08
+Nodes (5): LoansViewModel, FailsOnDemand, LoansRestoreTest, CountingLoans, LoansViewModelTest
+
+### Community 113 - "CategoryId"
 Cohesion: 0.02
-Nodes (127): MetaMapper, BudgetHistoryRead, archivedSamples(), sampleCategory(), sampleAccount(), sampleCategory(), HistoryNames, HistoryRefs (+119 more)
+Nodes (117): MetaMapper, RoomIdentityRepository, RoomTransactionLineRepository, archivedSamples(), sampleCategory(), AccountPickerSample(), sampleAccount(), sampleCategory() (+109 more)
 
-### Community 117 - "TransactionBudgetsScreenshotTest"
-Cohesion: 0.10
-Nodes (5): TransactionEditActions, TransactionPickActions, AmountKeypadScreenshotTest, TransactionBudgetsScreenshotTest, TransactionEditScreenshotTest
+### Community 114 - "AccountEditScreen"
+Cohesion: 0.11
+Nodes (12): AccountEditActions, AccountEditRoute(), AccountEditScreen(), amountLabelRes(), LastFourField(), TypeSelector(), AccountsActions, AccountsNavigation (+4 more)
 
-### Community 118 - "getvalue"
-Cohesion: 0.05
-Nodes (30): budgetHistoryTexts(), CategoriesActions, CategoriesNavigation, actionLabelRes(), CategoriesRoute(), CategoriesScreen(), kindLabelRes(), KindSwitch() (+22 more)
+### Community 121 - "RecurringScreenTest"
+Cohesion: 0.19
+Nodes (3): RecurringUiState, RecurringScreenTest, RecurringLists
 
-### Community 123 - "MetaColumns"
-Cohesion: 0.10
-Nodes (12): MetaColumns, OccurrenceMapper, RecurringOccurrenceDao, RecurringOccurrenceEntity, MetaMapperTest, OccurrenceMapperTest, Data model, Entity-relationship diagram (+4 more)
+### Community 122 - "Slice A — Foundation (`feat/m1a-foundation`)"
+Cohesion: 0.06
+Nodes (20): `security` and the encrypted open (A4b), PreMigrationBackup, PreMigrationBackupFailed, MainActivityStartupTest, How to run and test, AccountServiceTest, AuditDiffTest, AuditedWriterTest (+12 more)
+
+### Community 123 - ".clock"
+Cohesion: 0.08
+Nodes (15): MetaColumns, SearchViewModel, EpochMillisTest, MetaMapperTest, Conventions, Data model, Entity-relationship diagram, Version 2 (B1c) (+7 more)
 
 ### Community 124 - "2026-10-28-m1a-core-ledger.md"
 Cohesion: 0.15
 Nodes (5): Behaviour details, First run and profiles, What it does for you, Personal Finance Tracker Learnings, graphify tool
-
-### Community 126 - "BudgetsViewModelTest"
-Cohesion: 0.21
-Nodes (3): BudgetsViewModelTest, CountingSpending, FailsOnDemand
 
 ### Community 128 - "MonthSpan"
 Cohesion: 0.14
@@ -737,389 +725,413 @@ Nodes (4): monthsIn(), MonthStripTest, MonthSpan, span()
 Cohesion: 0.13
 Nodes (23): after(), afterFixedField(), afterLoanField(), afterScheduleField(), amountRefused(), invalidRange(), nameTooLong(), refusedBy() (+15 more)
 
+### Community 130 - "CategoryEditScreenTest"
+Cohesion: 0.05
+Nodes (5): CategoryEditUiState, CategoryEditViewModel, CategoryEditEmojiViewModelTest, CategoryEditScreenshotTest, CategoryEditScreenTest
+
 ### Community 131 - "RecurringHistoryFixtures"
 Cohesion: 0.31
 Nodes (15): MomentWords, RecurringHistoryLabels, RecurringHistoryOtherLabels, RecurringHistoryOutcomes, RecurringHistoryPhrases, RecurringHistoryStatusTitles, RecurringHistoryTexts, RecurringHistoryTitles (+7 more)
+
+### Community 133 - "TransactionLineEntity"
+Cohesion: 0.16
+Nodes (5): TransactionLineDao, TransactionLineEntity, TransactionLineTagEntity, Step C1c — Room v5 for transactions and lines, Step C1c — Room v5 for transactions and lines. Uses D2, D13, §4; IT C1c
 
 ### Community 134 - "tools/agent"
 Cohesion: 0.22
 Nodes (8): Configuration, Data it owns, Dependencies, How to run & test, Public interface, Purpose, Responsibilities & boundaries, tools/agent
 
+### Community 139 - "TabNavigationFlowTest"
+Cohesion: 0.06
+Nodes (3): DateFieldTest, PftTabBarTest, TransactionItemsFlowTest
+
+### Community 140 - "FlowTestSupport.kt"
+Cohesion: 0.18
+Nodes (12): awaitAmountField(), awaitHomeLoaded(), awaitMoreLoaded(), hasAmountField(), homeLoaded(), moreLoaded(), openMore(), selectedTabs() (+4 more)
+
+### Community 141 - "RecurringRoutes.kt"
+Cohesion: 0.15
+Nodes (9): idArgument(), recurringDetailRoute(), recurringEditRoute(), recurringRoutes(), RecurringNavigation, RecurringDetailNavigation, RecurringEditNavigation, RecurringEditRoute() (+1 more)
+
+### Community 142 - "LoanEditValidation.kt"
+Cohesion: 0.29
+Nodes (11): FieldCheck, assemble(), checkOptionalAmount(), checkOptionalWhole(), checkPaid(), checkRate(), fixedEmisPaid(), LoanEditVerdict (+3 more)
+
 ### Community 143 - "AuditEntryMapperTest"
 Cohesion: 0.11
-Nodes (4): AuditDao, AuditEntryEntity, AuditEntryMapper, AuditEntryMapperTest
-
-### Community 147 - "CategoryPickerTest.kt"
-Cohesion: 0.16
-Nodes (15): `a cell speaks its name once, and its badge says nothing`(), `a second tap while the sheet is closing picks nothing more`(), `a selection that is not offered marks nothing`(), `a sub-category says whose it is, so two with the same name can be told apart`(), `Back closes the picker without picking`(), CategoryPickerTest, cellNames(), `cells are one radio group, so TalkBack presents them as a set of choices`() (+7 more)
+Nodes (5): AuditDao, AuditEntryEntity, AuditEntryMapper, AuditEntryMapperTest, The audit trail
 
 ### Community 148 - "HistoryField"
-Cohesion: 0.12
-Nodes (21): ChangeWords, HistoryField, ACCOUNT, AMOUNT, BANK_REF, BUDGETS, CATEGORY, DATE (+13 more)
+Cohesion: 0.10
+Nodes (23): ChangeWords, HistoryField, ACCOUNT, AMOUNT, BANK_REF, BUDGETS, CATEGORY, DATE (+15 more)
 
 ### Community 149 - "DetailWords"
 Cohesion: 0.18
 Nodes (9): BudgetDetailMapper, DetailFact, CoverWords, DateWords, DetailWords, FactLabels, ordinalRes(), ScheduleWords (+1 more)
 
 ### Community 151 - "LoanLists"
-Cohesion: 0.12
-Nodes (5): LoansActions, LoansUiState, LoansScreenshotTest, LoansScreenTest, LoanLists
-
-### Community 152 - "BundledFontTest"
-Cohesion: 0.11
-Nodes (8): BundledFontTest, 10. Risks & mitigations, 11. Rollout & verification, 12. Open questions, 4. Data model & schema, 7. Test plan, 8. Security considerations, Plan: M1a Cobalt redesign — look, shared components, tab bar and the Home dashboard
-
-### Community 153 - "FieldState"
-Cohesion: 0.11
-Nodes (21): FieldState, Add, afterItems(), Amount, Category, edit(), Fill, fillAmount() (+13 more)
+Cohesion: 0.10
+Nodes (7): LoansActions, LoansRoute(), LoansScreen(), LoansUiState, LoansScreenshotTest, LoansScreenTest, LoanLists
 
 ### Community 154 - "Agent usage budget and model routing"
 Cohesion: 0.25
 Nodes (7): 1. Requirement, 2. Findings (where the usage went), 3. Design, 4. Steps (TDD-ordered), 5. Verification, 6. PR breakdown, Agent usage budget and model routing
+
+### Community 155 - ".item"
+Cohesion: 0.07
+Nodes (39): BudgetEditActions, periodLabelRes(), PeriodSheet(), BudgetEditScreen(), countingHintRes(), countingLabelRes(), periodFields(), scopeFields() (+31 more)
 
 ### Community 158 - "orchestrate-pr.md"
 Cohesion: 0.29
 Nodes (6): 1. Orient (cheaply), 2. Delegate the build, 3. Review, 4. Verify, then ask, 5. On the owner's go-ahead: hand shipping to a fresh agent, After the owner merges (start of the next session, or when told)
 
 ### Community 160 - "RecurringDetailMapperTest"
-Cohesion: 0.12
-Nodes (19): `ui/recurring` (E4b, E4c, E4d, E4e), OutOfRange, StartTooOld, rowAction(), DateRow, DateTarget, NextDate, None (+11 more)
+Cohesion: 0.22
+Nodes (5): DateRow, NextDate, RecurringDetailFact, RecurringDetailModel, RecurringDetailMapperTest
 
-### Community 161 - "UpcomingRowMapperTest"
-Cohesion: 0.18
-Nodes (7): UpcomingState, rememberUpcomingWords(), UpcomingWords, UpcomingRowMapperTest, DueItem, HomeUpcoming, names()
+### Community 161 - "DueItem"
+Cohesion: 0.12
+Nodes (13): UpcomingRowMapper, UpcomingState, rememberUpcomingWords(), UpcomingWords, UpcomingRowMapperTest, Configuration, DueItem, HomeUpcoming (+5 more)
 
 ### Community 163 - "RoomRecurringIntegrationTest"
-Cohesion: 0.17
-Nodes (4): FailingOccurrenceAudit, RoomRecurringIntegrationTest, StaleOccurrences, CatchUpResult
+Cohesion: 0.10
+Nodes (6): RoomRecurringEmiIntegrationTest, StaleOccurrences, FailingOccurrenceAudit, RoomRecurringIntegrationTest, StaleOccurrences, CatchUpResult
 
-### Community 166 - "Tab"
-Cohesion: 0.11
-Nodes (13): activeLabelFits(), activeLabelStyle(), PftTabBar(), TabItem(), Tab, ACCOUNTS, BUDGETS, HOME (+5 more)
+### Community 166 - "Previews, the token sheet and screenshot goldens"
+Cohesion: 0.20
+Nodes (6): DashboardHeaderPreview(), DashboardHeaderSample(), sampleRows(), StandardHeaderSample(), HeaderScreenshotTest, Previews, the token sheet and screenshot goldens
 
 ### Community 170 - "CategoryEntity"
-Cohesion: 0.14
-Nodes (5): CategoryDao, CategoryEntity, CategoryMapper, RoomCategoryRepository, RoomCategoryMapperTest
+Cohesion: 0.16
+Nodes (4): CategoryDao, CategoryEntity, CategoryMapper, RoomCategoryMapperTest
 
 ### Community 171 - "DatabaseStartupTest.kt"
-Cohesion: 0.20
+Cohesion: 0.19
 Nodes (3): KeyUnavailable, Ready, DatabaseStartupTest
 
 ### Community 172 - "FilterStateSavedTest"
-Cohesion: 0.14
-Nodes (10): savedPeriod(), CategoryColors, pair(), filterStateOf(), rupees(), text(), texts(), toBundle() (+2 more)
+Cohesion: 0.18
+Nodes (8): savedPeriod(), filterStateOf(), rupees(), text(), texts(), toBundle(), typeNamed(), FilterStateSavedTest
 
-### Community 173 - ".detail"
-Cohesion: 0.09
-Nodes (5): LoanDetailActionsTest, LoanDetailViewModelTest, CountingRunner, FailsOnDemand, LoanDetailViewModelTestBase
-
-### Community 174 - "AppSetting"
-Cohesion: 0.15
-Nodes (4): RoomAppSettingsRepository, RoomAppSettingsRepositoryTest, AppSetting, InMemoryAppSettingsRepository
+### Community 174 - "RecurringOccurrenceEntity"
+Cohesion: 0.20
+Nodes (3): RecurringOccurrenceDao, RecurringOccurrenceEntity, OccurrenceMapperTest
 
 ### Community 177 - "TransactionEditViewModel"
-Cohesion: 0.10
-Nodes (9): EditDraft, EditStore, Move, Plain, StoredTransaction, filledFrom(), occurredAt(), TransactionEditViewModel (+1 more)
+Cohesion: 0.09
+Nodes (12): EditStore, StoredTransaction, filledFrom(), occurredAt(), EditField, AMOUNT, BANK_REF, DESCRIPTION (+4 more)
 
-### Community 189 - "ItemsEditorStateTest"
+### Community 179 - "RecurringRuleMapperTest"
 Cohesion: 0.16
-Nodes (5): ItemState, checked(), ItemsVerdict, storedItem(), ItemsEditorStateTest
+Nodes (4): RecurringRuleMapper, RecurringRuleMapperTest, Version 10 (F5d), Step F5d — EMI rules carry the anchor day (Room v10). Uses AN1 (rule), AN4..AN8, §4
 
-### Community 190 - "TransactionItemsFlowTest"
-Cohesion: 0.07
-Nodes (3): TransactionItemsFlowTest, TransactionRoutesTest, TransactionsFlowTest
+### Community 180 - "runSuspending"
+Cohesion: 0.05
+Nodes (8): LoanMapper, RoomLoanRepositoryTest, RoomRecurringRuleRepositoryTest, RoomAppSettingsRepositoryTest, RoomTagIntegrationTest, AuditLog, runSuspending(), 3.3 Dependencies (one pins-only PR, A5c)
 
-### Community 191 - ".remember"
-Cohesion: 0.02
-Nodes (69): DevHeaderActions(), devRoutes(), AccountEditRoute(), AccountEditScreen(), amountLabelRes(), LastFourField(), TypeSelector(), AccountsActions (+61 more)
+### Community 186 - "CategoriesScreenTest"
+Cohesion: 0.18
+Nodes (3): sampleCategoriesState(), CategoriesUiState, CategoriesScreenTest
+
+### Community 187 - "FieldState"
+Cohesion: 0.05
+Nodes (7): FieldState, BudgetEditScreenshotTest, LoanEditScheduleModeScreenTest, LoanEditScheduleScreenshotTest, SetupScreenshotTest, SetupScreenTest, TransactionEditScreenshotTest
+
+### Community 188 - "CategoriesViewModelTest"
+Cohesion: 0.19
+Nodes (5): CategoriesNotice, DeleteBlocked, InUse, CategoriesViewModelTest, Step C1d — In-use refusals. Uses D4; Q4
+
+### Community 191 - "Returned"
+Cohesion: 0.08
+Nodes (17): BudgetDetailNavigation, BudgetDetailRoute(), DetailMessages(), BudgetEditNavigation, BudgetEditRoute(), UpcomingNavigation, budgetDetailRoute(), budgetEditRoute() (+9 more)
 
 ### Community 193 - "shouldbe"
 Cohesion: 0.02
-Nodes (100): entryOf(), asDate(), isResume(), isSkippedWith(), Rendering, resumeGap(), Shown, AuditDaoTest (+92 more)
+Nodes (103): BudgetHistoryMapper, BudgetHistoryRead, HistoryEntry, entryOf(), HistoryNames, HistoryRefs, ids(), inNameOrder() (+95 more)
 
 ### Community 195 - "Accounts"
 Cohesion: 0.14
 Nodes (13): Accounts, Adding and editing an account, Archive or delete?, Choosing an account (the account picker), Configuration, If saving fails, If something goes wrong, If the account is gone (+5 more)
 
 ### Community 196 - ".ist"
-Cohesion: 0.10
-Nodes (3): AccountBalanceIntegrationTest, RoomSpendingQueriesTest, TransactionQueriesIntegrationTest
+Cohesion: 0.07
+Nodes (5): AccountBalanceIntegrationTest, RoomSpendingQueriesTest, SearchViewModelTest, CountingQueries, TransactionsViewModelTest
 
-### Community 197 - "AccountPickerScreenshotTest"
-Cohesion: 0.12
-Nodes (8): AccountPickerEmptyPreview(), AccountPickerEmptySample(), AccountPickerSample(), CategoryParentPickerPreview(), CategoryParentPickerSample(), CategoryPickerSample(), AccountPickerScreenshotTest, CategoryPickerScreenshotTest
+### Community 198 - "BudgetHistoryFixtures"
+Cohesion: 0.25
+Nodes (8): BudgetHistoryLabels, BudgetHistoryPhrases, BudgetHistoryTexts, BudgetHistoryTitles, BudgetHistoryValues, BudgetValueRendering, buildBudgetHistoryTexts(), BudgetHistoryFixtures
 
-### Community 198 - "runSuspending"
-Cohesion: 0.09
-Nodes (4): RoomLoanRepositoryTest, RoomRecurringRuleRepositoryTest, runSuspending(), 3.3 Dependencies (one pins-only PR, A5c)
+### Community 201 - "AndroidKeystoreKek"
+Cohesion: 0.13
+Nodes (3): AndroidKeystoreKek, KekSource, InMemoryKekSource
 
-### Community 202 - "ThemeResolutionTest"
-Cohesion: 0.11
-Nodes (4): dynamicPaletteColors(), resolveColorScheme(), resolvePaletteColors(), ThemeResolutionTest
+### Community 202 - "ThemePalette"
+Cohesion: 0.08
+Nodes (9): GroupedSectionColors, AuberginePalette, IvoryPalette, MidnightPalette, BackgroundStyle, FLAT, TONAL, PftSurfaces (+1 more)
 
-### Community 203 - "InMemoryEntityRepository"
-Cohesion: 0.09
-Nodes (8): Fixture, World, InMemoryCategoryRepository, InMemoryEntityRepository, InMemorySpendingQueries, InMemoryTransactionLineRepository, InMemoryTransactionRepository, InMemoryRecurringRuleRepository
+### Community 204 - "`ui/budgets` (D4b, D4c, D4d, D4e)"
+Cohesion: 0.05
+Nodes (36): `ui/budgets` (D4b, D4c, D4d, D4e), ForegroundCatchUp, Next, Open, PeriodStep, Previous, shownPeriod(), AlertAt (+28 more)
 
-### Community 204 - "RoomTransactionQueries.kt"
-Cohesion: 0.10
-Nodes (12): RoomAuditQueries, RoomTransactionQueries, AccountBalances, Single, MonthPage, RecentEntries, SearchPage, TotalsTest (+4 more)
-
-### Community 207 - "TransactionLineEntity"
-Cohesion: 0.11
-Nodes (6): RoomTransactionLineRepository, TransactionLineDao, TransactionLineEntity, TransactionLineMapper, TransactionLineTagEntity, Step C1c — Room v5 for transactions and lines. Uses D2, D13, §4; IT C1c
+### Community 207 - "TagsScreenTest"
+Cohesion: 0.25
+Nodes (3): sampleTagsState(), TagsUiState, TagsScreenTest
 
 ### Community 209 - "BudgetEntity"
-Cohesion: 0.11
-Nodes (5): BudgetCategoryEntity, BudgetDao, BudgetEntity, BudgetTagEntity, RoomBudgetRepository
+Cohesion: 0.13
+Nodes (4): BudgetCategoryEntity, BudgetDao, BudgetEntity, BudgetTagEntity
 
-### Community 210 - "`data` (Room persistence, A4a)"
-Cohesion: 0.08
-Nodes (9): `data` (Room persistence, A4a), BudgetTransactionEntity, LedgerTransactionEntity, RoomTransactionRepository, TransactionDao, DirectionTotal, OccurredRange, TransactionQueryDao (+1 more)
+### Community 210 - "LedgerTransactionEntity"
+Cohesion: 0.09
+Nodes (8): `data` (Room persistence, A4a), BudgetTransactionEntity, LedgerTransactionEntity, RoomTransactionRepository, TransactionDao, DirectionTotal, OccurredRange, TransactionQueryDao
 
 ### Community 211 - "PftDatabase"
-Cohesion: 0.04
-Nodes (22): How to run and test, EncryptedMigrationTest, IdentityDao, DeviceEntity, UserProfileEntity, PftDatabase, AppSettingDao, AppSettingEntity (+14 more)
+Cohesion: 0.07
+Nodes (14): IdentityDao, DeviceEntity, UserProfileEntity, PftDatabase, AppSettingDao, AppSettingEntity, Audit triggers, Corruption handling (+6 more)
 
-### Community 213 - "RoomRecurringEmiIntegrationTest"
-Cohesion: 0.22
-Nodes (3): RoomRecurringEmiIntegrationTest, StaleOccurrences, 11. Rollout & verification
-
-### Community 220 - "MigrationTestSupport"
-Cohesion: 0.10
-Nodes (9): AuditTriggers, MigrationTestSupport, SearchTextTest, The audit trail, Version 1 (A4a), Audit triggers, Step B1c — Accounts Room, v2, encrypted migration, Step B3b — Categories Room, v3, seeding wired into Setup (+1 more)
+### Community 213 - "DbKeyManager"
+Cohesion: 0.12
+Nodes (6): DatabaseFactory, DbKeyManager, Decoded, WrappedKeyFormat, open(), Migrations on the encrypted file (`EncryptedMigrationTest`)
 
 ### Community 221 - "with"
-Cohesion: 0.14
-Nodes (11): asHeroTop(), glowAlpha(), glowEnd(), glowStrength(), headerGlow(), Amount, Day, SheetChange (+3 more)
+Cohesion: 0.19
+Nodes (7): asHeroTop(), glowAlpha(), glowEnd(), glowStrength(), headerGlow(), with(), HeaderGlowTest
 
-### Community 223 - "AccountPickerTest.kt"
-Cohesion: 0.16
-Nodes (12): `a row also shows the issuer and last four digits that tell similar accounts apart`(), `a second tap while the sheet is closing picks nothing more`(), `a selection that is not among the offered accounts marks nothing`(), AccountPickerTest, `Back closes the picker without picking`(), badgeLabels(), `lists only the active accounts, sorted by name ignoring case, each with a silent type badge`(), rowNames() (+4 more)
+### Community 222 - "BudgetEditUiState"
+Cohesion: 0.26
+Nodes (12): after(), afterFixedField(), afterScopeChange(), bpsToPercent(), checkPercent(), defaultEnd(), defaultStart(), percentToBps() (+4 more)
 
-### Community 224 - "AppServices"
-Cohesion: 0.02
-Nodes (69): AppServices, DbKeyUnavailable, DbOpened, EntityAction, ARCHIVE, CANCEL, CLOSE, CONFIRM (+61 more)
+### Community 224 - "SafeLog"
+Cohesion: 0.05
+Nodes (42): RoomTagRepository, EntityAction, ARCHIVE, CANCEL, CLOSE, CONFIRM, DELETE, PAUSE (+34 more)
 
-### Community 226 - ".item"
-Cohesion: 0.03
-Nodes (94): BudgetEditActions, AlertAtField(), periodLabelRes(), PeriodSheet(), BudgetEditRoute(), BudgetEditScreen(), BudgetSheet, CATEGORIES (+86 more)
+### Community 226 - "LoanScheduleFields.kt"
+Cohesion: 0.07
+Nodes (26): rememberDateFormatter(), loanMessage(), message(), FactLine(), Hint(), LoanEditActions, emisPaidField(), firstEmiField() (+18 more)
 
 ### Community 227 - "LoanDetailMapperTest"
-Cohesion: 0.08
-Nodes (19): LoanDetailFact, LoanDetailMapper, LoanDetailModel, LoanMenu, NextEmi, DateWords, formatter(), LineWords (+11 more)
+Cohesion: 0.09
+Nodes (15): LoanDetailFact, LoanDetailMapper, LoanDetailModel, LoanMenu, NextEmi, DateWords, formatter(), LineWords (+7 more)
 
 ### Community 229 - "FilterState"
-Cohesion: 0.10
-Nodes (17): Filters (C5c), Account, Amount, Category, chips(), FilterKey, FilterNames, FilterTexts (+9 more)
+Cohesion: 0.09
+Nodes (20): Filters (C5c), ActiveFilterChips(), FilterChipButton(), filterTexts(), Account, ActiveChip, Amount, Category (+12 more)
 
-### Community 231 - "Slice A — Foundation (`feat/m1a-foundation`)"
+### Community 231 - "EncryptedMigrationTest"
 Cohesion: 0.04
-Nodes (32): DatabaseFactory, PreMigrationBackup, PreMigrationBackupFailed, DbKeyManager, DbKeyUnavailable, Reason, KEK_MISSING, KEK_UNUSABLE (+24 more)
+Nodes (41): EncryptedMigrationTest, RecurringCatchUpRan, LogEventShapeTest, TextBearing, SearchText, TransactionFilterTest, BreakdownTest, LedgerTransactionTest (+33 more)
 
-### Community 233 - "RecurringTexts"
+### Community 233 - "`ui/recurring` (E4b, E4c, E4d, E4e)"
 Cohesion: 0.08
-Nodes (29): RecurringDetailMapper, AccountLabels, attentionRecord(), attentionState(), AttentionWords, DateWords, DetailStatusWords, FactLabels (+21 more)
+Nodes (30): `ui/recurring` (E4b, E4c, E4d, E4e), OutOfRange, StartTooOld, DateTarget, None, OpenSheet, OpenTransaction, RecurringDetailMapper (+22 more)
 
 ### Community 234 - "docs/TECHNICAL.md"
-Cohesion: 0.09
-Nodes (25): graphify Usage Rules, Tech Stack (Kotlin, Compose, Room+SQLCipher, Gradle), Collecting and Redacting Sample Messages Guide, Email Export (.eml / Google Takeout mbox), fixtures/ Reviewed Redacted Samples, Local Redaction Procedure, SMS Export (SMS Backup & Restore / adb), Local Setup Guide (+17 more)
-
-### Community 235 - "HomeScreen"
-Cohesion: 0.19
-Nodes (13): HomeNavigation, UpcomingNavigation, cardOf(), HomeCard(), HomeRoute(), HomeScreen(), quickActions(), recentItems() (+5 more)
+Cohesion: 0.10
+Nodes (20): graphify Usage Rules, Tech Stack (Kotlin, Compose, Room+SQLCipher, Gradle), Local Setup Guide, Agent Slash Commands, Android Toolchain Setup (macOS), Emulator and Primary Phone Policy, Pre-commit Git Hooks Install, graphify Machine Setup (+12 more)
 
 ### Community 237 - "Transactions"
 Cohesion: 0.09
 Nodes (23): Adding and editing, Detail and history, Filters, For TalkBack, For TalkBack, For TalkBack, For TalkBack, For TalkBack (+15 more)
 
-### Community 238 - "CategoryRowMapperTest"
-Cohesion: 0.19
-Nodes (9): CategoryAction, ARCHIVE, DELETE, MOVE_DOWN, MOVE_UP, UNARCHIVE, CategoryItem, toItems() (+1 more)
+### Community 238 - "LoanHistoryScreenshotTest.kt"
+Cohesion: 0.09
+Nodes (4): RecurringActions, LoanDetailScreenshotTest, LoanHistoryScreenshotTest, RecurringDetailScreenshotTest
 
 ### Community 241 - "AccountEntity"
-Cohesion: 0.19
+Cohesion: 0.18
 Nodes (4): AccountDao, AccountEntity, AccountMapper, RoomAccountMapperTest
 
 ### Community 247 - "CatalogSection"
 Cohesion: 0.12
 Nodes (16): CatalogSection, ACCENT, BOTTOM_BAR, CHIPS, DASHBOARD_HEADER, EMPTY, FORMS, GLYPHS (+8 more)
 
-### Community 248 - "TagsRoute"
-Cohesion: 0.21
-Nodes (7): TagEditActions, TagEditRoute(), TagEditScreen(), TagsActions, TagsRoute(), TagsScreen(), Where the tags live
+### Community 248 - "Rendering"
+Cohesion: 0.32
+Nodes (5): Limit, limitBefore(), newValue(), Rendering, Shown
 
 ### Community 250 - "EntityListSamples.kt"
 Cohesion: 0.21
 Nodes (7): EntityListEmptyPreview(), EntityListEmptySample(), EntityListSample(), glyph(), sampleAction(), sampleRow(), EntityListScreenshotTest
 
-### Community 253 - "BudgetDetailBody.kt"
-Cohesion: 0.06
-Nodes (50): BudgetDetailActions, detailBody(), Entries(), History(), BudgetDetailScreen(), DetailBottomBar(), DetailHeaderActions(), PinItemText() (+42 more)
+### Community 253 - "TransactionRoutes.kt"
+Cohesion: 0.25
+Nodes (8): sharedComposable(), transactionDetailRoute(), transactionEditRoute(), transactionsTabRoot(), TransactionDetailNavigation, TransactionDetailRoute(), TransactionEditNavigation, TransactionsNavigation
 
-### Community 254 - "DbKeyManagerTest.kt"
+### Community 254 - "EncryptedDatabaseTest.kt"
+Cohesion: 0.09
+Nodes (13): after(), backup(), cleanUp(), header(), keyCopy(), keys(), loadNativeLibraryAndClean(), open() (+5 more)
+
+### Community 255 - "DataUnavailableScreenTest"
+Cohesion: 0.12
+Nodes (9): DbKeyUnavailable, Reason, KEK_MISSING, KEK_UNUSABLE, KEY_FILE_AUTH_FAILED, KEY_FILE_IO, KEY_FILE_MALFORMED, KEY_FILE_MISSING (+1 more)
+
+### Community 259 - "MoneyText"
 Cohesion: 0.04
-Nodes (20): after(), backup(), cleanUp(), header(), keyCopy(), keys(), loadNativeLibraryAndClean(), open() (+12 more)
+Nodes (79): Dependencies, positive(), DayGroup(), atSize(), directionLabel(), Figure(), fitHero(), HeroFit (+71 more)
 
-### Community 259 - "MoneyText.kt"
-Cohesion: 0.20
-Nodes (9): atSize(), directionLabel(), Figure(), fitHero(), HeroFit, HeroText(), RollingDigits(), spokenAmount() (+1 more)
-
-### Community 261 - "LoanSchedulePreview.kt"
-Cohesion: 0.20
-Nodes (10): checkPercent(), EmiTerms, isTooOld(), LoanSchedulePreview, preview(), previewOf(), previewOrNull(), scheduleStart() (+2 more)
-
-### Community 262 - "BudgetSummary"
-Cohesion: 0.22
-Nodes (3): BudgetsUiState, BudgetFixtures, BudgetSummary
-
-### Community 268 - "text"
-Cohesion: 0.04
-Nodes (20): ColourSwatches(), ChosenEmoji(), EmojiTab(), SymbolGrid(), HistoryRow(), dayLabel(), drawHatch(), MeterColors (+12 more)
-
-### Community 269 - "PaiseParser"
-Cohesion: 0.15
-Nodes (8): keyOf(), accepted(), Backspace, Digit, KeypadKey, keypadPress(), Point, AmountKeypadInputTest
-
-### Community 271 - "TransactionDetailViewModel"
-Cohesion: 0.16
-Nodes (4): DetailStore, HistorySource, TransactionDetailViewModel, BudgetNames
-
-### Community 274 - "RoomEntityRepository"
+### Community 262 - "`ui/budgets` (D4b, D4c, D4d, D4e)"
 Cohesion: 0.11
-Nodes (8): EntityMapper, RoomEntityRepositoryTest, SampleId, SampleThing, SampleThingDao, SampleThingEntity, SampleThingMapper, SampleThingRepository
+Nodes (16): BudgetDetailActions, detailBody(), Entries(), BudgetDetailScreen(), DetailBottomBar(), DetailHeaderActions(), PinItemText(), spentSemantic() (+8 more)
 
-### Community 275 - "Previews, the token sheet and screenshot goldens"
-Cohesion: 0.20
-Nodes (6): DashboardHeaderPreview(), DashboardHeaderSample(), sampleRows(), StandardHeaderSample(), HeaderScreenshotTest, Previews, the token sheet and screenshot goldens
+### Community 263 - "LoanDetailViewModelTestBase"
+Cohesion: 0.13
+Nodes (3): CountingRunner, FailsOnDemand, LoanDetailViewModelTestBase
+
+### Community 264 - "TagsRoute"
+Cohesion: 0.24
+Nodes (5): tagRoutes(), TagsActions, TagsNavigation, TagsRoute(), TagsScreen()
+
+### Community 268 - "getvalue"
+Cohesion: 0.04
+Nodes (27): AlertAtField(), BottomActionBarPreview(), fixedSp(), dayLabel(), EmptyStatePreview(), GroupedRow, GroupedSectionDefaults, GroupedSectionScope (+19 more)
+
+### Community 269 - "AmountKeypadTest"
+Cohesion: 0.09
+Nodes (11): KeyButton(), keyOf(), spokenName(), accepted(), Backspace, Digit, KeypadKey, keypadPress() (+3 more)
+
+### Community 270 - "Paise"
+Cohesion: 0.03
+Nodes (104): RoomAuditLog, EpochMillis, assemble(), BudgetEditVerdict, BudgetValues, DatesVerdict, ScopeVerdict, validated() (+96 more)
+
+### Community 274 - "SampleThing.kt"
+Cohesion: 0.11
+Nodes (10): TransactionFtsEntity, TransactionLineFtsEntity, RoomEntityRepositoryTest, SampleDatabase, SampleId, SampleThing, SampleThingDao, SampleThingEntity (+2 more)
 
 ### Community 279 - "sortOf"
 Cohesion: 0.27
 Nodes (3): sortOf(), toBundle(), SortSavedTest
 
+### Community 280 - "CategoryPickerScreenshotTest.kt"
+Cohesion: 0.25
+Nodes (4): CategoryParentPickerPreview(), CategoryParentPickerSample(), CategoryPickerSample(), CategoryPickerScreenshotTest
+
 ### Community 281 - "Budgets"
 Cohesion: 0.20
 Nodes (10): Adding transactions to a manual budget, Archive and delete, Behaviours worth knowing, Budgets, Creating and editing a budget, Home: the budget cards, Home: the Budgets quick action, The budget detail (+2 more)
 
-### Community 283 - "SharedElementsTest.kt"
-Cohesion: 0.09
-Nodes (4): sharedComposable(), SharedElementHost(), SharedScreen(), SharedElementsTest
-
-### Community 284 - "TransactionEditRules.kt"
+### Community 282 - "TransactionsViewModel"
 Cohesion: 0.12
-Nodes (25): checkAmount(), positive(), FieldCheck, assemble(), checkOptionalAmount(), checkOptionalWhole(), checkPaid(), checkRate() (+17 more)
+Nodes (12): FilterOptions, emptyText(), FilterActions, FilterChipsRow(), HeaderActions(), TransactionsRoute(), TransactionsScreen(), chosenFilter() (+4 more)
 
-### Community 285 - "BalanceCard.kt"
-Cohesion: 0.07
-Nodes (23): Arrow(), BalanceCardModel, CardContent(), cardGradientLine(), CardSurface(), drawCardBackground(), Ghost(), InOut() (+15 more)
+### Community 283 - "TransactionMotionTest"
+Cohesion: 0.06
+Nodes (5): SharedElementHost(), SharedScreen(), SharedComposableTest, SharedElementsTest, TransactionMotionTest
 
-### Community 286 - "TransactionRow.kt"
-Cohesion: 0.20
-Nodes (6): TitleWithBadge(), RowEnd(), RowText(), spokenRow(), TagChips(), TransactionRowModel
+### Community 284 - "CategoriesRoute"
+Cohesion: 0.19
+Nodes (9): CategoriesNavigation, actionLabelRes(), CategoriesRoute(), CategoriesScreen(), kindLabelRes(), KindSwitch(), CategoryEditRoute(), CategoryEditRequest (+1 more)
 
-### Community 290 - "`ui/budgets` (D4b, D4c, D4d, D4e)"
-Cohesion: 0.03
-Nodes (65): `ui/budgets` (D4b, D4c, D4d, D4e), BudgetDetailReads, Next, Open, PeriodStep, Previous, BudgetDetailViewModel, coverNames() (+57 more)
+### Community 285 - "HomeBudgetScreenshotTest"
+Cohesion: 0.23
+Nodes (5): BudgetHomeCardOverSamples(), BudgetHomeCardUnderSamples(), HomeCardPagerPreview(), HomeCardPagerSamples(), HomeBudgetScreenshotTest
+
+### Community 286 - ".remember"
+Cohesion: 0.05
+Nodes (44): `ui/nav` and `ui/home` (A5f), EntitySection(), cardMeterColors(), Arrow(), BalanceCard(), BalanceCardModel, CardContent(), cardGradientLine() (+36 more)
+
+### Community 287 - "getvalue"
+Cohesion: 0.06
+Nodes (28): BottomBarAction, HeaderStyle, Dashboard, Standard, failureRes(), loanLifecycleFailureRes(), ProblemLine(), MoneySize (+20 more)
+
+### Community 290 - "LoanDetailViewModel"
+Cohesion: 0.14
+Nodes (10): Close, Delete, Deleted, LoanAction, LoanDetailOutcome, LoanDetailUiState, NotFound, Reopen (+2 more)
 
 ### Community 292 - "CategoriesScreenshotTest.kt"
-Cohesion: 0.27
-Nodes (3): CategoriesPreview(), CategoriesSample(), CategoriesScreenshotTest
+Cohesion: 0.24
+Nodes (4): CategoriesActions, CategoriesPreview(), CategoriesSample(), CategoriesScreenshotTest
 
-### Community 293 - "BrandColors"
-Cohesion: 0.13
-Nodes (12): `ui/theme` (design-system tokens, DS1, DS2, DS3, DS4), AuberginePalette, BrandColors, derivedBrand(), CobaltPalette, GraphitePalette, PaletteColors, IvoryPalette (+4 more)
-
-### Community 294 - "UserProfile"
+### Community 293 - "TransactionBudgetsScreenshotTest.kt"
 Cohesion: 0.08
-Nodes (7): RoomIdentityRepository, RoomIdentityRepositoryTest, RoomTransactionRunnerTest, Device, IdentityRepository, UserProfile, InMemoryIdentityRepository
+Nodes (5): AccountPickerEmptyPreview(), AccountPickerEmptySample(), AccountPickerScreenshotTest, WindowBackgroundTest, TransactionBudgetsScreenshotTest
 
-### Community 298 - "CategoryGlyphScreenshotTest"
-Cohesion: 0.23
-Nodes (6): CategoryGlyphPreview(), CategoryGlyphSamples(), CategoryGlyphSymbolSamples(), SampleRow(), Row, CategoryGlyphScreenshotTest
+### Community 294 - "render"
+Cohesion: 0.15
+Nodes (7): DbKeyUnavailable, DbOpened, EntityActionFailed, IdentityCorrupt, LogValue, render(), SetupFailed
 
-### Community 299 - "DIGEST.md"
-Cohesion: 0.12
-Nodes (11): Learnings digest: Compose UI, Learnings digest: Data and core, Learnings digest: Forms, lists and navigation, Keeping it current, Learnings digest, Docs and process, Git, commits and worktrees, Learnings digest: Process (+3 more)
+### Community 296 - "MonthStrip"
+Cohesion: 0.30
+Nodes (5): isFullyInView(), MonthFormats, MonthItem(), MonthStrip(), showsYear()
 
-### Community 304 - "ActiveFilterChipsTest"
-Cohesion: 0.19
-Nodes (4): ActiveFilterChips(), FilterChipButton(), ActiveChip, ActiveFilterChipsTest
-
-### Community 305 - "TransactionRowMapper"
-Cohesion: 0.35
-Nodes (4): Face, RowTexts, TransactionRowMapper, Step F7b — The "Converted to EMI" chip on rows. Uses FD6, FD13
-
-### Community 307 - "HistoryNames"
-Cohesion: 0.07
-Nodes (12): BudgetHistoryMapper, dayOrNull(), Limit, limitBefore(), newValue(), Rendering, Shown, BudgetValueRendering (+4 more)
+### Community 298 - "EncryptedFtsTest"
+Cohesion: 0.18
+Nodes (4): EncryptedFtsTest, TransactionFts, SearchTextTest, Step C3b — Full-text search (v6). Uses D6
 
 ### Community 309 - "Recurring"
 Cohesion: 0.17
 Nodes (12): A rule's detail, A rule's history, Adding and editing a rule, Confirming a date, "Couldn't add automatically", For TalkBack, Home: Upcoming, Opening the screen (+4 more)
 
-### Community 310 - "CategoriesViewModel"
-Cohesion: 0.17
-Nodes (6): CategoriesNotice, CategoriesViewModel, DeleteBlocked, Failed, InUse, Step C1d — In-use refusals. Uses D4; Q4
-
-### Community 311 - "13. Deviations from the plan, by slice"
-Cohesion: 0.09
-Nodes (15): AccentHueTest, hueDistance(), labHue(), toneOf(), ThemeLiteralScanTest, ThemePrefsTest, WindowFlashToneTest, end() (+7 more)
-
-### Community 314 - "BudgetEdit"
-Cohesion: 0.09
-Nodes (9): BudgetEditViewModel, BudgetsViewModel, requireScopeSize(), requireThreshold(), validated(), applying(), BudgetEdit, validated() (+1 more)
-
-### Community 315 - "AccountEditScreenTest"
-Cohesion: 0.12
-Nodes (3): AccountEditActions, AccountEditScreenshotTest, AccountEditScreenTest
-
 ### Community 316 - "PftMotion.kt"
-Cohesion: 0.11
-Nodes (5): animatedItem(), PftMotion, rememberReducedMotion(), Motion (UI-10), 11. Rollout & verification
-
-### Community 318 - "MoneyToneTest"
-Cohesion: 0.24
-Nodes (6): MoneyToneTest, 6. Implementation steps (TDD-ordered), Step K3 — Money colour and the card's money. Uses D4, D5, Step K4 — Make Cobalt the default look. Uses D7, D3 (shapes), Step K7 — Tab bar and the navigation graph. Uses D8, Step K-final — Integrate
-
-### Community 320 - "CategoryEditViewModel"
-Cohesion: 0.14
-Nodes (3): CategoryEditUiState, CategoryEditViewModel, kindOf()
-
-### Community 324 - "modifier"
 Cohesion: 0.06
-Nodes (21): DatabaseStartup, HeaderTags, ProgressMeterTags, ThemePrefs, PftBottomSheetTest, assertShownInFull(), layout(), layoutResult() (+13 more)
+Nodes (12): `ui/theme` (design-system tokens, DS1, DS2, DS3, DS4), animatedItem(), iosSpring(), PftMotion, pressScale(), rememberReducedMotion(), PftSpacing, PftTypography (+4 more)
+
+### Community 318 - "TestDatabase.kt"
+Cohesion: 0.22
+Nodes (3): awaitPoolIdle(), awaitSerialQueue(), timeLeft()
+
+### Community 319 - "LoanRoutes.kt"
+Cohesion: 0.29
+Nodes (8): LoanDetailNavigation, LoanEditNavigation, loanDetailRoute(), loanEditRoute(), loanRoutes(), stringArgument(), loanDetail(), loanEdit()
+
+### Community 320 - "DatabaseFactoryTest.kt"
+Cohesion: 0.26
+Nodes (7): `a failed open wipes the key it was handed, and records no version`(), clean(), cleanUp(), factory(), Handoff, `on a fresh install the key exists before the database file is created, and the database is usable`(), `the open helper gets the real key, and it is still intact once open returns`()
+
+### Community 321 - "PftTheme"
+Cohesion: 0.04
+Nodes (23): ChoiceRow(), DesignCatalog(), EditFormPreview(), GroupedSectionPreview(), ProgressMeterPreview(), ProgressMeterSamples(), StatusChipPreview(), QuickActionRowPreview() (+15 more)
+
+### Community 324 - "ThemePrefs"
+Cohesion: 0.07
+Nodes (9): DatabaseStartup, HeaderTags, ThemePrefs, PftBottomSheetTest, assertShownInFull(), layout(), layoutResult(), shownText() (+1 more)
+
+### Community 325 - "Catalog.kt"
+Cohesion: 0.21
+Nodes (3): LifecycleProcessDependencyTest, library(), version()
 
 ### Community 327 - "Plan: Agent usage, round 2 (no polling, small contexts, one-call test runs)"
 Cohesion: 0.25
 Nodes (7): 11. Rollout & verification, 1. Requirement, 2. Current state (measured from the slice D session transcripts), 3. Design & decision, 6. Implementation steps (TDD-ordered), Plan: Agent usage, round 2 (no polling, small contexts, one-call test runs), PR breakdown
 
-### Community 328 - "MoneyColors"
+### Community 329 - "ConfirmSheetState"
 Cohesion: 0.07
-Nodes (21): ChipColors, GroupedSectionColors, MoneyColors, PftSpacing, BackgroundStyle, FLAT, TONAL, PftSurfaces (+13 more)
+Nodes (21): change(), dismiss(), open(), SheetHost, Amount, BlockedReason, ConfirmSheetState, Day (+13 more)
 
 ### Community 332 - "decide"
-Cohesion: 0.07
+Cohesion: 0.08
 Nodes (17): _cat_of_big_file(), decide(), _direct_gradle_tests(), _hand_written_stamp(), main(), _runs_tests(), _too_big(), _waiting_with_sleep() (+9 more)
 
-### Community 336 - "Sheet"
-Cohesion: 0.20
-Nodes (9): Sheet, ACCOUNT, BUDGETS, CATEGORY, ITEM_CATEGORY, ITEM_TAGS, NONE, TAGS (+1 more)
+### Community 335 - "TagEntity"
+Cohesion: 0.23
+Nodes (3): TagDao, TagEntity, TagMapper
 
-### Community 337 - "`:core:money` — integer-paise money"
-Cohesion: 0.14
-Nodes (11): Configuration, `:core:money` — integer-paise money, Data it owns, Dependencies, Formatting and the sign (decision), How to run and test, Parsing grammar, Public interface (+3 more)
+### Community 336 - "`ui/transactions` (C4a, C4b, C4c, C5a, C6, D4g)"
+Cohesion: 0.04
+Nodes (89): `ui/transactions` (C4a, C4b, C4c, C5a, C6, D4g), AccountRowMapper, checkAmount(), SelectField(), KeypadAmountField(), DetailActions, TransactionDetail, EditDraft (+81 more)
 
-### Community 340 - "Loans and EMIs (LN-1..LN-5)"
-Cohesion: 0.07
-Nodes (38): Personal Finance Tracker PRD, Audit trail (INT-2), Automatic discovery of accounts, cards and loans (AD-1..AD-8), Balance observations (L-10), Cashew (existing expense app), Client-Generated Time-Sortable IDs (UUIDv7/ULID), Client-side encrypted sync with passphrase-derived key (Y-3), Core ledger (L-1..L-10) (+30 more)
+### Community 337 - "TestClock"
+Cohesion: 0.05
+Nodes (17): BudgetArithmeticTest, counted(), progress(), BudgetCountingPropertyTest, expected(), Spec, PeriodPropertiesTest, clockAt() (+9 more)
+
+### Community 340 - "Personal Finance Tracker PRD"
+Cohesion: 0.06
+Nodes (42): Architect Plan Template, Required Documentation Updates Section, TDD-Ordered Implementation Steps, Personal Finance Tracker PRD, Audit trail (INT-2), Automatic discovery of accounts, cards and loans (AD-1..AD-8), Balance observations (L-10), Cashew (existing expense app) (+34 more)
 
 ### Community 343 - "usage_report.py"
-Cohesion: 0.21
-Nodes (5): default_match(), main(), _millions(), read_usage(), Usage
+Cohesion: 0.14
+Nodes (8): assistant(), UsageReportTest, user(), default_match(), main(), _millions(), read_usage(), Usage
 
-### Community 352 - "TagsScreenshotTest"
-Cohesion: 0.25
-Nodes (3): TagsPreview(), TagsSample(), TagsScreenshotTest
+### Community 346 - "Key"
+Cohesion: 0.24
+Nodes (10): DirectionSection(), keyLabel(), KeySection(), SortHeading(), Key, AMOUNT, CREATED, OCCURRED (+2 more)
+
+### Community 347 - "BrandColors"
+Cohesion: 0.06
+Nodes (30): ChipColors, BrandColors, derivedBrand(), CategoryColors, CategoryPalette, pair(), CobaltPalette, GraphitePalette (+22 more)
+
+### Community 349 - "BudgetsScreenshotTest.kt"
+Cohesion: 0.14
+Nodes (6): BudgetsActions, BudgetsNavigation, BudgetsRoute(), BudgetsScreen(), BudgetsUiState, BudgetsScreenTest
 
 ### Community 353 - "Kind"
 Cohesion: 0.17
@@ -1129,69 +1141,73 @@ Nodes (11): Kind, ACCOUNT, AMOUNT, BUDGETS, CATEGORY, DATE, STATE, TAGS (+3 more
 Cohesion: 0.29
 Nodes (5): Appearance: colour palettes, dynamic colour, background and type, Behind the scenes, Defaults, How the accent is kept from looking like a status, What it does for you
 
-### Community 357 - "TransactionSort"
+### Community 356 - "TemplateRecord"
 Cohesion: 0.10
+Nodes (21): AccountLabels, attentionRecord(), attentionState(), AttentionWords, DateWords, DetailStatusWords, FactLabels, modeLabel() (+13 more)
+
+### Community 357 - "TransactionQuerySql"
+Cohesion: 0.09
 Nodes (11): Match, Reads, LISTING, SPENDING, TextScope, EVERYTHING, NOTES, TITLE (+3 more)
 
-### Community 362 - "CollapsingHeaderScaffold.kt"
-Cohesion: 0.04
-Nodes (28): BottomActionBarPreview(), BottomActionBarSamples(), CollapsingHeader(), expandedHeaderHeight(), HeaderChildren(), HeaderContent, HeaderPhase, Collapsed (+20 more)
+### Community 362 - "HeaderPolicy"
+Cohesion: 0.22
+Nodes (3): HeaderPolicy, Parts, 3.4 Header glow (UI-13, DS6d)
 
-### Community 363 - "Categories and tags"
-Cohesion: 0.13
-Nodes (14): CategoryListsTest, Categories and tags, Creating and editing a category, Creating and renaming, Emoji icons, Rules the app already enforces, Tags, The categories list (+6 more)
+### Community 363 - "Where it lives"
+Cohesion: 0.17
+Nodes (12): Categories and tags, Creating and editing a category, Creating and renaming, Emoji icons, Rules the app already enforces, Tags, The categories list, The categories you start with (+4 more)
 
 ### Community 365 - "Greeting"
 Cohesion: 0.24
 Nodes (6): Greeting, AFTERNOON, EVENING, MORNING, greetingAt(), GreetingTest
 
-### Community 367 - "file"
+### Community 367 - "ManifestHardeningTest"
+Cohesion: 0.05
+Nodes (27): Manifest security posture (SEC-2, SEC-3, SEC-6), Responsibilities and boundaries, Window theme, EmojiInputValidator, SyncWindowBackground(), ManifestHardeningTest, 3.3 New dependencies (all pinned, vetted, recorded in `gradle/verification-metadata.xml`), 10. Risks & mitigations (+19 more)
+
+### Community 370 - "CategoryAction"
+Cohesion: 0.24
+Nodes (8): CategoryAction, ARCHIVE, DELETE, MOVE_DOWN, MOVE_UP, UNARCHIVE, CategoryItem, toItems()
+
+### Community 372 - "Plan: M1a — Core ledger (manual-entry household tracker)"
+Cohesion: 0.25
+Nodes (8): 10. Risks & mitigations, 11. Rollout & verification, 12. Open questions, 1. Requirement, 2. Current state, 4. Data model & schema, 9. Documentation updates (all required surfaces), Plan: M1a — Core ledger (manual-entry household tracker)
+
+### Community 373 - "LedgerEntry"
+Cohesion: 0.03
+Nodes (51): LedgerTransactionMapper, amountCeilingRupees(), CountingSpending, CountingSpending, How to run & test, autoCounter(), BudgetCalculator, manualCounter() (+43 more)
+
+### Community 377 - "Collecting and Redacting Sample Messages Guide"
+Cohesion: 0.43
+Nodes (6): Collecting and Redacting Sample Messages Guide, Email Export (.eml / Google Takeout mbox), fixtures/ Reviewed Redacted Samples, Local Redaction Procedure, SMS Export (SMS Backup & Restore / adb), Per-Bank Template Overrides
+
+### Community 378 - "LoanDetailBody.kt"
+Cohesion: 0.11
+Nodes (24): History(), budgetHistoryTexts(), FactRow(), FactsSection(), LoanDetailActions, closeRow(), Entries(), History() (+16 more)
+
+### Community 384 - "MoneyTone"
+Cohesion: 0.12
+Nodes (17): LoanRowMapper, LoanTexts, rememberLoanTexts(), RowWords, StatusWords, `a loan whose EMIs are all paid has an All paid pill, a full meter and nothing left to pay`(), `a loan with a tenure but nothing paid yet says 0 of the tenure`(), `a loan with no tenure reads only how many are paid, with no meter and nothing left to pay`() (+9 more)
+
+### Community 385 - "Layered Modular Architecture (core vs app)"
+Cohesion: 0.40
+Nodes (3): app/ Thin Android Layer, core/<module> (money, ledger, parsing, discovery, matching, recurring, budget, sync), Planned Layout (app, core, tools/redact, fixtures)
+
+### Community 386 - "LoanValueRendering"
+Cohesion: 0.16
+Nodes (12): LoanRendering, Shown, LoanHistoryLabels, LoanHistoryPhrases, LoanHistoryTermLabels, LoanHistoryTexts, LoanHistoryTitles, LoanHistoryValues (+4 more)
+
+### Community 390 - "EntityRow"
 Cohesion: 0.09
-Nodes (7): Configuration, ContainerCatchUpScanTest, LifecycleProcessDependencyTest, SourceScan, Violation, library(), version()
+Nodes (26): toRow(), BudgetRowMapper, Standing, toRow(), BudgetTexts, PastPeriods(), toRow(), toRow() (+18 more)
 
-### Community 370 - "TransactionsViewModel.kt"
-Cohesion: 0.15
-Nodes (6): FilterOptions, chosenFilter(), chosenMonth(), chosenSort(), TransactionsUiState, TransactionsViewModel
-
-### Community 372 - "TransactionId"
-Cohesion: 0.05
-Nodes (31): id(), TransactionId, TransactionLineId, LedgerEntries, Transfer, Direction, IN, OUT (+23 more)
-
-### Community 373 - "Paise"
-Cohesion: 0.02
-Nodes (84): percentToBps(), assemble(), BudgetEditVerdict, BudgetValues, DatesVerdict, ScopeVerdict, validated(), HomeRead (+76 more)
-
-### Community 376 - "show"
-Cohesion: 0.36
-Nodes (8): apply(), `choosing a key selects only it`(), `each key and direction is handed over on Apply`(), `every key maps to its own core key`(), show(), tap(), `the keys are five radio buttons in one selectable group, in the order written`(), `the title is a heading and the sheet opens on Date newest first`()
-
-### Community 378 - "3. Design & decision"
-Cohesion: 0.05
-Nodes (40): RateText, open(), Blocked, blockedReasons(), Done, Failed, Stale, Verdict (+32 more)
-
-### Community 384 - "LoanRowMapperTest.kt"
-Cohesion: 0.20
-Nodes (9): `a loan whose EMIs are all paid has an All paid pill, a full meter and nothing left to pay`(), `a loan with a tenure but nothing paid yet says 0 of the tenure`(), `a loan with no tenure reads only how many are paid, with no meter and nothing left to pay`(), `an open loan with a tenure reads its name, EMI and paid of tenure, with a meter and what is left`(), `more EMIs than the tenure still count as all paid and read the real count`(), `one EMI short of the tenure is not all paid`(), `the meter has no threshold tick, no unverified part and says its percentage in words`(), `the meter of an all paid loan is positive and a percentage rounds down`() (+1 more)
-
-### Community 386 - "MomentWords"
-Cohesion: 0.56
-Nodes (7): BudgetHistoryLabels, BudgetHistoryPhrases, BudgetHistoryTexts, BudgetHistoryTitles, BudgetHistoryValues, buildBudgetHistoryTexts(), BudgetHistoryFixtures
-
-### Community 387 - "RecurringEditValidation.kt"
-Cohesion: 0.52
-Nodes (5): assemble(), endDateError(), RecurringEditVerdict, RecurringValues, validated()
-
-### Community 391 - "parse_svg"
-Cohesion: 0.23
-Nodes (4): parse_svg(), UnsafeSvg, ParseSvgTest, svg()
-
-### Community 394 - "State"
-Cohesion: 0.33
+### Community 391 - "State"
+Cohesion: 0.40
 Nodes (5): State, ARCHIVED, ASSIGNABLE, AUTO, DELETED
 
-### Community 395 - "Delivery constraints (small vertical slices, Claude Pro limits)"
-Cohesion: 0.33
-Nodes (4): Architect Plan Template, Required Documentation Updates Section, TDD-Ordered Implementation Steps, Delivery constraints (small vertical slices, Claude Pro limits)
+### Community 394 - "BudgetId"
+Cohesion: 0.04
+Nodes (41): RoomAccountRepository, BudgetRevisionMapper, RoomBudgetRevisionRepository, RoomCategoryRepository, EntityMapper, RoomEntityRepository, Budgets (package `dev.imagh.pft.budget`), Configuration (+33 more)
 
 ### Community 396 - "Loans and EMIs"
 Cohesion: 0.20
@@ -1199,79 +1215,79 @@ Nodes (10): Behaviour, EMI schedule (F5a, F5b), Links (F3a), Loan reads (F4), Lo
 
 ### Community 397 - "Project README"
 Cohesion: 0.12
-Nodes (10): app/ Thin Android Layer, core/<module> (money, ledger, parsing, discovery, matching, recurring, budget, sync), Code Structure Map, core/shared Shared Packages, Data protection: encrypted storage and the "can't open your data" screen, Not built yet, The "Your data can't be opened" screen, What it does for you (+2 more)
+Nodes (13): Code Structure Map, core/shared Shared Packages, Architecture overview, Build and quality gates, Call flow, Security posture of the shell, Shape, UI layer (+5 more)
 
-### Community 399 - "Public interface"
+### Community 399 - "AppServices"
 Cohesion: 0.02
-Nodes (95): RoomTransactionRunner, LoanDetailReads, RecurringDetailReads, RecurringEditLookups, RecurringHistorySource, EditLookups, Dependencies, BudgetAssignmentCheck (+87 more)
+Nodes (157): RoomTransactionRunner, RoomAppSettingsRepository, RoomTransactionQueries, AppServices, BudgetDetailReads, BudgetHistorySource, DigitsText, resolve() (+149 more)
 
-### Community 400 - "localdate"
-Cohesion: 0.05
-Nodes (39): RoomAuditLog, EpochMillis, QueryWorld, RoomTestKit, awaitPoolIdle(), awaitSerialQueue(), awaitSettled(), closeWhenIdle() (+31 more)
+### Community 400 - "RecurringRule"
+Cohesion: 0.02
+Nodes (126): EmiTerms, isTooOld(), LoanSchedulePreview, preview(), previewOf(), previewOrNull(), scheduleStart(), startsTooLongAgo() (+118 more)
 
-### Community 403 - "surface"
-Cohesion: 0.07
-Nodes (5): AccountsBalancesScreenshotTest, SearchScreenshotTest, TransactionDetailScreenshotTest, TransactionsAddScreenshotTest, TransactionsScreenshotTest
-
-### Community 404 - "SchedulePreview.kt"
-Cohesion: 0.80
-Nodes (4): preview(), previewOf(), SchedulePreview, startsTooLongAgo()
+### Community 403 - "modifier"
+Cohesion: 0.04
+Nodes (9): SearchUiState, DayEntries, HomeDashboardScreenshotTest, HomeUpcomingScreenshotTest, SearchScreenshotTest, AmountKeypadScreenshotTest, TransactionItemsScreenshotTest, TransactionsAddScreenshotTest (+1 more)
 
 ### Community 406 - "Automatic capture from SMS (S-1..S-13)"
 Cohesion: 0.16
 Nodes (12): Budgets (B-1..B-5), Parse log (S-11), Read-only SMS and email access (S-10), Sender alias registry (S-13), Automatic capture from SMS (S-1..S-13), Unverified vs verified transaction state, Research: Indian Bank SMS Formats, Generic Bank-Agnostic Parser (+4 more)
 
-### Community 411 - "PeriodCalculator.kt"
-Cohesion: 1.00
-Nodes (3): byIndex(), repeating(), startOf()
+### Community 407 - "PaletteSamples.kt"
+Cohesion: 0.13
+Nodes (6): PaletteColumn(), PaletteSwatches(), PaletteSwatchesPreview(), Swatch(), PaletteScreenshotTest, PaletteSwatchesTest
+
+### Community 411 - "MoneyToneTest"
+Cohesion: 0.21
+Nodes (5): MoneyToneTest, AccentHueTest, hueDistance(), labHue(), 7. Test plan
 
 ### Community 412 - "Plan: Agent usage, round 3 (measured per PR; Sonnet orchestrator; fresh reviewer and ship agents)"
 Cohesion: 0.25
 Nodes (7): 11. Rollout & verification, 1. Requirement, 2. Current state (`usage_report.py`, each message counted once), 3. Design & decision, 6. Implementation steps (TDD-ordered), Plan: Agent usage, round 3 (measured per PR; Sonnet orchestrator; fresh reviewer and ship agents), PR breakdown
 
-### Community 417 - "UsageReportTest"
-Cohesion: 0.30
-Nodes (4): assistant(), bash(), UsageReportTest, user()
-
 ### Community 418 - "Leaky"
-Cohesion: 0.22
-Nodes (4): Leaky, LeakyRepository, Note, NoteId
+Cohesion: 0.21
+Nodes (5): Fixture, Leaky, LeakyRepository, Note, NoteId
 
-### Community 426 - ".catchUpRule"
-Cohesion: 0.27
-Nodes (6): DateOutcome, BLOCKED, CREATED, HANDLED, PENDING, Tally
-
-### Community 434 - "EditField"
-Cohesion: 0.33
-Nodes (5): EditField, AMOUNT, BANK_REF, DESCRIPTION, TITLE
-
-### Community 443 - "TimeWindowTest.kt"
-Cohesion: 0.60
-Nodes (3): contains(), ms(), TimeWindowTest
-
-### Community 449 - "BudgetFixture"
+### Community 424 - "RecurringValueRendering"
 Cohesion: 0.16
-Nodes (3): BudgetFixture, shouldRefuse(), InMemoryBudgetRepositoriesTest
+Nodes (4): Rendering, Shown, day(), RecurringValueRendering
+
+### Community 427 - "SortSheetTest.kt"
+Cohesion: 0.16
+Nodes (9): drawSheetWindow(), apply(), `choosing a key selects only it`(), `each key and direction is handed over on Apply`(), `every key maps to its own core key`(), show(), tap(), `the keys are five radio buttons in one selectable group, in the order written`() (+1 more)
+
+### Community 431 - "HeaderSlot"
+Cohesion: 0.29
+Nodes (7): HeaderSlot, Actions, Caption, Hero, Subtitle, TitleBar, TitleLarge
+
+### Community 436 - "BudgetSheet"
+Cohesion: 0.40
+Nodes (5): BudgetSheet, CATEGORIES, NONE, PERIOD, TAGS
+
+### Community 437 - "Row"
+Cohesion: 0.13
+Nodes (18): CollapsingHeader(), HeaderChildren(), HeaderContent, HeaderPhase, Collapsed, Expanded, Moving, headerSizes() (+10 more)
 
 ## Knowledge Gaps
 - **396 isolated node(s):** `TOKENS`, `MOTION`, `BOTTOM_BAR`, `STANDARD_HEADER`, `DASHBOARD_HEADER` (+391 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1333 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **238 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1335 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **225 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Paise` connect `Paise` to `LedgerError`, `PftTheme`, `MoneyTextTest`, `LoanEditViewModelTest`, `LoanDetailFlowTest`, `EntityRow`, `RoomTransactionIntegrationTest`, `LoanEditRulesTest`, `ContentScreenshotTest`, `BudgetEditViewModelTest`, `RecurrenceSchedule`, `RecurringViewModelTest`, `HomeFlowTest`, `RecurringFlowTest`, `TransactionEditViewModelTest`, `BalanceCardTest`, `RecurringEditFlowTest`, `LoanEditFlowTest`, `TransactionsViewModelSortTest`, `RecurringDetailFlowTest`, `TransactionsFilterFlowTest`, `TransactionEditViewModelItemsTest`, ``ui/transactions` (C4a, C4b, C4c, C5a, C6, D4g)`, `TransactionsViewModelFilterTest`, `ForegroundCatchUpTest`, `TransactionsViewModelTest`, `BudgetsFlowTest`, `AccountRowMapperTest`, `awaitMain`, `.check`, `HomeViewModelUpcomingTest`, `TransactionFilter`, `TransactionRowTest`, `TransactionsTabFlowTest`, `BudgetsTransactionFormFlowTest`, `TransactionDetailFlowTest`, `BudgetPeriod`, `Loan`, `BudgetDetailScreenTest.kt`, `RoomTransferIntegrationTest`, `TagsViewModelTest`, `RoomInUseIntegrationTest`, `RecurringEditFlowTest`, `BudgetPickerTest.kt`, `BudgetDetailFlowTest`, `BudgetDetailMapperTest`, `EntityRow`, `RoomTransactionMapperTest`, `HomeBudgetPagerFlowTest`, `TransactionQueriesSortIntegrationTest`, `SearchFlowTest`, `TransactionEditViewModelBudgetsTest`, `Column`, `AccountsRouteTest`, `TransactionDetailViewModelTest.kt`, `HomeUpcomingFlowTest`, `Paise`, `TransactionRowMapperTest`, `EntityListScreenTest`, `TransactionEditViewModelEditTest`, `HomeViewModelBudgetCardsTest`, `BudgetsViewModelTest`, `AccountEditViewModelTest`, `RuleSummary`, `RecurringHistoryFlowTest`, `DayGroupTest`, `AppContainerTest`, `AccountsViewModelTest`, `FieldState`, `CategoriesActionsTest`, `MoneyTextOnCardTest.kt`, `RecurringDetailMapperTest`, `UpcomingRowMapperTest`, `RoomRecurringIntegrationTest`, `RecurringEditRulesTest`, `.detail`, `EntityRowTrailingTest`, `TransactionUndoTest`, `TransactionMotionTest`, `RoomBudgetIntegrationTest`, `ItemsEditorStateTest`, `TransactionItemsFlowTest`, `.remember`, `TransactionQueriesOrderingIntegrationTest`, `shouldbe`, `BudgetRowMapperTest`, `.ist`, `runSuspending`, `AccountsFlowTest`, `RoomTransactionQueries.kt`, `RoomTransactionRepositoryTest`, `HomeScreenTest`, `RoomRecurringEmiIntegrationTest`, `RoomAuditedWriterIntegrationTest`, `BudgetDetailViewModelTest`, `TransactionQueriesCreatedByIntegrationTest`, `HomeViewModelTest`, `RecurringEditCatchUpTest`, `AccountPickerTest.kt`, `AppServices`, `LoanDetailMapperTest`, `EntityRowBadgeTest`, `FilterState`, `AccountsScreenTest`, `AccountEntity`, `PftRootTest.kt`, `BudgetDetailBody.kt`, `AmountFieldTest`, `MoneyText.kt`, `SearchScreenTest`, `text`, `PaiseParser`, `RoomEntityRepository`, `Previews, the token sheet and screenshot goldens`, `RoomAccountIntegrationTest`, `TransactionEditRules.kt`, `BalanceCard.kt`, `TransactionRow.kt`, ``ui/budgets` (D4b, D4c, D4d, D4e)`, `AccountsViewModel`, `AuditQueriesIntegrationTest`, `TransactionRowMapper`, `HistoryNames`, `LoansRestoreTest`, `7. Test plan`, `HomeCardPagerTest`, `BudgetEdit`, `TransactionTotalsIntegrationTest`, `MoneyToneTest`, `RoomLoanScheduleIntegrationTest`, `BudgetHistoryFlowTest`, `modifier`, ``:core:money` — integer-paise money`, `HomeDashboardScreenshotTest`, `HomeUpcomingScreenshotTest`, `TotalsBannerTest`, `TransactionsViewModel.kt`, `TransactionId`, `3. Design & decision`, `LoanRowMapperTest.kt`, `RecurringEditValidation.kt`, `.create`, `Public interface`, `localdate`, `surface`, `BudgetFixture`, `TransferLinesTest.kt`?**
-  _High betweenness centrality (0.125) - this node is a cross-community bridge._
+- **Why does `Paise` connect `Paise` to `GroupedSectionTest`, `Column`, `MoneyTextTest`, `LoanEditViewModelTest`, `LoanDetailFlowTest`, `AccountRowMapperTest`, `RoomTransactionIntegrationTest`, `LoanEditRulesTest`, ``ui/loans` (F6a, F6b, F6c, F6d)`, `BudgetEditViewModelTest`, `RecurringViewModelTest`, `HomeFlowTest`, `RecurringFlowTest`, `TransactionEditViewModelTest`, `BalanceCardTest`, `RecurringEditViewModelTest`, `LoanEditFlowTest`, `TransactionSort`, `RecurringDetailFlowTest`, `TransactionsFilterFlowTest`, `TransactionEditViewModelItemsTest`, `GroupedSection`, `TransactionsViewModelFilterTest`, `ForegroundCatchUpTest`, `BudgetsFlowTest`, `TransactionId`, `awaitMain`, `HomeViewModelUpcomingTest`, `How to run and test`, `TransactionFilter`, `TransactionRowTest`, `TransactionsTabFlowTest`, `BudgetsTransactionFormFlowTest`, `TransactionDetailFlowTest`, `BudgetPeriod`, `LoanId`, `BudgetDetailScreenTest.kt`, `RoomTransferIntegrationTest`, `TagsViewModelTest`, `TransactionsFlowTest`, `RoomInUseIntegrationTest`, `RecurringEditFlowTest`, `BudgetPickerTest.kt`, `BudgetDetailFlowTest`, `BudgetDetailMapperTest`, `LoanHistoryFlowTest`, `RoomTransactionMapperTest`, `HomeBudgetPagerFlowTest`, `TransactionQueriesSortIntegrationTest`, `LoansFlowTest`, `SearchFlowTest`, `TransactionEditViewModelBudgetsTest`, `AccountsRouteTest`, `TransactionDetailViewModelTest.kt`, `HomeUpcomingFlowTest`, `LoansViewModelTest`, `CategoryId`, `EntityListScreenTest`, `AppContainerTest`, `TransactionEditViewModelEditTest`, `BudgetsViewModelTest`, `AccountEditViewModelTest`, `RuleSummary`, `RecurringHistoryFlowTest`, `TabNavigationFlowTest`, `LoanEditValidation.kt`, `AccountsViewModelTest`, `RoomBudgetIntegrationTest`, `RecurringEditCatchUpTest`, `CategoriesActionsTest`, `MoneyTextOnCardTest`, `RecurringDetailMapperTest`, `DueItem`, `RoomRecurringIntegrationTest`, `Previews, the token sheet and screenshot goldens`, `RecurringEditRulesTest`, `.detail`, `EntityRowTrailingTest`, `RecurringRuleMapperTest`, `runSuspending`, `TransactionUndoTest`, `ItemsEditorStateTest`, `TransactionQueriesOrderingIntegrationTest`, `shouldbe`, `BudgetRowMapperTest`, `.ist`, `AccountsFlowTest`, ``ui/budgets` (D4b, D4c, D4d, D4e)`, `RoomTransactionRepositoryTest`, `HomeScreenTest`, `RoomAuditedWriterIntegrationTest`, `BudgetDetailViewModelTest`, `TransactionQueriesCreatedByIntegrationTest`, `Totals`, `HomeViewModelBudgetCardsTest`, `SafeLog`, `LoanDetailMapperTest`, `EntityRowBadgeTest`, `FilterState`, `EncryptedMigrationTest`, `AccountsScreenTest`, `DayGroupTest`, `AccountEntity`, `AmountFieldTest`, `MoneyText`, ``ui/budgets` (D4b, D4c, D4d, D4e)`, `LoanDetailViewModelTestBase`, `getvalue`, `AmountKeypadTest`, `AuditQueriesIntegrationTest`, `SampleThing.kt`, `RoomAccountIntegrationTest`, `TransactionMotionTest`, `HomeBudgetScreenshotTest`, `.remember`, `getvalue`, `AccountEditViewModel`, `AccountsViewModel`, `RoomAuditQueriesTest`, `HomeCardPagerTest`, `PftTheme`, `RoomLoanScheduleIntegrationTest`, `BudgetHistoryFlowTest`, `ThemePrefs`, ``ui/transactions` (C4a, C4b, C4c, C5a, C6, D4g)`, `TestClock`, `AccountsBalancesScreenshotTest.kt`, `TotalsBannerTest`, `LedgerEntry`, `MoneyTone`, `Fixture`, `EntityRow`, `BudgetId`, `AppServices`, `RecurringRule`, `TransferLinesTest.kt`, `modifier`, `MoneyToneTest`?**
+  _High betweenness centrality (0.141) - this node is a cross-community bridge._
 - **Are the 29 inferred relationships involving `Paise` (e.g. with `Filters (C5c)` and ``ui/common` (shared components, DS3, DS4, DS5 and A5d)`) actually correct?**
   _`Paise` has 29 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `TOKENS`, `MOTION`, `BOTTOM_BAR` to the rest of the system?**
   _396 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `redact.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.06887755102040816 - nodes in this community are weakly interconnected._
-- **Why does `HostedComposeRule` connect `modifier` to `PftTypographyTest`, `GroupedSectionTest`, `CategoryScopePickerTest.kt`, `LedgerError`, `PftTheme`, `MoneyTextTest`, `LoanDetailFlowTest`, `CollapsingHeaderScaffoldTest`, `ContentScreenshotTest`, `HeaderGlowScaffoldTest`, `HomeFlowTest`, `ProgressMeterTest`, `RecurringFlowTest`, `BalanceCardTest`, `LoanEditFlowTest`, `RecurringDetailFlowTest`, `HeaderPeriodBoundsTest`, `TransactionsFilterFlowTest`, ``ui/transactions` (C4a, C4b, C4c, C5a, C6, D4g)`, `BudgetsFlowTest`, `AppContainer`, `TransactionRowTest`, `TransactionsTabFlowTest`, `BudgetsTransactionFormFlowTest`, `TransactionDetailFlowTest`, `TagsScreenTest`, `EmojiInputValidatorTest`, `CategoriesScreenTest`, `Loan`, `BudgetDetailScreenTest.kt`, `CategoriesFlowTest`, `TabularFiguresTest`, `RecurringEditFlowTest`, `BudgetPickerTest.kt`, `TagsFlowTest`, `BudgetDetailFlowTest`, `2. Current state`, `EntityRow`, `HomeBudgetPagerFlowTest`, `TabNavigationFlowTest`, `SearchFlowTest`, `Column`, `AccountsRouteTest`, `HomeUpcomingFlowTest`, `RecurringEditScreenTest`, `EntityListScreenTest`, `TransactionBudgetsScreenshotTest`, `RecurringScreenTest`, `LoanEditScreenTest`, `NameFieldTest`, `MonthSpan`, `CategoryEditScreenTest`, `ConfirmOccurrenceSheetTest`, `QuickActionRowTest`, `RecurringHistoryFlowTest`, `TabNavigationFlowTest`, `DayGroupTest`, `RecurringDetailScreenshotTest.kt`, `TransactionItemsScreenTest`, `CategoryPickerTest.kt`, `TransactionDetailScreenTest`, `LoanLists`, `LoanEditScheduleModeScreenTest`, `LoanDetailScreenTest`, `MoneyTextOnCardTest.kt`, `Tab`, `TransactionsFilterScreenTest`, `HeaderTypePairingTest`, `EntityRowTrailingTest`, `TransactionsSortScreenTest`, `NavTransitionTest`, `TransactionMotionTest`, `SetupScreenTest`, `TransactionItemsFlowTest`, `AccountPickerScreenshotTest`, `AccountsFlowTest`, `ThemeResolutionTest`, `ProgressMeterScreenshotTest`, `PftDatabase`, `HomeScreenTest`, `TransactionAmountKeypadTest`, `AccountPickerTest.kt`, `CategoriesRouteTest.kt`, `EntityRowBadgeTest`, `RecurringDetailScreenTest`, `AccountsScreenTest`, `FieldErrorMessageTest`, `AuditHistoryListTest.kt`, `RecurringScreenshotTest`, `SymbolGridTest`, `PftRootTest.kt`, `BottomActionBarTest`, `EntityListSamples.kt`, `PftThemeModeTest`, `LoanEditScreenshotTest`, `DataUnavailableScreenTest`, `SetupRouteTest`, `AmountFieldTest`, `SearchScreenTest`, `WindowThemeTest`, `ReducedMotionTest`, `RecurringEditScreenshotTest`, `CategoryEditScreenshotTest`, `SetupFlowTest`, `Previews, the token sheet and screenshot goldens`, `InUseNoticeRouteTest`, `BudgetDetailScreenshotTest`, `SharedElementsTest.kt`, `BalanceCard.kt`, `AmountKeypadTest`, ``ui/budgets` (D4b, D4c, D4d, D4e)`, `CategoriesScreenshotTest.kt`, `TransactionsScreenTest.kt`, `SharedComposableTest.kt`, `CategoryGlyphScreenshotTest`, `ColourSwatchesTest`, `ActiveFilterChipsTest`, `HomeScreenUpcomingTest`, `HomeCardPagerTest`, `AccountEditScreenTest`, `FormScreenshotTest.kt`, `EmptyStateTest`, `BudgetHistoryFlowTest`, `UndoDeleteSnackbarTest.kt`, `StatusChipTest.kt`, `PftThemeBrandTest`, `PftShapesTest`, `BudgetsScreenshotTest`, `PressScaleTest.kt`, `SetupScreenshotTest.kt`, `PftSpacingTest`, `HomeDashboardScreenshotTest`, `BudgetsScreenTest.kt`, `TransactionItemsScreenshotTest`, `TagsScreenshotTest`, `HomeUpcomingScreenshotTest`, `MoreScreenTest`, `TotalsBannerTest`, `Paise`, `HeaderIconButtonTest`, `PaletteSamples.kt`, `DevRouteTest.kt`, `ProgressMeterOnCardTest.kt`, `BottomActionBarSurfaceTest.kt`, `Public interface`, `localdate`, `EntityListSnackbarClearanceTest.kt`, `HostedComposeRule.kt`, `surface`, `PaletteSwatchesTest.kt`, `TokenSheetScreenshotTest`, `LoanEditScheduleScreenshotTest`, `EditFormScaffoldTest`, `LaunchRoutingTest.kt`?**
-  _High betweenness centrality (0.090) - this node is a cross-community bridge._
+  _Cohesion score 0.06693877551020408 - nodes in this community are weakly interconnected._
+- **Why does `HostedComposeRule` connect `ThemePrefs` to `PftTypographyTest`, `GroupedSectionTest`, `CategoryScopePickerTest.kt`, `Column`, `MoneyTextTest`, `LoanDetailFlowTest`, `CollapsingHeaderScaffoldTest`, ``ui/loans` (F6a, F6b, F6c, F6d)`, `HeaderGlowScaffoldTest`, `HomeFlowTest`, `ProgressMeterTest`, `RecurringFlowTest`, `BalanceCardTest`, `LoanEditFlowTest`, `RecurringDetailFlowTest`, `HeaderPeriodBoundsTest`, `TransactionsFilterFlowTest`, `GroupedSection`, `TransactionDetailScreenTest`, `CategoryGlyph`, `BudgetsFlowTest`, `TagPickerTest.kt`, `How to run and test`, `13. Deviations from the plan, by slice`, `TransactionRowTest`, `TransactionsTabFlowTest`, `BudgetsTransactionFormFlowTest`, `TransactionDetailFlowTest`, `EmojiInputValidatorTest`, `LoanId`, `BudgetDetailScreenTest.kt`, `CategoriesFlowTest`, `TransactionsFlowTest`, `TabularFiguresTest`, `RecurringEditFlowTest`, `BudgetPickerTest.kt`, `TagsFlowTest`, `BudgetDetailFlowTest`, `ThemeResolutionTest`, `LoanHistoryFlowTest`, `HomeBudgetPagerFlowTest`, `TabNavigationFlowTest`, `LoansFlowTest`, `SearchFlowTest`, `Column`, `AccountsRouteTest`, `HomeUpcomingFlowTest`, `RecurringEditScreenTest`, `EntityListScreenTest`, `InUseNoticeRouteTest`, `RecurringScreenTest`, `LoanEditScreenTest`, `NameFieldTest`, `MonthSpan`, `CategoryEditScreenTest`, `ConfirmOccurrenceSheetTest`, `RecurringHistoryFlowTest`, `TabNavigationFlowTest`, `TransactionItemsScreenTest`, `BudgetEditScreenTest`, `LoanLists`, `LoanDetailScreenTest`, `MoneyTextOnCardTest`, `Previews, the token sheet and screenshot goldens`, `TransactionsFilterScreenTest`, `EntityRowTrailingTest`, `TransactionsSortScreenTest`, `NavTransitionTest`, `CategoriesScreenTest`, `FieldState`, `AccountsFlowTest`, `ThemePalette`, `BudgetSummary`, `TagsScreenTest`, `ProgressMeterScreenshotTest`, `HomeScreenTest`, `TransactionAmountKeypadTest`, `HostedComposeRule.kt`, `CategoriesRouteTest`, `EntityRowBadgeTest`, `RecurringDetailScreenTest`, `EncryptedMigrationTest`, `AccountsScreenTest`, `DayGroupTest`, `LoanHistoryScreenshotTest.kt`, `FieldErrorMessageTest`, `AuditHistoryListTest.kt`, `RecurringScreenshotTest`, `SymbolGridTest`, `BottomActionBarTest`, `EntityListSamples.kt`, `PftThemeModeTest`, `LoanEditScreenshotTest`, `DataUnavailableScreenTest`, `AccountEditScreenshotTest.kt`, `SetupRouteTest.kt`, `AmountFieldTest`, `MoneyText`, `TransactionsScreenTest.kt`, `HeaderTypePairingTest`, `HeaderIconButtonTest`, `AmountKeypadTest`, `Paise`, `PftSpacingTest`, `SetupFlowTest`, `PftShapesTest`, `CategoryPickerScreenshotTest.kt`, `TransactionMotionTest`, `HomeBudgetScreenshotTest`, `CategoriesScreenshotTest.kt`, `TransactionBudgetsScreenshotTest.kt`, `UndoDeleteSnackbarTest.kt`, `BudgetsScreenshotTest.kt`, `ColourSwatchesTest`, `CategoryGlyphScreenshotTest`, `ActiveFilterChipsTest`, `TransactionDetailScreenshotTest.kt`, `HomeScreenUpcomingTest`, `HomeCardPagerTest`, `AccountEditScreenTest`, `PftMotion.kt`, `PftTheme`, `BudgetHistoryFlowTest`, `RecurringEditScreenshotTest`, `PftThemeBrandTest`, `PressScaleTest`, `AccountsBalancesScreenshotTest.kt`, `HomeScreenshotTest`, `BudgetsScreenshotTest.kt`, `TagsScreenshotTest`, `MoreScreenTest`, `EntityListSnackbarClearanceTest.kt`, `ManifestHardeningTest`, `TotalsBannerTest`, `DevRouteTest.kt`, `ProgressMeterOnCardTest.kt`, `FormScreenshotTest.kt`, `RecurringRule`, `modifier`, `PaletteSamples.kt`, `EditFormScaffoldTest`, `SortSheetTest.kt`?**
+  _High betweenness centrality (0.082) - this node is a cross-community bridge._
 - **Are the 54 inferred relationships involving `PftTheme()` (e.g. with `Purpose` and ``ui/theme` (design-system tokens, DS1, DS2, DS3, DS4)`) actually correct?**
   _`PftTheme()` has 54 INFERRED edges - model-reasoned connections that need verification._
-- **Should `BaseDao` be split into smaller, more focused modules?**
-  _Cohesion score 0.05093167701863354 - nodes in this community are weakly interconnected._
+- **Should `RecurringRuleEntity` be split into smaller, more focused modules?**
+  _Cohesion score 0.12413793103448276 - nodes in this community are weakly interconnected._
