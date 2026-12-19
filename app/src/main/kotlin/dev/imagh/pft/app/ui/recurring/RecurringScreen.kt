@@ -26,6 +26,7 @@ import dev.imagh.pft.app.ui.common.EntitySection
 import dev.imagh.pft.app.ui.common.RowAction
 import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.app.ui.transactions.Returned
+import dev.imagh.pft.app.ui.transactions.ReturnedMessages
 import dev.imagh.pft.ledger.category.Category
 import dev.imagh.pft.recurring.RecurringRule
 import kotlinx.coroutines.flow.StateFlow
@@ -148,7 +149,7 @@ private fun SectionLabel(text: String) {
  * - **Failures** show a fixed "Couldn't ... Try again." message and are then cleared: in a snackbar, or, while the
  *   confirm sheet is open (it would hide the snackbar), inside the sheet until the next attempt or until it closes.
  * - **What the detail left.** A rule that did not exist, or was just deleted, leaves a flag or its id in the entry's
- *   saved state; see [RecurringReturnedMessages].
+ *   saved state; see [ReturnedMessages].
  *
  * @param services the open object graph the recurring services are taken from.
  * @param clock gives the clock for each read: its instant is "now" and its zone is the user's.
@@ -178,7 +179,13 @@ internal fun RecurringRoute(
     LaunchedEffect(viewModel, catchUpRuns) { catchUpRuns.drop(1).collect { viewModel.reload() } }
 
     val sheetFailure = rememberSheetFailure(state.failedAction, state.sheet, snackbars, viewModel::failureShown)
-    RecurringReturnedMessages(returned, snackbars, viewModel::restore)
+    ReturnedMessages(
+        returned,
+        snackbars,
+        stringResource(R.string.recurring_not_found),
+        stringResource(R.string.recurring_deleted),
+        viewModel::restore,
+    )
 
     val latestNavigation by rememberUpdatedState(navigation)
     val actions =

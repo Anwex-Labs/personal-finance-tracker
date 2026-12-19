@@ -8,6 +8,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -21,6 +22,7 @@ import dev.imagh.pft.app.ui.common.NameField
 import dev.imagh.pft.app.ui.common.message
 import dev.imagh.pft.app.ui.common.rememberDateFormatter
 import dev.imagh.pft.app.ui.theme.PftTheme
+import dev.imagh.pft.app.ui.transactions.RUPEE_SIGN
 
 /**
  * The fields of the loan itself, in the order the form draws them: lender, name, EMI amount, first EMI on, tenure,
@@ -92,6 +94,39 @@ internal fun LazyListScope.loanFields(
             imeAction = ImeAction.Done,
         )
     }
+}
+
+/**
+ * The loan as read-only facts, for the form in schedule mode ([LoanEditUiState.scheduleMode]): the loan is not being
+ * edited, only given a schedule, so nothing here can be typed. Each fact the loan does not have is left out. The
+ * account digits are shown as the detail shows them ("··1234"); the form logs nothing.
+ */
+internal fun LazyListScope.loanFacts(state: LoanEditUiState) {
+    item { FactLine(stringResource(R.string.loan_detail_lender), state.lender.text) }
+    optionalFact(R.string.loan_fact_name, state.name.text)
+    item { FactLine(stringResource(R.string.loan_emi_label), "$RUPEE_SIGN${state.emiAmount.text}") }
+    state.firstEmiOn?.let { first ->
+        item { FactLine(stringResource(R.string.loan_detail_first_emi), first.format(rememberDateFormatter())) }
+    }
+    state.tenure.text.toIntOrNull()?.let { months ->
+        item {
+            val value = pluralStringResource(R.plurals.loan_detail_tenure_months, months, months)
+            FactLine(stringResource(R.string.loan_detail_tenure), value)
+        }
+    }
+    item { FactLine(stringResource(R.string.loan_emis_paid_label), state.emisPaid.text) }
+    optionalFact(R.string.loan_detail_principal, state.principal.text) { "$RUPEE_SIGN$it" }
+    optionalFact(R.string.loan_detail_rate, state.rate.text) { stringResource(R.string.loan_detail_percent, it) }
+    optionalFact(R.string.loan_fact_account, state.fragment.text) { stringResource(R.string.loan_detail_fragment, it) }
+}
+
+/** A fact that is there only when its [text] is not blank, shown as [shown] words it. */
+private fun LazyListScope.optionalFact(
+    label: Int,
+    text: String,
+    shown: @Composable (String) -> String = { it },
+) {
+    if (text.isNotBlank()) item { FactLine(stringResource(label), shown(text)) }
 }
 
 /** "First EMI on": a date field for a new loan, a read-only fact for an edited one. */

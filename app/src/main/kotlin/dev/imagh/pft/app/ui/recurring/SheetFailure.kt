@@ -13,9 +13,10 @@ import dev.imagh.pft.app.log.EntityAction
 import dev.imagh.pft.app.ui.common.failureRes
 
 /**
- * Where a failed action's fixed "Couldn't ... Try again." message is shown, for the two screens that open the confirm
- * sheet (the Recurring list and the rule detail): in a snackbar, or, while the sheet is open (it would hide the
- * snackbar), inside the sheet until the next attempt or until it closes.
+ * Where a failed action's fixed "Couldn't ... Try again." message is shown, for the screens that open the confirm
+ * sheet (the Recurring list, the rule detail and the loan detail): in a snackbar, or, while the sheet is open (it
+ * would hide the snackbar), inside the sheet until the next attempt or until it closes. A screen with no sheet (the
+ * Loans list) passes a null [sheet] and always gets the snackbar.
  *
  * Each [failed] action is reported once through [onShown], whichever way it is shown.
  *

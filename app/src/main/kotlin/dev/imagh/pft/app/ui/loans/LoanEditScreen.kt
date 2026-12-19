@@ -30,6 +30,10 @@ import java.time.Clock
  * - **Editing** shows the first EMI date and the EMIs already paid as read-only facts, because they are fixed once the
  *   loan exists (plan §12 Q4); everything else stays editable. A loan with an EMI schedule shows its section (its
  *   account and mode editable, the switch on and fixed); a loan with none shows no section.
+ * - **Schedule mode** ([LoanEditUiState.scheduleMode], from the loan detail's "Set up EMI schedule") titles the form
+ *   "Schedule EMIs" (not "Set up EMI schedule", which the title cuts off, nor "EMI schedule", the section's own
+ *   heading), shows the loan as read-only facts ([loanFacts]) and the schedule section; in place of its preview it
+ *   says so when the first EMI to track is too long ago to schedule.
  * - **Each field shows its own error** from [state]. **Nothing is drawn before the form has loaded** or once the loan
  *   was not found, and Save is disabled in both and while saving. After an unexpected failure a fixed "Couldn't save.
  *   Try again." line appears as a polite live region.
@@ -48,7 +52,12 @@ internal fun LoanEditScreen(
     modifier: Modifier = Modifier,
 ) {
     var accountSheet by rememberSaveable { mutableStateOf(false) }
-    val title = if (state.editing) R.string.loan_form_edit_title else R.string.loan_form_new_title
+    val title =
+        when {
+            state.scheduleMode -> R.string.loan_schedule_title
+            state.editing -> R.string.loan_form_edit_title
+            else -> R.string.loan_form_new_title
+        }
     EditFormScaffold(
         title = stringResource(title),
         onPrimary = actions.save,
@@ -57,7 +66,7 @@ internal fun LoanEditScreen(
         onBack = onBack,
     ) {
         if (!state.loaded || state.notFound) return@EditFormScaffold
-        loanFields(state, actions)
+        if (state.scheduleMode) loanFacts(state) else loanFields(state, actions)
         if (state.scheduleShown) scheduleFields(state, actions) { accountSheet = true }
         if (state.saveFailed) item { ProblemLine(stringResource(R.string.form_save_failed)) }
     }
@@ -79,6 +88,7 @@ internal fun LoanEditScreen(
  * @param services the open object graph the services are taken from.
  * @param clock gives the clock for "today" and the zone.
  * @param loanId the loan to edit as it arrived in the route (untrusted text), or null to create.
+ * @param scheduleMode open [loanId] only to give it an EMI schedule (the route's `schedule=1`).
  * @param navigation where saving, a missing loan and Back go.
  */
 @Composable
@@ -88,8 +98,10 @@ internal fun LoanEditRoute(
     loanId: String?,
     navigation: LoanEditNavigation,
     modifier: Modifier = Modifier,
+    scheduleMode: Boolean = false,
 ) {
-    val factory = remember(services, loanId) { LoanEditViewModel.factory(services, clock, loanId) }
+    val factory =
+        remember(services, loanId, scheduleMode) { LoanEditViewModel.factory(services, clock, loanId, scheduleMode) }
     val viewModel: LoanEditViewModel = viewModel(factory = factory)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val latestNavigation by rememberUpdatedState(navigation)

@@ -1,5 +1,7 @@
 package dev.imagh.pft.app.ui.loans
 
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -13,6 +15,9 @@ import dev.imagh.pft.R
 import dev.imagh.pft.app.di.AppServices
 import dev.imagh.pft.app.ui.common.EntityListScreen
 import dev.imagh.pft.app.ui.common.RowAction
+import dev.imagh.pft.app.ui.recurring.rememberSheetFailure
+import dev.imagh.pft.app.ui.transactions.Returned
+import dev.imagh.pft.app.ui.transactions.ReturnedMessages
 import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.loan.LoanSummary
 
@@ -30,12 +35,14 @@ import dev.imagh.pft.ledger.loan.LoanSummary
  *
  * @param state what to show.
  * @param actions what the rows and the buttons do.
+ * @param snackbars the state behind the host this screen renders, or null for a screen that shows no snackbar.
  */
 @Composable
 internal fun LoansScreen(
     state: LoansUiState,
     actions: LoansActions,
     modifier: Modifier = Modifier,
+    snackbars: SnackbarHostState? = null,
 ) {
     val texts = rememberLoanTexts()
     val addLabel = stringResource(R.string.loans_add)
@@ -51,6 +58,7 @@ internal fun LoansScreen(
         onBack = actions.back,
         modifier = modifier,
         add = actions.add?.let { RowAction(addLabel, it) },
+        snackbarHost = { snackbars?.let { SnackbarHost(it) } },
         loaded = state.loaded,
         subtitle = if (state.loaded) LoanRowMapper.subtitle(state.lists, texts) else null,
         archivedLabel = R.string.loans_closed_header,
@@ -63,10 +71,15 @@ internal fun LoansScreen(
  * calls [LoansViewModel.onResume], which reads again whenever the screen resumes except the first time (the read
  * made on creation covers it), so a change made on another screen shows up on return.
  *
+ * It also says what the loan detail left for it ([Returned]): "That loan no longer exists", and "Loan deleted" with
+ * **Undo**, which restores the loan with its schedule ([LoansViewModel.restore]). A failed Undo shows its fixed
+ * "Couldn't restore it. Try again." message.
+ *
  * @param services the open object graph the loan overview is taken from.
  * @param back pops to where the list was opened from (More).
  * @param add opens the loan form, or null while there is none (no add button is drawn).
  * @param open opens a loan's detail, or null while there is none (rows are not tappable).
+ * @param returned what the loan detail left for this screen: a not-found message and a delete to offer Undo for.
  */
 @Composable
 internal fun LoansRoute(
@@ -74,16 +87,28 @@ internal fun LoansRoute(
     back: () -> Unit,
     add: (() -> Unit)?,
     open: ((LoanId) -> Unit)?,
+    returned: Returned,
     modifier: Modifier = Modifier,
 ) {
     val factory = remember(services) { LoansViewModel.factory(services) }
     val viewModel: LoansViewModel = viewModel(factory = factory)
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val snackbars = remember { SnackbarHostState() }
 
     LifecycleResumeEffect(viewModel) {
         viewModel.onResume()
         onPauseOrDispose {}
     }
+
+    // The list opens no sheet, so a failed Undo is always said in the snackbar.
+    rememberSheetFailure(state.failedAction, null, snackbars, viewModel::failureShown)
+    ReturnedMessages(
+        returned,
+        snackbars,
+        stringResource(R.string.loans_not_found),
+        stringResource(R.string.loans_deleted),
+        viewModel::restore,
+    )
 
     val latestBack by rememberUpdatedState(back)
     val latestAdd by rememberUpdatedState(add)
@@ -94,5 +119,5 @@ internal fun LoansRoute(
             open = latestOpen?.let { { id -> it(id) } },
             back = { latestBack() },
         )
-    LoansScreen(state, actions, modifier)
+    LoansScreen(state, actions, modifier, snackbars)
 }

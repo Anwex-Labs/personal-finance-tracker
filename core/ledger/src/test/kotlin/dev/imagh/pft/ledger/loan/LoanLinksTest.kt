@@ -376,4 +376,41 @@ class LoanLinksTest :
                 f.shouldRefuse<LedgerError.NotFound> { f.kit.loanLinks.unlink(TransactionId("nope")) }
             }
         }
+
+        context("emiCount") {
+            test("counts the live EMIs of the loan only: not a converted purchase, a deleted EMI or another loan's") {
+                val (f, first, loan) = started()
+                val other = f.kit.loans.create(aDraft(lender = "ICICI"))
+                val second = f.service.create(f.draft())
+                val deleted = f.service.create(f.draft())
+                val converted = f.service.create(f.draft())
+                val elsewhere = f.service.create(f.draft())
+                f.kit.loanLinks.linkEmi(first.id(), loan.meta.id)
+                f.kit.loanLinks.linkEmi(second.id(), loan.meta.id)
+                f.kit.loanLinks.linkEmi(deleted.id(), loan.meta.id)
+                f.kit.loanLinks.markConverted(converted.id(), loan.meta.id)
+                f.kit.loanLinks.linkEmi(elsewhere.id(), other.meta.id)
+                f.service.delete(deleted.id())
+
+                f.kit.loanLinks.emiCount(loan.meta.id) shouldBe 2
+                f.kit.loanLinks.emiCount(other.meta.id) shouldBe 1
+                f.kit.loanLinks.emiCount(
+                    f.kit.loans
+                        .create(aDraft(lender = "SBI"))
+                        .meta.id,
+                ) shouldBe 0
+            }
+
+            test("reads only: nothing is written") {
+                val (f, expense, loan) = started()
+                f.kit.loanLinks.linkEmi(expense.id(), loan.meta.id)
+                val rows = f.storedTransactions()
+                val written = f.trail.toList()
+
+                f.kit.loanLinks.emiCount(loan.meta.id) shouldBe 1
+
+                f.storedTransactions() shouldBe rows
+                f.trail.toList() shouldBe written
+            }
+        }
     })

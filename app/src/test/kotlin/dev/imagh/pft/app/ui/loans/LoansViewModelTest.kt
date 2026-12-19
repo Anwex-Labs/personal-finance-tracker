@@ -51,7 +51,7 @@ class LoansViewModelTest {
 
     private fun <T> blocking(block: suspend () -> T): T = runBlocking { block() }
 
-    private fun viewModel() = LoansViewModel(overview).also { awaitMain { it.state.value.loaded } }
+    private fun viewModel() = LoansViewModel(overview, kit.loanSchedules).also { awaitMain { it.state.value.loaded } }
 
     /** Counts how often the lists are read: every read of the lists starts with `allLive`. */
     private class CountingLoans(

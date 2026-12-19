@@ -35,6 +35,8 @@ class EntityActionTextTest {
                 EntityAction.PAUSE to "Couldn't pause it. Try again.",
                 EntityAction.RESUME to "Couldn't resume it. Try again.",
                 EntityAction.CANCEL to "Couldn't cancel it. Try again.",
+                EntityAction.CLOSE to "Couldn't close the loan. Try again.",
+                EntityAction.REOPEN to "Couldn't reopen the loan. Try again.",
             )
     }
 }

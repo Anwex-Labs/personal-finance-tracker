@@ -170,6 +170,96 @@ class LoanEditRulesTest {
         after.tracking shouldBe false
     }
 
+    // --- schedule mode: giving an existing loan a schedule (F6c)
+
+    /** The loan of [editing] opened to add its schedule: 36 paid, 3 linked EMIs, no account chosen yet. */
+    private val scheduling =
+        editing.copy(scheduleMode = true, linkedEmis = 3, accountId = null)
+
+    @Test
+    fun `a loan opened for its schedule shows the section, on, and cannot turn it off`() {
+        scheduling.scheduleShown shouldBe true
+        scheduling.tracking shouldBe true
+        scheduling.after(LoanEditChange.Track(false)).tracking shouldBe true
+    }
+
+    @Test
+    fun `a loan opened for its schedule keeps every field of the loan as it is and takes the account and mode`() {
+        val after =
+            scheduling.all(
+                LoanEditChange.Lender("SBI"),
+                LoanEditChange.Name("Other"),
+                LoanEditChange.EmiAmount("30,000"),
+                LoanEditChange.Tenure("228"),
+                LoanEditChange.Principal("9"),
+                LoanEditChange.Rate("1"),
+                LoanEditChange.Fragment("9999"),
+                LoanEditChange.FirstEmi(LocalDate.of(2020, 1, 1)),
+                LoanEditChange.EmisPaid("5"),
+                LoanEditChange.PaysFrom(card),
+                LoanEditChange.Mode(RuleMode.AUTO),
+            )
+
+        after.copy(accountId = null, mode = RuleMode.CONFIRM) shouldBe scheduling
+        after.accountId shouldBe card
+        after.mode shouldBe RuleMode.AUTO
+    }
+
+    @Test
+    fun `a loan opened for its schedule needs the account and then sends it with the mode`() {
+        scheduling.validated().state.accountError shouldBe FieldError.Required
+        scheduling.validated().values shouldBe null
+
+        val values = scheduling.all(LoanEditChange.PaysFrom(card), LoanEditChange.Mode(RuleMode.AUTO)).validated().v
+
+        values.schedule?.accountId shouldBe card
+        values.schedule?.mode shouldBe RuleMode.AUTO
+    }
+
+    @Test
+    fun `the first EMI to track is too long ago once linked EMIs are counted, and not before`() {
+        // 36 paid, first EMI 5 Jan 2023: 36 starts 5 Jan 2026, within a year of 8 Dec 2026. 366 days back is the limit.
+        val atLimit = scheduling.copy(emisPaid = FieldState("36"), linkedEmis = 0)
+        atLimit.startsTooLongAgo(today) shouldBe false
+        atLimit.scheduleTooOld shouldBe false
+
+        // 24 paid and 3 linked starts 5 Apr 2025.
+        val old = scheduling.copy(emisPaid = FieldState("24"), linkedEmis = 3)
+        old.startsTooLongAgo(today) shouldBe true
+        old.scheduleTooOld shouldBe true
+
+        // The same 24 with 12 linked EMIs starts 5 Jan 2026: the linked EMIs are what bring it back in range.
+        old.copy(linkedEmis = 12).scheduleTooOld shouldBe false
+    }
+
+    @Test
+    fun `the schedule is never too old on a form that is not for a schedule`() {
+        val old = scheduling.copy(emisPaid = FieldState("0"), linkedEmis = 0)
+        old.scheduleTooOld shouldBe true
+        old.copy(scheduleMode = false).scheduleTooOld shouldBe false
+        old.copy(today = null).scheduleTooOld shouldBe false
+    }
+
+    @Test
+    fun `an invalid range for a late schedule that starts too long ago is the form's own message, not on EMIs paid`() {
+        val old = scheduling.copy(emisPaid = FieldState("24"), linkedEmis = 3, saving = true)
+
+        val shown = old.refusedBy(LedgerError.InvalidRange(), today)
+
+        shown shouldBe old.copy(saving = false)
+        shown?.emisPaid?.error shouldBe null
+    }
+
+    @Test
+    fun `an invalid range for a schedule that starts in range is not this form's to word`() {
+        scheduling.refusedBy(LedgerError.InvalidRange(), today) shouldBe null
+    }
+
+    @Test
+    fun `an account that cannot be used lands on Pays from when giving a loan a schedule`() {
+        scheduling.refusedBy(LedgerError.Archived("account"), today)?.accountError shouldBe FieldError.Unavailable
+    }
+
     // --- validation: the whole form
 
     @Test
@@ -468,6 +558,39 @@ class LoanEditRulesTest {
         editing
             .validated()
             .state.emisPaid.error shouldBe null
+    }
+
+    @Test
+    fun `an edit of a loan whose schedule starts after more EMIs than were paid before needs a tenure above them`() {
+        // 36 paid before tracking and 3 EMIs linked when the schedule was added: it starts after 39, so a tenure of
+        // 39 or less would leave it no EMI (core refuses it); the form asks for 40 to 600 instead.
+        val late = editing.copy(scheduleStartsAfter = 39)
+
+        late
+            .after(LoanEditChange.Tenure("38"))
+            .validated()
+            .state.tenure.error shouldBe FieldError.OutOfRange(40, 600)
+        late
+            .after(LoanEditChange.Tenure("39"))
+            .validated()
+            .state.tenure.error shouldBe FieldError.OutOfRange(40, 600)
+        late
+            .after(LoanEditChange.Tenure("40"))
+            .validated()
+            .state.tenure.error shouldBe null
+        late
+            .after(LoanEditChange.Tenure(""))
+            .validated()
+            .state.tenure.error shouldBe null
+    }
+
+    @Test
+    fun `a loan with no schedule is only held to the EMIs paid before tracking`() {
+        editing
+            .copy(tracking = false, scheduleStartsAfter = 0)
+            .after(LoanEditChange.Tenure("37"))
+            .validated()
+            .state.tenure.error shouldBe null
     }
 
     @Test

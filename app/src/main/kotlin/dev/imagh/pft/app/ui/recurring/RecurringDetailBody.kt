@@ -42,7 +42,7 @@ internal fun LazyListScope.detailBody(
     history: RecurringHistoryRead?,
     zone: ZoneId,
 ) {
-    item(key = "chips") { Chips(model.chips) }
+    item(key = "chips") { StatusChips(model.chips) }
     model.attention?.let { item(key = "attention") { Notice(it) } }
     item(key = "facts") { FactsSection(model.facts.map { it.label to it.value }) }
     if (model.next != null || model.dates.isNotEmpty()) {
@@ -69,9 +69,12 @@ private fun History(
     }
 }
 
-/** The status in words: each chip has its text, so the status never rests on colour. */
+/**
+ * The status in words: each chip has its text, so the status never rests on colour. Named consumers: the rule detail
+ * and the loan detail.
+ */
 @Composable
-private fun Chips(chips: List<RowBadge>) {
+internal fun StatusChips(chips: List<RowBadge>) {
     val spacing = PftTheme.spacing
     Row(
         Modifier.fillMaxWidth().padding(horizontal = spacing.gutter, vertical = spacing.md),
@@ -91,7 +94,7 @@ private fun Dates(
     Column {
         SectionHeading(stringResource(R.string.recurring_dates_header))
         GroupedSection {
-            model.next?.let { next -> row { NextDate(next, working) { actions.onOpenSheet(next.dueDate) } } }
+            model.next?.let { next -> row { NextDateRow(next.text, working) { actions.onOpenSheet(next.dueDate) } } }
             model.dates.forEach { date ->
                 row(onClick = rowAction(date.target, actions)) { DateText(date.text) }
             }
@@ -122,13 +125,18 @@ private fun DateText(text: String) {
 }
 
 /**
- * The next upcoming date, "Next due 1 Jan", with **Skip** and **Confirm early** under it. The buttons sit under the
- * words (not beside them) so large text never squeezes either, and each is at least 48dp tall. Both open the confirm
- * sheet through [onOpen]: the sheet is where the date is confirmed or skipped.
+ * The next upcoming date, "Next due 1 Jan" (or a loan's "Next EMI Jan 5, 2027"), with **Skip** and **Confirm early**
+ * under it. The buttons sit under the words (not beside them) so large text never squeezes either, and each is at
+ * least 48dp tall. Both open the confirm sheet through [onOpen]: the sheet is where the date is confirmed or skipped.
+ * Named consumers: the rule detail and the loan detail.
+ *
+ * @param text the words of the date, already in the locale.
+ * @param working an action is in flight: both buttons are off.
+ * @param onOpen opens the confirm sheet for this date.
  */
 @Composable
-private fun NextDate(
-    next: NextDate,
+internal fun NextDateRow(
+    text: String,
     working: Boolean,
     onOpen: () -> Unit,
 ) {
@@ -137,7 +145,7 @@ private fun NextDate(
         Modifier.fillMaxWidth().padding(horizontal = spacing.lg, vertical = spacing.md),
         verticalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
-        Text(next.text, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyLarge)
+        Text(text, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyLarge)
         // Equal height: at large text "Confirm early" wraps, and Skip grows to match it.
         Row(
             Modifier.fillMaxWidth().height(IntrinsicSize.Min),

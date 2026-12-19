@@ -33,6 +33,9 @@ import dev.imagh.pft.ledger.validation.Validation
  * - the same link again is a no-op; linking to another loan **moves** the link; [unlink] of an unlinked
  *   transaction is a no-op.
  *
+ * It also has one read, [emiCount], which `:core:recurring` uses to start a late-added EMI schedule after the EMIs a
+ * loan already has.
+ *
  * No `ui/` code calls this yet: F7a's transaction detail will (link, convert, unlink), and catch-up in
  * `:core:recurring` links the EMIs it generates. Nothing here logs or puts user text in an error (CLAUDE.md §3.7).
  *
@@ -96,6 +99,15 @@ class LoanLinks(
      */
     suspend fun unlink(transactionId: TransactionId): LedgerTransaction =
         writer.update(transactions, transactionId) { it.copy(loanId = null, neutralisedByLoanId = null) }
+
+    /**
+     * How many live EMIs loan [loanId] has: the live expenses linked to it by `loan_id`, which is exactly what
+     * [LoanProgress.of] counts (a converted purchase, a deleted EMI and another loan's EMI are not counted). A read:
+     * nothing is written. The loan need not exist or be live.
+     *
+     * @return the number of EMIs, 0 or more.
+     */
+    suspend fun emiCount(loanId: LoanId): Int = transactions.linkedToLoan(loanId).count { it.loanId == loanId }
 
     /** The checks both links share, in the order the refusals are specified. */
     private suspend fun requireLinkable(

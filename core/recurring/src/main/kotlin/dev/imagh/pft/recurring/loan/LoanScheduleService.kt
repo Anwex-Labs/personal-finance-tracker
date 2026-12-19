@@ -95,12 +95,25 @@ class LoanScheduleService(
         }
 
     /**
-     * Gives loan [id], which has no live EMI rule, one (audited CREATE).
+     * Gives loan [id], which has no live EMI rule, one (audited CREATE), **starting after the EMIs it already
+     * has**: `paid` is the loan's `emisBeforeTracking` plus the number of live EMIs linked to it (`loanId`; a
+     * purchase converted into the loan is not one), the rule starts on the first schedule date after those
+     * (`AnchoredDates.monthsFrom(firstEmiDate, paid)`, anchor day kept as for a new loan) and has `tenure - paid`
+     * EMIs, or no count with no tenure. So catch-up never adds an EMI the user already paid by hand, and progress
+     * never passes the tenure. With no EMIs linked it is exactly what a new loan's schedule is.
+     *
+     * The linked EMIs are **counted, not dated**: an EMI paid a few days early or late must not move the next date
+     * (the latest EMI's date could, and would duplicate). The "start at most 366 days back" limit applies to that
+     * new start, so a loan whose old start was refused can be given its schedule once enough of its EMIs are linked.
+     * The rule is the one [emiRecurrence] describes, which the loan form previews for an existing loan with
+     * `emisBeforeTracking` plus the loan's EMI count.
      *
      * @return the new rule.
      * @throws LedgerError.NotFound for an unknown or deleted loan.
      * @throws LedgerError.InvalidRange for a loan that already has a live rule, **or is closed** (reopen it
-     *   first: a closed loan has no running schedule), or whose first unpaid EMI is too long ago.
+     *   first: a closed loan has no running schedule), or whose first unpaid EMI is too long ago, or **whose EMIs
+     *   are all paid** (`paid` reaches the tenure: there is nothing left to schedule, so the detail does not offer
+     *   it).
      * @throws LedgerError.NotFound / [LedgerError.Deleted] / [LedgerError.Archived] for an account that cannot be
      *   used.
      */
@@ -112,7 +125,7 @@ class LoanScheduleService(
         runner.inTransaction {
             val loan = loans.get(id) ?: throw LedgerError.NotFound(LOAN)
             if (loan.isClosed) throw LedgerError.InvalidRange()
-            emiRules.create(loan, schedule, today)
+            emiRules.create(loan, schedule, today, links.emiCount(id))
         }
 
     /**

@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import dev.imagh.pft.R
 import dev.imagh.pft.app.ui.common.Hint
+import dev.imagh.pft.app.ui.common.ProblemLine
 import dev.imagh.pft.app.ui.common.SegmentedChoice
 import dev.imagh.pft.app.ui.common.rememberDateFormatter
 import dev.imagh.pft.app.ui.recurring.MODE_CHOICES
@@ -110,9 +111,15 @@ private fun TrackSwitch(
 /**
  * What saving does with the schedule, from [LoanEditUiState.preview]: "First EMI to track: Jan 5, 2026" and, when
  * EMIs are already due, how many wait for the user or are added now (an EMI that falls due today says so in its own
- * words, as a recurring rule does). Nothing is drawn while the form has no valid schedule to describe.
+ * words, as a recurring rule does). For a loan given its schedule late whose first EMI to track is too long ago, the
+ * one fixed sentence that says so ([LoanEditUiState.scheduleTooOld]) takes its place. Nothing else is drawn while
+ * the form has no valid schedule to describe.
  */
 private fun LazyListScope.previewLines(state: LoanEditUiState) {
+    if (state.scheduleTooOld) {
+        item { ProblemLine(stringResource(R.string.loan_schedule_too_old)) }
+        return
+    }
     val preview = state.preview() ?: return
     item {
         val waits = preview.mode == RuleMode.CONFIRM

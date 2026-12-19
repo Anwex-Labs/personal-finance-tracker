@@ -1,39 +1,23 @@
 package dev.imagh.pft.app.ui.loans
 
-import dev.imagh.pft.app.data.QueryWorld
-import dev.imagh.pft.app.data.audit.RoomAuditLog
-import dev.imagh.pft.app.log.SafeLog
 import dev.imagh.pft.app.testing.RoomTestKit
-import dev.imagh.pft.app.testing.TestDatabase
 import dev.imagh.pft.app.testing.awaitMain
-import dev.imagh.pft.app.testing.closeWhenIdle
 import dev.imagh.pft.app.ui.common.FieldError
 import dev.imagh.pft.ledger.audit.AuditAction
-import dev.imagh.pft.ledger.audit.AuditEntry
-import dev.imagh.pft.ledger.audit.AuditLog
 import dev.imagh.pft.ledger.ids.AccountId
-import dev.imagh.pft.ledger.loan.Loan
-import dev.imagh.pft.ledger.loan.LoanDraft
 import dev.imagh.pft.money.Paise
 import dev.imagh.pft.recurring.OccurrenceState
-import dev.imagh.pft.recurring.RecurringRule
 import dev.imagh.pft.recurring.RuleKind
 import dev.imagh.pft.recurring.RuleMode
-import dev.imagh.pft.recurring.loan.EmiSchedule
 import dev.imagh.pft.recurring.schedule.Frequency
 import dev.imagh.pft.recurring.schedule.OccurrenceEngine
 import dev.imagh.pft.recurring.schedule.RecurrenceSchedule
 import io.kotest.matchers.shouldBe
-import kotlinx.coroutines.runBlocking
-import org.junit.After
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
-import java.time.Clock
-import java.time.Instant
 import java.time.LocalDate
 
 /**
@@ -44,121 +28,7 @@ import java.time.LocalDate
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
-class LoanEditViewModelTest {
-    private val database = TestDatabase.create()
-    private val audit = FailsOnDemand(RoomAuditLog(database.auditDao()))
-    private val kit = RoomTestKit(database, auditLog = audit)
-    private val world = QueryWorld(kit)
-    private val today = LocalDate.of(2026, 12, 8)
-    private val now = Instant.parse("2026-12-08T06:30:00Z")
-
-    @Before
-    fun start() {
-        blocking {
-            world.start()
-            // First-run setup's categories: the schedule's rule is in the system "Loan EMI" one.
-            kit.categories.seedDefaults()
-        }
-        ShadowLog.clear()
-    }
-
-    @After
-    fun closeDatabase() = database.closeWhenIdle()
-
-    private fun <T> blocking(block: suspend () -> T): T = runBlocking { block() }
-
-    /** The real audit log until a test sets [failure]; then every append throws it and Room rolls the write back. */
-    private class FailsOnDemand(
-        private val real: AuditLog,
-    ) : AuditLog {
-        var failure: Throwable? = null
-        var failedAppends = 0
-            private set
-
-        override suspend fun append(entry: AuditEntry) {
-            failure?.let {
-                failedAppends++
-                throw it
-            }
-            real.append(entry)
-        }
-    }
-
-    private fun newForm(): LoanEditViewModel = open(null)
-
-    private fun editForm(
-        loan: Loan,
-        rawId: String = loan.meta.id.value,
-    ): LoanEditViewModel = open(rawId)
-
-    private fun open(rawId: String?): LoanEditViewModel =
-        LoanEditViewModel(
-            kit.loanSchedules,
-            kit.loanOverview,
-            kit.accounts,
-            { Clock.fixed(now, RoomTestKit.ZONE) },
-            rawId,
-            kit.recurringCatchUp,
-        ).also { awaitMain { it.state.value.loaded } }
-
-    /** HDFC Bank, Home loan, Rs 25,000, first EMI 5 Jan 2023, 240 months, 36 already paid, paid from HDFC. */
-    private fun LoanEditViewModel.fill(
-        lender: String = "HDFC Bank",
-        first: LocalDate = LocalDate.of(2023, 1, 5),
-        paid: String = "36",
-    ) {
-        onChange(LoanEditChange.Lender(lender))
-        onChange(LoanEditChange.Name("Home loan"))
-        onChange(LoanEditChange.EmiAmount("25,000"))
-        onChange(LoanEditChange.FirstEmi(first))
-        onChange(LoanEditChange.Tenure("240"))
-        onChange(LoanEditChange.EmisPaid(paid))
-        onChange(LoanEditChange.PaysFrom(world.bank.meta.id))
-    }
-
-    private fun LoanEditViewModel.saveAndWait() {
-        submit()
-        awaitMain { state.value.saved }
-    }
-
-    /** Submits and waits until the save has ended one way or another (not saved, not saving). */
-    private fun LoanEditViewModel.submitAndSettle() {
-        submit()
-        awaitMain { !state.value.saving }
-    }
-
-    private fun loans(): List<Loan> = blocking { kit.loanRepository.allLive() }
-
-    private fun ruleOf(loan: Loan): RecurringRule? = blocking { kit.loanSchedules.scheduleOf(loan.meta.id) }
-
-    private fun loanTrail(loan: Loan) = blocking { kit.trailOf("loan", loan.meta.id.value) }.map { it.action }
-
-    private fun ruleTrail(rule: RecurringRule) =
-        blocking { kit.trailOf("recurring_rule", rule.meta.id.value) }.map { it.action }
-
-    private fun logged() = ShadowLog.getLogs().filter { it.tag == SafeLog.TAG }.map { it.msg }
-
-    /** A loan made through core, with its schedule: HDFC Bank, Home loan, first EMI 5 Jan 2023, 36 of 240 paid. */
-    private fun existing(schedule: EmiSchedule? = EmiSchedule(world.bank.meta.id, RuleMode.CONFIRM)): Loan =
-        blocking {
-            kit.loanSchedules.create(
-                LoanDraft(
-                    lender = "HDFC Bank",
-                    name = "Home loan",
-                    accountFragment = "1234",
-                    emiAmount = Paise(2_500_000),
-                    firstEmiDate = LocalDate.of(2023, 1, 5),
-                    tenureMonths = 240,
-                    emisBeforeTracking = 36,
-                    principal = Paise(300_000_000),
-                    interestRateBps = 855,
-                ),
-                schedule,
-                null,
-                today,
-            )
-        }
-
+internal class LoanEditViewModelTest : LoanEditViewModelTestBase() {
     // --- opening a new form
 
     @Test

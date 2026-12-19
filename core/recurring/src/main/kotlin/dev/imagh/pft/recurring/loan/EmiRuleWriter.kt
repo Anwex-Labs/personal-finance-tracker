@@ -7,7 +7,6 @@ import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.RecurringRuleId
 import dev.imagh.pft.ledger.ids.Uuid7
 import dev.imagh.pft.ledger.loan.Loan
-import dev.imagh.pft.ledger.time.AnchoredDates
 import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.ledger.validation.LedgerError
 import dev.imagh.pft.recurring.RecurringRule
@@ -18,9 +17,8 @@ import dev.imagh.pft.recurring.RuleReferences
 import dev.imagh.pft.recurring.RuleStatus
 import dev.imagh.pft.recurring.references
 import dev.imagh.pft.recurring.requireStartNotTooOld
-import dev.imagh.pft.recurring.schedule.Frequency
-import dev.imagh.pft.recurring.schedule.RecurrenceSchedule
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 /**
  * Writes a loan's EMI rule (slice F, plan FD10): the one recurring rule of kind [RuleKind.EMI] that
@@ -36,15 +34,17 @@ import java.time.LocalDate
  * **What the schedule is** (a rule built from the loan; the user chooses only the [EmiSchedule]):
  * - name: the loan's display name; an EXPENSE of the loan's EMI amount from [EmiSchedule.accountId], in the
  *   system "Loan EMI" category, with no tags; MONTHLY, every 1, ACTIVE, in the chosen mode;
- * - **start date** `AnchoredDates.monthsFrom(firstEmiDate, emisBeforeTracking)`: the first EMI not yet paid, so a
- *   2019 loan with 80 EMIs paid starts this year, not in 2019;
+ * - **start date** `AnchoredDates.monthsFrom(firstEmiDate, paid)`, where `paid` is `emisBeforeTracking` plus the
+ *   live EMIs already linked to the loan (none for a new loan): the first EMI not yet paid, so a 2019 loan with 80
+ *   EMIs paid starts this year, not in 2019, and a schedule added after three manual EMIs starts after them. It is
+ *   one function with the form's preview, [emiRecurrence];
  * - **anchor day** the loan's real day, kept when the start was clamped: a first EMI on the 29th to 31st whose
  *   start lands in a shorter month starts on that month's last day (31 Oct 2025 with 4 EMIs paid starts on
  *   28 Feb 2026), and the rule's [RecurringRule.anchorDay] is then the first EMI's day (31), so its dates are
  *   31 Mar, 30 Apr and so on, exactly the loan's own (`LoanProgress.lastEmiDate` agrees). It is null whenever the
  *   start is on the first EMI's day, which is every start that was not clamped, because the schedule refuses an
  *   anchor equal to its start's day (one form for one schedule);
- * - **count** `tenureMonths - emisBeforeTracking` EMIs, or none when the loan has no tenure.
+ * - **count** `tenureMonths - paid` EMIs, or none when the loan has no tenure; none left is `InvalidRange`.
  *
  * Nothing here logs or puts user text in an error (CLAUDE.md §3.7).
  *
@@ -65,12 +65,16 @@ class EmiRuleWriter(
     private val rules = stores.rules
 
     /**
-     * Creates [loan]'s EMI rule, ACTIVE, audited as a CREATE (MANUAL).
+     * Creates [loan]'s EMI rule, ACTIVE, audited as a CREATE (MANUAL). The schedule starts after the EMIs already
+     * paid: `emisBeforeTracking` plus [linkedEmis], by count (see [emiRecurrence]).
      *
      * @param today the date the "start at most 366 days back" limit is measured from.
+     * @param linkedEmis how many live EMIs are already linked to [loan]: 0 for a loan being created (the default),
+     *   `LoanLinks.emiCount` for a schedule added later ([LoanScheduleService.addSchedule]).
      * @throws LedgerError.InvalidRange if the loan already has a live EMI rule, or the first EMI not yet paid is
      *   more than `RecurringLimits.MAX_PAST_START_DAYS` days before [today] (the user is asked to say how many
-     *   EMIs were already paid), or the dates are outside years 1 to 9999.
+     *   EMIs were already paid), or **nothing is left to schedule** (the EMIs paid reach the tenure), or the dates
+     *   are outside years 1 to 9999.
      * @throws LedgerError.NotFound / [LedgerError.Deleted] / [LedgerError.Archived] for an account that cannot be
      *   used.
      * @throws IllegalStateException if the Loan EMI category is missing (first-run setup creates it): the call
@@ -80,19 +84,11 @@ class EmiRuleWriter(
         loan: Loan,
         schedule: EmiSchedule,
         today: LocalDate,
+        linkedEmis: Int = 0,
     ): RecurringRule {
         val category =
             checkNotNull(categories.bySystemKey(SystemCategory.LOAN_EMI)) { "The Loan EMI category is missing" }
-        val start = AnchoredDates.monthsFrom(loan.firstEmiDate, loan.emisBeforeTracking.toLong())
-        val dates =
-            RecurrenceSchedule(
-                Frequency.MONTHLY,
-                1,
-                start,
-                null,
-                loan.scheduleCount(),
-                anchorDay = emiAnchorDay(loan.firstEmiDate, start),
-            ).validated()
+        val dates = emiRecurrence(loan.firstEmiDate, loan.tenureMonths, loan.emisBeforeTracking + linkedEmis)
         requireStartNotTooOld(dates, today)
         if (ofLoan(loan.meta.id).any { !it.meta.isDeleted }) throw LedgerError.InvalidRange()
         templateCheck.requireNew(
@@ -132,6 +128,8 @@ class EmiRuleWriter(
      * EMI already created are left alone.
      *
      * @throws IllegalArgumentException if [rule] is not [loan]'s EMI rule (a programming error; fixed message).
+     * @throws LedgerError.InvalidRange if the loan's tenure has been edited to or below the EMIs the rule starts
+     *   after (the rule would have no EMI left; the rule's own validation refuses a count below 1).
      * @throws LedgerError.NotFound / [LedgerError.Deleted] for a rule that is unknown or deleted.
      * @throws LedgerError.NotFound / [LedgerError.Deleted] / [LedgerError.Archived] for a **new** account that
      *   cannot be used.
@@ -151,7 +149,7 @@ class EmiRuleWriter(
             it.copy(
                 name = loan.displayName,
                 amount = loan.emiAmount,
-                maxCount = loan.scheduleCount(),
+                maxCount = loan.countAfter(rule),
                 accountId = schedule.accountId,
                 mode = schedule.mode,
             )
@@ -179,5 +177,14 @@ class EmiRuleWriter(
     suspend fun ofLoan(loanId: LoanId): List<RecurringRule> = rules.rulesOfLoan(loanId).sortedBy { it.meta.id.value }
 }
 
-/** How many EMIs the schedule has: those the loan has left to pay when tracking began, or null with no tenure. */
-private fun Loan.scheduleCount(): Int? = tenureMonths?.minus(emisBeforeTracking)
+/**
+ * How many EMIs [rule] has in all: the tenure less the EMIs it starts after (`emisBeforeTracking`, plus the EMIs
+ * linked when it was added), or null with no tenure. That number is not stored, so it is read off the rule's own
+ * start: the rule starts `AnchoredDates.monthsFrom(firstEmiDate, n)`, which is `n` calendar months after the first
+ * EMI's month (the first EMI date is fixed once a loan exists, plan §12 Q4). Below 1 means the tenure has been
+ * edited to or below the EMIs already there, which the rule's own validation refuses.
+ */
+private fun Loan.countAfter(rule: RecurringRule): Int? =
+    tenureMonths?.minus(
+        ChronoUnit.MONTHS.between(firstEmiDate.withDayOfMonth(1), rule.startDate.withDayOfMonth(1)).toInt(),
+    )

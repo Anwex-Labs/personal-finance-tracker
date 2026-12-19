@@ -185,6 +185,12 @@ enum class EntityAction {
 
     /** Stop a recurring rule for good (slice E E4d). */
     CANCEL,
+
+    /** Close a loan: it leaves the open list and its EMI schedule stops (slice F F6c). */
+    CLOSE,
+
+    /** Open a closed loan again, resuming its EMI schedule (slice F F6c). */
+    REOPEN,
 }
 
 /**
