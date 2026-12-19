@@ -7,6 +7,7 @@ import dev.imagh.pft.app.ui.common.SaveOutcome
 import dev.imagh.pft.app.ui.common.checkAmount
 import dev.imagh.pft.app.ui.common.positive
 import dev.imagh.pft.ledger.ids.AccountId
+import dev.imagh.pft.ledger.transaction.LedgerTransaction
 import dev.imagh.pft.ledger.transaction.LineDraft
 import dev.imagh.pft.ledger.transaction.TransactionDraft
 import dev.imagh.pft.ledger.transaction.TransactionType
@@ -190,7 +191,7 @@ internal fun TransactionEditUiState.filledFrom(
     val single = stored.lines.singleOrNull()
     return copy(
         type = txn.type,
-        typeOptions = if (transfer) emptyList() else listOf(TransactionType.EXPENSE, TransactionType.INCOME),
+        typeOptions = txn.typeOptions(),
         amount = FieldState(PaiseFormat.format(txn.amount).removePrefix(RUPEE_SIGN)),
         accountId = txn.accountId,
         toAccountId = stored.toAccountId,
@@ -207,6 +208,19 @@ internal fun TransactionEditUiState.filledFrom(
         nextItemKey = if (single == null) stored.lines.size else 0,
     )
 }
+
+/**
+ * The types an edit of this stored transaction may switch between: none for a transfer (it never becomes anything
+ * else); expense only for an EMI of a loan or a purchase converted into one (core refuses to turn either into an
+ * income, `LoanLinked`, so the form does not offer it: the user unlinks it first); expense and income otherwise.
+ * A single type is no choice, so the form draws no type selector for it.
+ */
+private fun LedgerTransaction.typeOptions(): List<TransactionType> =
+    when {
+        type == TransactionType.TRANSFER -> emptyList()
+        loanId != null || neutralisedByLoanId != null -> listOf(TransactionType.EXPENSE)
+        else -> listOf(TransactionType.EXPENSE, TransactionType.INCOME)
+    }
 
 /**
  * True when the form draws the "Budgets" field (plan BD16): an expense only, and only when there is something to
