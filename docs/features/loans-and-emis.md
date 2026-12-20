@@ -1,8 +1,12 @@
 # Loans and EMIs
 
-Status: **In progress (plan slice F). Built through F6d (core, database, links, the loan reads, the EMI schedule and its linking by recurring catch-up, the Loans list, the loan form, the loan detail and its history).**
+Status: **Built (plan slice F, M1a).** Core, database (schema v10), links, the loan reads, the EMI schedule and its linking by
+recurring catch-up, the Loans list, the loan form, the loan detail and its history, the loan actions on a transaction,
+the "Converted to EMI" label on rows, and EMI rules in the Recurring screens.
 The visible parts are the Loans list, reached from More, its add button (the loan form) and a loan's detail, which opens
-from its row and is where a loan is edited, closed, reopened, deleted and given an EMI schedule. There is no way to link an expense to a loan by hand yet. A later step of the plan adds it, and this page grows with it.
+from its row and is where a loan is edited, closed, reopened, deleted and given an EMI schedule. An expense is linked to
+a loan, or converted to an EMI, from its own screen (see *Loan actions on a transaction*). There is no Loan field in the
+add form and no loan filter in Transactions (roadmap R-17).
 PRD: LN-1 to LN-3. Plan: [2026-12-14-m1a-slice-f-loans.md](../plans/2026-12-14-m1a-slice-f-loans.md).
 
 A loan is a borrowing repaid in monthly EMIs: a home loan, a car loan, a phone on EMI. The household's aim is to see, for
@@ -170,12 +174,12 @@ that started before the app records how many EMIs were already paid before track
 
 ## Where loans are stored (F2)
 
-The database (schema v9) now has a `loan` table, and three nullable link columns: `loan_id` and `neutralised_by_loan_id` on
+Since schema v9 the database has a `loan` table, and three nullable link columns: `loan_id` and `neutralised_by_loan_id` on
 a transaction (an EMI of the loan; a purchase converted into it) and `loan_id` on a recurring rule (set for an EMI rule).
 Existing data is untouched: every new column is empty on an old row, and search still finds old transactions. An EMI is
-a new kind of recurring rule; the recurring screens do not offer it, and editing or deleting an EMI rule outside its loan
-is refused ("This is managed from its loan"). **No user-facing behaviour is added yet**: nothing in the app creates a loan,
-a link or an EMI rule until the later steps.
+a new kind of recurring rule; the rule form does not offer it, and editing or deleting an EMI rule outside its loan
+is refused ("This is managed from its loan"). Schema v10 adds `anchor_day` to a recurring rule, set only for an EMI whose
+first EMI falls on the 29th to 31st (see the schedule section).
 
 ## Links (F3a)
 
@@ -202,7 +206,8 @@ What the Loans screens show, computed on every read and stored nowhere. The list
 ## EMI schedule (F5a, F5b)
 
 What a loan's schedule does for the user. It is created, changed and ended only through the loan (the loan form and
-detail), never from the Recurring screens.
+detail). The Recurring screens list it and let you confirm, skip, pause and resume its dates (see *EMI rules in the
+Recurring screens* below).
 
 - **A schedule is optional.** Choose the account the EMIs are paid from and whether each EMI is logged automatically or
   waits for your confirmation. Everything else comes from the loan: the name, the EMI amount, the EMI day and the
@@ -244,3 +249,16 @@ detail), never from the Recurring screens.
 - **Audited.** Create, edit, close, reopen, delete and restore are each recorded in the audit trail; an edit that changes
   nothing records nothing. Deleting a loan does not touch the expenses already linked to it.
 - **Refusals.** A bad value is refused with a fixed message that never repeats what was typed.
+
+## Converted purchases in totals (F3b)
+
+A purchase converted to an EMI stays in the transaction list and in search, with a **Converted to EMI** label, but it
+leaves spending: the Home and Transactions totals, every budget (and the budget's entry list) and the account balance.
+The loan's EMIs count instead, in totals, budgets and balances. **Unlink from loan** makes the purchase count again.
+Deleting the loan leaves the purchase out of spending (its Undo restores the loan); only Unlink brings it back.
+
+## EMI rules in the Recurring screens (F8)
+
+A loan's schedule appears in Recurring with an **EMI** badge. Confirm, Skip, Pause and Resume work as for any rule;
+**Edit** opens the loan's form; there is no Delete (deleting the loan deletes the rule), and a cancelled EMI rule has no
+menu. Details are in [recurring.md](recurring.md#emi-rules).
