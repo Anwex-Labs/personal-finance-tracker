@@ -3,6 +3,7 @@ package dev.imagh.pft.app.ui.recurring
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import dev.imagh.pft.recurring.ProblemState
+import dev.imagh.pft.recurring.RuleKind
 import dev.imagh.pft.recurring.RuleMode
 import dev.imagh.pft.recurring.TemplateRecord
 import dev.imagh.pft.recurring.schedule.Frequency
@@ -50,7 +51,9 @@ class RecurringTextsTest {
     fun `the chips and status words are the plan's`() {
         texts.status.overdue shouldBe "Overdue"
         texts.status.today shouldBe "Today"
-        texts.status.subscription shouldBe "Subscription"
+        texts.status.kind(RuleKind.SUBSCRIPTION) shouldBe "Subscription"
+        texts.status.kind(RuleKind.EMI) shouldBe "EMI"
+        texts.status.kind(RuleKind.RECURRING) shouldBe null
         texts.status.pausedSince("3 Nov") shouldBe "Paused since 3 Nov"
         texts.status.cancelled shouldBe "Cancelled"
         texts.schedule.mode(RuleMode.AUTO) shouldBe "adds automatically"

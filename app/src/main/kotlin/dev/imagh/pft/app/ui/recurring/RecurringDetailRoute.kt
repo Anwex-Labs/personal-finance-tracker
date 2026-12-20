@@ -58,17 +58,12 @@ internal fun RecurringDetailRoute(
     }
     val sheetFailure = rememberSheetFailure(state.failedAction, state.sheet, snackbars, viewModel::failureShown)
 
-    val id =
-        state.read
-            ?.detail
-            ?.rule
-            ?.meta
-            ?.id
+    val rule = state.read?.detail?.rule
     val actions =
-        remember(viewModel, id) {
+        remember(viewModel, rule) {
             RecurringDetailActions(
                 onBack = { latest.back() },
-                onEdit = { id?.let { latest.edit(it) } },
+                onEdit = { rule?.let { latest.openEditor(it) } },
                 onOpenTransaction = { latest.openTransaction(it) },
                 onOpenSheet = viewModel::openSheet,
                 onAction = viewModel::onAction,
@@ -96,7 +91,10 @@ private fun sheetActions(
         skip = driver::skip,
         editRule = {
             driver.dismiss()
-            navigation().edit(it)
+            viewModel.state.value.read
+                ?.detail
+                ?.rule
+                ?.let { navigation().openEditor(it) }
         },
     )
 }

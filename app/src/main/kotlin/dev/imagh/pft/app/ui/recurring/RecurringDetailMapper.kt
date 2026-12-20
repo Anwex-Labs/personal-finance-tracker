@@ -8,7 +8,6 @@ import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.recurring.Occurrence
 import dev.imagh.pft.recurring.OccurrenceState
 import dev.imagh.pft.recurring.RecurringRule
-import dev.imagh.pft.recurring.RuleKind
 import dev.imagh.pft.recurring.RuleStatus
 import dev.imagh.pft.recurring.TemplateProblem
 import java.time.LocalDate
@@ -153,7 +152,7 @@ internal object RecurringDetailMapper {
                 RuleStatus.CANCELLED -> words.status.cancelled
             }
         return listOfNotNull(
-            texts.status.subscription.takeIf { rule.kind == RuleKind.SUBSCRIPTION },
+            texts.status.kind(rule.kind),
             status,
         ).map { RowBadge(it, MoneyTone.Neutral) }
     }

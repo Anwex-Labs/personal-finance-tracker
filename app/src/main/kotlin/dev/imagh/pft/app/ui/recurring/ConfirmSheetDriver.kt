@@ -101,6 +101,7 @@ internal class ConfirmSheetDriver(
                         amount = FieldState(PaiseFormat.format(rule.amount).removePrefix(RUPEE_SIGN)),
                         occurredOn = item.dueDate,
                         reasons = reasons,
+                        loanId = rule.loanId,
                     )
                 }
             }

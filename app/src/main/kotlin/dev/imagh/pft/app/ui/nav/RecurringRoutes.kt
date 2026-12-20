@@ -55,7 +55,7 @@ internal fun NavGraphBuilder.recurringRoutes(
                 back = { navController.popBackStack() },
                 add = { navController.navigate(Routes.recurringEdit()) },
                 open = { navController.navigate(Routes.recurringDetail(it.value)) },
-                editRule = { navController.navigate(Routes.recurringEdit(it.value)) },
+                editRule = { navController.navigate(ruleEditorRoute(it)) },
             ),
             Returned(
                 notFound = notFound,
@@ -85,6 +85,7 @@ private fun NavGraphBuilder.recurringDetailRoute(
                 RecurringDetailNavigation(
                     back = { navController.popBackStack() },
                     edit = { navController.navigate(Routes.recurringEdit(it.value)) },
+                    editLoan = { navController.navigate(loanEdit(it.value)) },
                     openTransaction = { navController.navigate(Routes.transactionDetail(it.value)) },
                     notFound = {
                         navController.previousBackStackEntry?.savedStateHandle?.set(RECURRING_NOT_FOUND, true)

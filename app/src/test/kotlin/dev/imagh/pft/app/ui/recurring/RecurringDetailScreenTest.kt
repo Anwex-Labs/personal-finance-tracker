@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -264,6 +265,37 @@ class RecurringDetailScreenTest {
         compose.onNodeWithContentDescription("More options").performClick()
         compose.onNodeWithText("Delete rule").assertIsDisplayed()
         compose.onAllNodesWithText("Cancel rule").assertCountEquals(0)
+    }
+
+    @Test
+    fun `an EMI rule offers Cancel but no Delete, and pauses and edits as any rule`() {
+        val emi = RecurringFixtures.rule("Home loan", kind = RuleKind.EMI)
+        show(state(read(emi)))
+
+        compose.onNodeWithText("EMI").assertIsDisplayed()
+        compose.onNodeWithText("Pause").performClick()
+        compose.onNodeWithText("Edit").performClick()
+        compose.onNodeWithContentDescription("More options").performClick()
+        compose.onNodeWithText("Cancel rule").assertIsDisplayed()
+        compose.onAllNodesWithText("Delete rule").assertCountEquals(0)
+
+        taken shouldContainExactly listOf(DetailAction.Pause)
+        edits shouldBe 1
+    }
+
+    @Test
+    fun `a cancelled EMI rule has nothing left for the overflow, so no overflow button`() {
+        val emi =
+            RecurringFixtures.rule(
+                "Home loan",
+                kind = RuleKind.EMI,
+                status = RuleStatus.CANCELLED,
+                since = LocalDate.of(2026, 11, 3),
+            )
+        show(state(read(emi, nextDue = null)))
+
+        compose.onNodeWithText("Resume").assertIsDisplayed()
+        compose.onAllNodesWithContentDescription("More options").assertCountEquals(0)
     }
 
     @Test

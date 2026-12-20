@@ -24,6 +24,7 @@ import dev.imagh.pft.app.ui.common.FieldError
 import dev.imagh.pft.app.ui.common.FieldState
 import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.app.ui.theme.ThemePrefs
+import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.RecurringRuleId
 import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.recurring.ProblemState
@@ -58,12 +59,13 @@ class ConfirmOccurrenceSheetTest {
     private var confirms = 0
     private var skips = 0
     private var dismissals = 0
-    private val editedRules = mutableListOf<RecurringRuleId>()
+    private val editedRules = mutableListOf<RuleEditTarget>()
 
     private fun sheet(
         amount: FieldState = FieldState("25,000.00"),
         reasons: Set<BlockedReason> = emptySet(),
         working: Boolean = false,
+        loanId: LoanId? = null,
     ) = ConfirmSheetState(
         ruleId = RecurringRuleId("r-Rent"),
         dueDate = LocalDate.of(2026, 12, 1),
@@ -73,6 +75,7 @@ class ConfirmOccurrenceSheetTest {
         occurredOn = LocalDate.of(2026, 12, 1),
         reasons = reasons,
         working = working,
+        loanId = loanId,
     )
 
     private var current by mutableStateOf(sheet())
@@ -219,12 +222,26 @@ class ConfirmOccurrenceSheetTest {
     }
 
     @Test
+    fun `Edit rule of an EMI rule's date also hands over its loan`() {
+        show(
+            sheet(
+                reasons = setOf(BlockedReason(TemplateRecord.ACCOUNT, ProblemState.ARCHIVED)),
+                loanId = LoanId("loan-1"),
+            ),
+        )
+
+        compose.onNodeWithText("Edit rule").performClick()
+
+        editedRules shouldContainExactly listOf(RuleEditTarget(RecurringRuleId("r-Rent"), LoanId("loan-1")))
+    }
+
+    @Test
     fun `Edit rule asks to edit that rule`() {
         show(sheet(reasons = setOf(BlockedReason(TemplateRecord.CATEGORY, ProblemState.DELETED))))
 
         compose.onNodeWithText("Edit rule").performClick()
 
-        editedRules shouldContainExactly listOf(RecurringRuleId("r-Rent"))
+        editedRules shouldContainExactly listOf(RuleEditTarget(RecurringRuleId("r-Rent"), null))
     }
 
     @Test
