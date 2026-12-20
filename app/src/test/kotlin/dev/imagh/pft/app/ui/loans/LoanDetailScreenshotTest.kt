@@ -61,9 +61,12 @@ class LoanDetailScreenshotTest {
             entry("t-oct", LocalDate.of(2026, 10, 5)),
         )
 
-    private val phone = entry("t-phone", LocalDate.of(2026, 3, 14), rupees = 72_000, title = "Phone")
-
     private val home = loan(fragment = "1234", before = 36, principalRupees = 5_000_000, rateBps = 855)
+
+    /** A purchase converted into [home], so its row carries the "Converted to EMI" chip as in the app. */
+    private val phone =
+        entry("t-phone", LocalDate.of(2026, 3, 14), rupees = 72_000, title = "Phone", convertedBy = home.meta.id)
+
     private val homeRead = read(home, paid = 48, emis = recent, emiCount = 12)
 
     private fun capture(

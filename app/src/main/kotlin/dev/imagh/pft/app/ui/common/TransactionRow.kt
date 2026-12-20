@@ -56,6 +56,9 @@ private const val META_SEPARATOR = " · "
  * @property semantic [MoneySemantic.Expense], [MoneySemantic.Income] or [MoneySemantic.Transfer].
  * @property needsReview true for an auto-logged entry the user has not confirmed: the row shows a
  *   "Needs review" chip.
+ * @property convertedToEmi true for a purchase that was converted to an EMI loan (slice F): the row shows a
+ *   "Converted to EMI" chip, or, when [needsReview] already holds the one chip slot, says it in the meta line. The
+ *   amount is unchanged; the screens leave the purchase out of their totals.
  * @property tags the names of the tags on the transaction, in the order to show them.
  * @property partOf "of ₹2,000.00": set when [amount] is only the part of the transaction that something (a budget)
  *   counts, so the whole is still visible. It is the last part of the meta line and is spoken once, after the
@@ -76,6 +79,7 @@ data class TransactionRowModel(
     val amount: Paise,
     val semantic: MoneySemantic,
     val needsReview: Boolean = false,
+    val convertedToEmi: Boolean = false,
     val tags: List<String> = emptyList(),
     val partOf: String? = null,
     val onClick: (() -> Unit)? = null,
@@ -94,7 +98,9 @@ data class TransactionRowModel(
  * One transaction row (Cobalt plan D3): a decorative category tile, the title, a "category · account"
  * meta line, optional tag chips, the amount (a [MoneyText]: an expense is neutral with a minus, an
  * income green with a plus, a transfer neutral and unsigned) and, for an unconfirmed auto-logged
- * entry, a "Needs review" [StatusChip]. It draws no background of its own: put it in a
+ * entry, a "Needs review" [StatusChip], or, for a converted purchase, a "Converted to EMI" one. There is **one**
+ * chip slot: a row that is both keeps "Needs review" there and says "Converted to EMI" at the end of its meta
+ * line. It draws no background of its own: put it in a
  * [GroupedSection] row, which is what [DayGroup] does.
  *
  * Named consumers: Home's recent transactions, the Transactions tab, search results, budget detail
@@ -102,13 +108,14 @@ data class TransactionRowModel(
  *
  * **Accessibility.** The row is one node. With an [TransactionRowModel.onClick] it is a button, at
  * least 56dp tall, and either way it speaks one description: the title, the category, the account, the
- * tags, the amount ("Expense, ₹486.00") and the chip once each, in that order. The tile is decorative
+ * tags, the amount ("Expense, ₹486.00") and the chip(s) once each, in that order. The tile is decorative
  * (`CategoryGlyph(name = null)`): the meta already names the category. Nothing is colour-only: the
  * amount carries its sign and direction, and the review state and every tag are words.
  *
  * **Text fit.** Below a font scale of [STACK_FONT_SCALE] the meta line is one line, cut with an ellipsis
  * if the amount leaves it too little room (a heavier sans made "Income · Everyday" wrap and grow the
- * row, K9); nothing is lost to a screen reader, whose description always carries the whole meta. The
+ * row, K9), except a row that says "Converted to EMI" in its meta, which wraps so those words are always seen;
+ * nothing is lost to a screen reader, whose description always carries the whole meta. The
  * title always wraps and never truncates. From [STACK_FONT_SCALE] the amount moves under the tile and
  * the text and takes the row's whole width, and then the meta wraps whole too. Tag chips wrap onto
  * further lines.
@@ -157,15 +164,22 @@ fun TransactionRow(
 
 /**
  * What a screen reader says for the row: the title, the category, the account, each tag, the amount
- * with its direction ("Expense, ₹486.00"), the counted-part words when there are any and the review chip's
- * words, once each, in that order.
+ * with its direction ("Expense, ₹486.00"), the counted-part words when there are any, the review chip's
+ * words and the converted words, once each, in that order. The converted words are spoken whether they are
+ * drawn as the chip or in the meta line: the node speaks them from here alone, never from the drawn text.
  */
 @Composable
 private fun spokenRow(model: TransactionRowModel): String {
     val review = stringResource(R.string.transaction_needs_review)
+    val converted = stringResource(R.string.transaction_converted_to_emi)
     val amount = spokenAmount(model.semantic, model.amount, PaiseFormat.format(model.amount))
     val parts = listOfNotNull(model.title, model.category, model.account) + model.tags + amount
-    val after = listOfNotNull(model.partOf, review.takeIf { model.needsReview })
+    val after =
+        listOfNotNull(
+            model.partOf,
+            review.takeIf { model.needsReview },
+            converted.takeIf { model.convertedToEmi },
+        )
     return (parts + after).joinToString(SPOKEN_SEPARATOR)
 }
 
@@ -181,17 +195,21 @@ private fun RowText(
         color = MaterialTheme.colorScheme.onSurface,
         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
     )
+    // "Needs review" holds the one chip slot, so a converted purchase that needs review says so here, in words.
+    val inMeta = model.convertedToEmi && model.needsReview
+    val converted = stringResource(R.string.transaction_converted_to_emi).takeIf { inMeta }
     Text(
-        listOfNotNull(model.category, model.account, model.partOf).joinToString(META_SEPARATOR),
+        listOfNotNull(model.category, model.account, model.partOf, converted).joinToString(META_SEPARATOR),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodySmall,
-        maxLines = if (singleLineMeta) 1 else Int.MAX_VALUE,
+        // The words in the meta are the only place that says the purchase was converted, so they are never cut.
+        maxLines = if (singleLineMeta && !inMeta) 1 else Int.MAX_VALUE,
         overflow = TextOverflow.Ellipsis,
     )
     if (model.tags.isNotEmpty()) TagChips(model.tags, Modifier.padding(top = PftTheme.spacing.xs))
 }
 
-/** The amount and, under it, the review chip. */
+/** The amount and, under it, the one chip: "Needs review", else "Converted to EMI". */
 @Composable
 private fun RowEnd(
     model: TransactionRowModel,
@@ -203,6 +221,12 @@ private fun RowEnd(
             StatusChip(
                 stringResource(R.string.transaction_needs_review),
                 MoneyTone.Warning,
+                Modifier.padding(top = PftTheme.spacing.xs),
+            )
+        } else if (model.convertedToEmi) {
+            StatusChip(
+                stringResource(R.string.transaction_converted_to_emi),
+                MoneyTone.Neutral,
                 Modifier.padding(top = PftTheme.spacing.xs),
             )
         }

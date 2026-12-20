@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.imagh.pft.app.ui.HostedComposeRule
+import dev.imagh.pft.app.ui.loans.LoanFixtures.entry
 import dev.imagh.pft.app.ui.loans.LoanFixtures.loan
 import dev.imagh.pft.app.ui.loans.LoanFixtures.read
 import dev.imagh.pft.app.ui.recurring.RecurringActions
@@ -129,6 +130,21 @@ class LoanDetailScreenTest {
         compose.onAllNodesWithContentDescription("Progress 15%").assertCountEquals(1)
         compose.onAllNodesWithText("38 of 240 EMIs paid · ₹50,50,000.00 left · last EMI Dec 2042").assertCountEquals(1)
         compose.onAllNodesWithText("Includes 36 EMIs paid before tracking").assertCountEquals(1)
+    }
+
+    @Test
+    fun `a converted purchase row carries the Converted to EMI chip once and an EMI row has none`() {
+        val emi = entry("t-emi", LocalDate.of(2026, 12, 5), title = "Home loan EMI")
+        val purchase =
+            entry("t-phone", LocalDate.of(2026, 3, 14), rupees = 72_000, title = "Phone", convertedBy = home.meta.id)
+        show(state(read(home, paid = 38, emis = listOf(emi), converted = listOf(purchase))))
+
+        compose.onAllNodesWithText("Converted to EMI", useUnmergedTree = true).assertCountEquals(1)
+        val phoneWords = "Phone, Uncategorised, HDFC Savings, Expense, ₹72,000.00, Converted to EMI"
+        compose.onAllNodesWithContentDescription(phoneWords).assertCountEquals(1)
+        compose
+            .onAllNodesWithContentDescription("Home loan EMI, Uncategorised, HDFC Savings, Expense, ₹25,000.00")
+            .assertCountEquals(1)
     }
 
     @Test

@@ -109,6 +109,9 @@ Tap a loan on the Loans list. The screen shows:
 - **EMIs.** The newest 24, newest first, each a row that opens the transaction, and "and 12 earlier" when there are more.
 - **Converted purchase.** A purchase converted into this loan is listed apart, under "Converted purchase"; it is not an EMI
   and counts toward no figure.
+- **In the lists.** In the month list, Home's recent list, search and budget details, a converted purchase carries a
+  **Converted to EMI** label (or says it at the end of its second line when it also needs review). An EMI is an
+  ordinary expense row with no label. See [Transactions](transactions.md).
 - **Close and Reopen.** Closing stops the schedule; reopening resumes it, the dates in between showing as skipped.
 - **Delete** asks nothing: the screen goes back to the list, which shows "Loan deleted" with **Undo**. Undo brings back the
   loan and its schedule (the dates in between are filled in by the next catch-up, never silently). The loan's EMIs stay as

@@ -32,6 +32,7 @@ import dev.imagh.pft.app.ui.HostedComposeRule
 import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.app.ui.theme.ThemePrefs
 import dev.imagh.pft.ledger.category.Category
+import dev.imagh.pft.ledger.loan.LoanDraft
 import dev.imagh.pft.ledger.transaction.LineDraft
 import dev.imagh.pft.ledger.transaction.TransactionDraft
 import dev.imagh.pft.ledger.transaction.TransactionType
@@ -48,6 +49,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 
 /**
  * Home, the dashboard, end to end (slice C C4d): real in-memory Room through [PftNavHost] with a fixed clock
@@ -351,6 +353,32 @@ class HomeFlowTest {
         count("Nov 3, 2026") shouldBe 1
         // The Transactions tab speaks "Net, ..." for a day total; Home's day headers have none.
         compose.onAllNodesWithContentDescription("Net", substring = true).fetchSemanticsNodes().size shouldBe 0
+    }
+
+    @Test
+    fun `a converted purchase in recent shows the Converted to EMI chip once, and the hero leaves it out`() {
+        runBlocking { world.start() }
+        spend(ist(2026, 11, 15, 9), 486, "Big Basket")
+        val phone = spend(ist(2026, 11, 15, 8), 1_200, "Phone", world.travel).transaction.meta.id
+        runBlocking {
+            val loan =
+                kit.loans.create(
+                    LoanDraft(
+                        "HDFC Bank",
+                        "Phone EMI",
+                        emiAmount = Paise(rs(2_500)),
+                        firstEmiDate = LocalDate.of(2026, 12, 5),
+                    ),
+                )
+            kit.loanLinks.markConverted(phone, loan.meta.id)
+        }
+        showHost()
+
+        described("Phone, Travel, HDFC, Expense, ₹1,200.00, Converted to EMI").fetchSemanticsNodes().size shouldBe 1
+        described("Big Basket, Groceries, HDFC, Expense, ₹486.00").fetchSemanticsNodes().size shouldBe 1
+        compose.onAllNodesWithText("Converted to EMI", useUnmergedTree = true).fetchSemanticsNodes().size shouldBe 1
+        // 486 + 1,200 were written, but the converted purchase is not spending: the hero reads only the 486.
+        described("Expense, ₹486.00").fetchSemanticsNodes().size shouldBe 1
     }
 
     @Test

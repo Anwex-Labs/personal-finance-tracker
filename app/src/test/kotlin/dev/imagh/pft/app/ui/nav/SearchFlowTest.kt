@@ -27,6 +27,7 @@ import dev.imagh.pft.app.ui.HostedComposeRule
 import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.app.ui.theme.ThemePrefs
 import dev.imagh.pft.ledger.ids.TransactionId
+import dev.imagh.pft.ledger.loan.LoanDraft
 import dev.imagh.pft.ledger.transaction.TransactionDraft
 import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.money.Paise
@@ -42,6 +43,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Clock
 import java.time.Duration
+import java.time.LocalDate
 
 /**
  * Search end to end (slice C C5b): real in-memory Room and real FTS through [PftNavHost] with a fixed clock. The
@@ -220,6 +222,32 @@ class SearchFlowTest {
         has("Today") shouldBe true
         has("No matches") shouldBe false
         has("Showing the first 500") shouldBe false
+    }
+
+    @Test
+    fun `a converted purchase is still found, with the Converted to EMI chip once and its amount`() {
+        val shopping = seed()
+        runBlocking {
+            val loan =
+                kit.loans.create(
+                    LoanDraft(
+                        "HDFC Bank",
+                        "Shopping EMI",
+                        emiAmount = Paise(rs(2_500)),
+                        firstEmiDate = LocalDate.of(2026, 12, 5),
+                    ),
+                )
+            kit.loanLinks.markConverted(shopping, loan.meta.id)
+        }
+        showHost()
+        openSearch()
+
+        type("notebook")
+        awaitDescription("$shoppingRow, Converted to EMI")
+
+        // The stationery row, not converted, is unchanged; the chip is drawn once, beside the one converted row.
+        hasDescription(stationeryRow) shouldBe true
+        compose.onAllNodesWithText("Converted to EMI", useUnmergedTree = true).fetchSemanticsNodes().size shouldBe 1
     }
 
     @Test

@@ -100,6 +100,19 @@ class ContentScreenshotTest {
 
     @Test
     @Config(qualifiers = "+notnight")
+    fun transactionRowConvertedLight() = capture("transaction-row-converted-light") { TransactionRowConvertedSamples() }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun transactionRowConvertedDark() = capture("transaction-row-converted-dark") { TransactionRowConvertedSamples() }
+
+    @Test
+    @Config(qualifiers = "+notnight")
+    fun transactionRowConvertedLightFont200() =
+        capture("transaction-row-converted-light-2x", fontScale = 2f) { TransactionRowConvertedSamples() }
+
+    @Test
+    @Config(qualifiers = "+notnight")
     fun dayGroupLight() = capture("day-group-light") { DayGroupSamples() }
 
     @Test

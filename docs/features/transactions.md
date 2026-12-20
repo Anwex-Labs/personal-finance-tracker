@@ -41,6 +41,12 @@ the [Filters](#filters).
   - A transaction with no title shows its category's name instead (or "Expense" or "Income" if it has no
     single category).
   - An entry that came in automatically and that you have not confirmed shows a **Needs review** label.
+  - A purchase you converted to an EMI shows a **Converted to EMI** label. A row has room for one label: if it also needs
+    review, **Needs review** keeps the label and "Converted to EMI" is said at the end of its second line, which then
+    wraps to as many lines as it needs. The EMIs themselves (the instalments of a loan) get no label, and a transfer never does.
+  - The label shows wherever the row does: this list, Home's recent list, search, a loan's detail and a budget's detail.
+    The label follows the conversion, so it stays even if you later delete the loan. A converted purchase is not in the
+    month's Expense total or the day totals (it is no longer spending); an EMI is.
 - **An empty month** says "No transactions this month" under the banner, with the totals at zero (with a filter on,
   see [Filters](#filters)).
 - **Your month is remembered.** If you look at September, go to Accounts and come back, the tab is still on
@@ -56,7 +62,8 @@ the [Filters](#filters).
 - Each banner line is read once, with its word first: "Expense, ₹2,050.00", "Income, ₹30,000.00", "Net,
   ₹27,950.00" or "Net, minus ₹300.00". The arrows are decoration.
 - Each transaction row is read as one item: the title, the category, the account, the tags, the amount with
-  its direction ("Expense, ₹486.00") and "Needs review" if it applies.
+  its direction ("Expense, ₹486.00"), "Needs review" if it applies and then "Converted to EMI" if it applies, each said once
+  whether it is drawn as the label or at the end of the second line.
 
 ### Large text and small screens
 

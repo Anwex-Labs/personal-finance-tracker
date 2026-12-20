@@ -17,6 +17,7 @@ import dev.imagh.pft.app.ui.transactions.EntryFixtures.transfer
 import dev.imagh.pft.app.ui.transactions.EntryFixtures.txn
 import dev.imagh.pft.ledger.ids.AccountId
 import dev.imagh.pft.ledger.ids.CategoryId
+import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.query.LedgerEntry
 import dev.imagh.pft.ledger.transaction.Direction
 import dev.imagh.pft.ledger.transaction.TransactionType
@@ -306,5 +307,42 @@ class TransactionRowMapperTest {
         val refused = runCatching { mapShown(transfer(), Paise(1_00)) }.exceptionOrNull()
 
         (refused is IllegalArgumentException) shouldBe true
+    }
+
+    @Test
+    fun `a converted purchase is flagged and keeps its amount`() {
+        val row = map(single(txn(amount = 48_600, neutralisedByLoanId = LoanId("l-phone"))))
+
+        row.convertedToEmi shouldBe true
+        row.amount shouldBe Paise(48_600)
+        row.semantic shouldBe MoneySemantic.Expense
+        row.needsReview shouldBe false
+    }
+
+    @Test
+    fun `an EMI and an ordinary expense are not flagged`() {
+        map(single(txn(loanId = LoanId("l-home")))).convertedToEmi shouldBe false
+        map(single(txn())).convertedToEmi shouldBe false
+    }
+
+    @Test
+    fun `a converted purchase whose loan is not in any lookup is still flagged`() {
+        // The neutralisation is the fact: nothing on the row needs the loan's name, so a deleted loan cannot hide it.
+        map(single(txn(neutralisedByLoanId = LoanId("l-deleted")))).convertedToEmi shouldBe true
+    }
+
+    @Test
+    fun `an unverified converted purchase is flagged for both states`() {
+        val row = map(single(txn(state = TxnState.UNVERIFIED, neutralisedByLoanId = LoanId("l-phone"))))
+
+        row.needsReview shouldBe true
+        row.convertedToEmi shouldBe true
+    }
+
+    @Test
+    fun `a converted purchase shown as a counted part stays flagged`() {
+        val entry = single(txn(amount = 2_000_00, neutralisedByLoanId = LoanId("l-phone")))
+
+        mapShown(entry, Paise(500_00)).convertedToEmi shouldBe true
     }
 }
