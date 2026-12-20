@@ -22,9 +22,10 @@ rules yet". The **Add rule** button opens the form (see below).
   has the rule's name, "Due Dec 1" and its amount, and a chip: **Overdue** (a date before today) or **Today**.
   A rule with several waiting dates has one row per date.
 - **Active.** Every active rule, with "Every month · next Jan 1 · adds automatically" (or "asks you"), a
-  **Subscription** badge for a subscription, and its amount. A rule with no date left reads "Every month · no more
+  **Subscription** badge for a subscription (or **EMI** for a loan's EMI rule), and its amount. A rule with no date left reads "Every month · no more
   dates". A rule with a date waiting is in both lists.
-- **Paused and cancelled (n).** Collapsed; tap to open. Rows read "Paused since Nov 3" or "Cancelled".
+- **Paused and cancelled (n).** Collapsed; tap to open. Rows read "Paused since Nov 3" or "Cancelled"; an EMI rule says "EMI" in that line, since the chip slot holds
+  the status.
 
 Tap any row (under Needs you, Active, or Paused and cancelled) to open that rule's detail.
 
@@ -46,7 +47,9 @@ If the date was already handled meanwhile (for example from another place), the 
 
 ## Adding and editing a rule
 
-**Add rule** opens a form; **Edit rule** on a blocked date's sheet opens the same form for that rule.
+**Add rule** opens a form; **Edit rule** on a blocked date's sheet opens the same form for that rule. For an EMI rule
+(see *EMI rules* below) **Edit rule** opens its loan's form instead, from the Recurring list, Home and the rule's
+detail alike.
 
 - **Kind.** Repeating or Subscription. A subscription is always an expense and its name field reads "Provider".
 - **Type.** Expense, Income or Transfer (not shown for a subscription). A transfer has "From account" and "To
@@ -74,7 +77,7 @@ shows a fixed "Couldn't save. Try again." and keeps what you typed; it never rep
 Opening a rule shows its name (a subscription's provider), a line under it ("Every month · next Jan 1", "Paused
 since Nov 3" or "Stopped since Nov 3") and its amount. Below:
 
-- **Status** in words: "Subscription" for a subscription, and "Active", "Paused" or "Cancelled". (The "since" date
+- **Status** in words: an "EMI" chip beside it for a loan's EMI rule, "Subscription" for a subscription, and "Active", "Paused" or "Cancelled". (The "since" date
   is the line under the name; the chip says only the state.)
 - **Needs attention** when something the rule uses can no longer be used, for example "Needs attention: account
   archived". Edit the rule to fix it.
@@ -108,6 +111,16 @@ the list with a fixed "That rule no longer exists" notice.
 
 A transaction a rule added can be deleted from its own detail; the rule's Dates then read "Added, then deleted"
 once the rule is read again. There is no Undo for that on the rule's detail.
+
+## EMI rules
+
+A loan's schedule (see `loans-and-emis.md`) is an EMI rule. It lists in Recurring like any rule, with an **EMI**
+badge, and its detail shows an **EMI** chip beside the status. Confirm, Skip, Pause, Resume and Cancel work as for
+any rule. Two things differ, because the loan owns the rule:
+
+- **Edit** opens the loan's form, not the rule form. The rule form never offers EMI as a kind.
+- There is no **Delete rule**: the rule is deleted only by deleting its loan. A cancelled EMI rule has no menu at
+  the top at all (nothing is left in it: no Cancel, no Delete).
 
 ## A rule's history
 
