@@ -24,8 +24,9 @@
     <string name="money_budget_under">Under budget</string>
     <string name="money_budget_near_limit">Budget near its limit</string>
     <string name="money_budget_over">Over budget</string>
-    <!-- Transaction rows and day groups (TransactionRow, DayGroup): the review chip and the day headers. -->
+    <!-- Transaction rows and day groups (TransactionRow, DayGroup): the review and converted chips and the day headers. -->
     <string name="transaction_needs_review">Needs review</string>
+    <string name="transaction_converted_to_emi">Converted to EMI</string>
     <string name="day_today">Today</string>
     <string name="day_yesterday">Yesterday</string>
     <!-- Transaction row words that are not data (TransactionRowMapper): the item count, a line with no category, a name that is missing. -->

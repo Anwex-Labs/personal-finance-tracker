@@ -99,6 +99,19 @@ private val Tagged =
         tags = listOf("Holiday", "Reimbursable"),
     )
 
+private val Converted =
+    Swiggy.copy(
+        title = "iPhone 16",
+        glyph = GlyphSource.Symbol(PftSymbol.SHOPPING_BAG),
+        colourKey = "violet",
+        category = "Shopping",
+        account = "HDFC card",
+        amount = Paise(7_990_000),
+        convertedToEmi = true,
+    )
+
+private val ConvertedNeedsReview = Converted.copy(title = "Fridge", amount = Paise(4_250_000), needsReview = true)
+
 /**
  * `TransactionRow` with fake data: an expense, an income, a transfer (no category), an unconfirmed
  * auto-logged entry with the "Needs review" chip, and a row with tag chips, in one island. The single
@@ -109,6 +122,18 @@ private val Tagged =
 internal fun TransactionRowSamples() {
     GroupedSection {
         listOf(Swiggy, Salary, Transfer, NeedsReview, Tagged).forEach { model -> row { TransactionRow(model) } }
+    }
+}
+
+/**
+ * `TransactionRow` for a purchase converted to an EMI (slice F7b), with fake data: the plain converted row with its
+ * "Converted to EMI" chip, and one that also needs review, where "Needs review" keeps the chip and "Converted to EMI"
+ * moves into the meta line. Its own sample, so the original [TransactionRowSamples] goldens stay as they are.
+ */
+@Composable
+internal fun TransactionRowConvertedSamples() {
+    GroupedSection {
+        listOf(Swiggy, Converted, ConvertedNeedsReview).forEach { model -> row { TransactionRow(model) } }
     }
 }
 
@@ -130,6 +155,14 @@ internal fun DayGroupSamples() {
 @Composable
 internal fun TransactionRowPreview() {
     PftTheme(ThemePrefs(dynamicColor = false)) { Surface(color = PftTheme.surfaces.canvas) { TransactionRowSamples() } }
+}
+
+@PreviewLightDark
+@Composable
+internal fun TransactionRowConvertedPreview() {
+    PftTheme(ThemePrefs(dynamicColor = false)) {
+        Surface(color = PftTheme.surfaces.canvas) { TransactionRowConvertedSamples() }
+    }
 }
 
 @PreviewLightDark

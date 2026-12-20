@@ -64,6 +64,7 @@ class TransactionRowTest {
         amount: Paise = Paise(48_600),
         semantic: MoneySemantic = MoneySemantic.Expense,
         needsReview: Boolean = false,
+        convertedToEmi: Boolean = false,
         tags: List<String> = emptyList(),
         partOf: String? = null,
         onClick: (() -> Unit)? = null,
@@ -76,6 +77,7 @@ class TransactionRowTest {
         amount = amount,
         semantic = semantic,
         needsReview = needsReview,
+        convertedToEmi = convertedToEmi,
         tags = tags,
         partOf = partOf,
         onClick = onClick,
@@ -210,6 +212,45 @@ class TransactionRowTest {
     }
 
     @Test
+    fun `a converted purchase shows the Converted to EMI chip once and leaves the meta alone`() {
+        show(model(convertedToEmi = true))
+        compose.onAllNodes(hasText("Converted to EMI"), useUnmergedTree = true).assertCountEquals(1)
+        text("Dining out · HDFC card").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a converted purchase speaks the converted words once, after the amount`() {
+        show(model(convertedToEmi = true))
+        assertEquals(
+            listOf("Swiggy, Dining out, HDFC card, Expense, ₹486.00, Converted to EMI"),
+            spoken(),
+        )
+    }
+
+    @Test
+    fun `an unverified converted purchase keeps Needs review as the chip and says converted in the meta`() {
+        show(model(needsReview = true, convertedToEmi = true))
+        text("Needs review").assertIsDisplayed()
+        compose.onAllNodes(hasText("Converted to EMI"), useUnmergedTree = true).assertCountEquals(0)
+        text("Dining out · HDFC card · Converted to EMI").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an unverified converted purchase speaks each state once`() {
+        show(model(needsReview = true, convertedToEmi = true, partOf = "of ₹486.00"))
+        assertEquals(
+            listOf("Swiggy, Dining out, HDFC card, Expense, ₹486.00, of ₹486.00, Needs review, Converted to EMI"),
+            spoken(),
+        )
+    }
+
+    @Test
+    fun `no converted words without the flag`() {
+        show(model())
+        compose.onAllNodes(hasText("Converted to EMI", substring = true), useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test
     fun `tags are text chips`() {
         show(model(tags = listOf("Travel", "Work")))
         text("Travel").assertIsDisplayed()
@@ -288,6 +329,26 @@ class TransactionRowTest {
         val layout = text(meta).layout()
         assertEquals(meta.length, layout.getLineEnd(layout.lineCount - 1, visibleEnd = false))
         assertFalse("the meta was ellipsized", (0 until layout.lineCount).any { layout.isLineEllipsized(it) })
+    }
+
+    @Test
+    fun `at normal size the meta that ends with Converted to EMI wraps whole instead of being cut`() {
+        val account = "Household savings account"
+        show(model(account = account, needsReview = true, convertedToEmi = true), widthDp = 300)
+        val meta = "Dining out · $account · Converted to EMI"
+        val layout = text(meta).layout()
+        assertTrue("lines ${layout.lineCount}", layout.lineCount > 1)
+        assertEquals(meta.length, layout.getLineEnd(layout.lineCount - 1, visibleEnd = false))
+        assertFalse("the meta was ellipsized", (0 until layout.lineCount).any { layout.isLineEllipsized(it) })
+    }
+
+    @Test
+    fun `at normal size any other meta stays on one line and is cut with an ellipsis`() {
+        val account = "Household savings account and the rest of its long name"
+        show(model(account = account, needsReview = true), widthDp = 300)
+        val layout = text("Dining out · $account").layout()
+        assertEquals(1, layout.lineCount)
+        assertTrue("the meta was not cut", layout.isLineEllipsized(0))
     }
 
     @Test

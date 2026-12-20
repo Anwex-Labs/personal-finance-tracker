@@ -136,13 +136,16 @@ internal object LoanFixtures {
 
     /**
      * One EMI (or converted purchase) as a ledger row: an expense of [rupees] from [bank] on [date] at noon UTC,
-     * titled [title], with no category. Real model values through `EntryFixtures`, for the goldens.
+     * titled [title], with no category. Real model values through `EntryFixtures`, for the goldens. [convertedBy]
+     * makes it a purchase converted into that loan (its row carries the "Converted to EMI" chip); null leaves it
+     * unlinked, as the EMIs and the existing goldens' purchase are.
      */
     fun entry(
         id: String,
         date: LocalDate,
         rupees: Long = 25_000,
         title: String = "Home loan EMI",
+        convertedBy: LoanId? = null,
     ): LedgerEntry.Single =
         EntryFixtures.single(
             EntryFixtures.txn(
@@ -151,6 +154,7 @@ internal object LoanFixtures {
                 account = bank,
                 title = title,
                 occurredAt = date.atTime(12, 0).toInstant(ZoneOffset.UTC),
+                neutralisedByLoanId = convertedBy,
             ),
             EntryFixtures.line(id, category = null, amount = rupees * 100),
         )
