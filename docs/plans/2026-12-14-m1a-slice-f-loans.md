@@ -418,6 +418,15 @@ Planned in [`2026-12-17-m1a-slice-f-emi-anchor-day.md`](2026-12-17-m1a-slice-f-e
 - **Red:** `TransactionRowMapperTest`: a converted purchase gets the chip and keeps its amount; an EMI gets none; an unverified converted purchase keeps "Needs review" as the chip and says "Converted to EMI" in its meta line; TalkBack reads the state once. `TransactionsTabFlowTest`: the row shows the chip and the banner excludes it; Home Recent and search show the chip.
 - **Green:** `TransactionRowMapper` (`:110` neighbour), `TransactionRowTexts`; re-record only the affected goldens.
 - **Phases:** state; goldens; docs.
+- **As built (F7b):** status **built** (full `check` count: see PR).
+  - **Flag.** `TransactionRowModel.convertedToEmi`, set by `TransactionRowMapper.single()` from `neutralisedByLoanId != null` with no loan lookup, so a purchase whose loan was deleted is still marked; an EMI (`loanId`) gets no chip; a transfer is never flagged.
+  - **One chip slot.** "Needs review" (warning) keeps it; otherwise "Converted to EMI" is a neutral `StatusChip`. A row that is both says "Converted to EMI" at the end of its meta line. TalkBack speaks the converted state once, after "Needs review", whether drawn as chip or in meta.
+  - **Deviation.** The plan named `RowTexts`/`TransactionRowTexts`; not needed: the flag is a model field and the composable owns the words (string `transaction_converted_to_emi`).
+  - **Meta wraps for that row.** The both-states meta line wraps (3 lines at 1x) instead of staying one line with an ellipsis, because the 1x golden showed the added words truncated away. Every other row's meta stays one line.
+  - **Consumers for free.** Month list, Home Recent, search, loan detail (EMIs and "Converted purchase") and budget detail; the banner and day totals already excluded converted purchases (F3b) and include EMIs.
+  - **Goldens.** 3 new (`transaction-row-converted-{light,dark,light-2x}`); `loan-detail-converted-light` re-recorded (its fixture now flags the Phone row, so it shows the chip; owner reviews the `_compare.png`).
+  - **Tests.** Flow tests count the chip with `useUnmergedTree = true` (the row uses `clearAndSetSemantics`).
+  - **Forward notes.** F8 (EMI rules in the Recurring screens) is next.
 
 ### Step F8 — EMI rules in the Recurring screens. Uses FD9, FD13
 - **Red:** `RecurringFlowTest`: an EMI rule lists with the "EMI" badge; its detail has no Delete and its Edit opens the loan form; confirm and skip work as for any rule. `RecurringRowMapperTest`: badge per kind.
