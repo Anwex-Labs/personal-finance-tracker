@@ -1,5 +1,6 @@
 package dev.imagh.pft.app.ui.transactions
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -10,6 +11,7 @@ import dev.imagh.pft.app.log.EntityAction
 import dev.imagh.pft.app.log.EntityKind
 import dev.imagh.pft.app.log.LogEvent
 import dev.imagh.pft.app.log.SafeLog
+import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.TransactionId
 import dev.imagh.pft.ledger.validation.LedgerError
 import kotlinx.coroutines.CancellationException
@@ -36,6 +38,10 @@ import java.time.ZoneOffset
  * @property zone the user's zone, for the history's times.
  * @property busy a delete or verify is under way (the screen dims its buttons).
  * @property failedAction the action that failed unexpectedly (a fixed message is shown), or null.
+ * @property loanFact the "Loan" fact (an EMI of a loan, or converted into one), or null when there is no link.
+ * @property loanChoices the open loans Link and Convert offer; empty when the transaction offers neither.
+ * @property refusal the string resource of a fixed message about a loan action core refused because the screen was
+ *   stale (the loan is gone, the transaction is already linked, or it is not an expense), or null.
  * @property deleted the id that was deleted: the screen leaves and hands it to the screen it returns to, which
  *   offers Undo. Set once, after the write.
  */
@@ -49,11 +55,15 @@ internal data class TransactionDetailUiState(
     val busy: Boolean = false,
     val failedAction: EntityAction? = null,
     val deleted: String? = null,
+    val loanFact: LoanFact? = null,
+    val loanChoices: List<LoanChoice> = emptyList(),
+    @StringRes val refusal: Int? = null,
 )
 
 /**
- * One transaction's detail (slice C D10): its facts, items and history, and the three things to do with it:
- * Delete (with Undo, offered by the screen it returns to), Mark verified, and (through navigation) Edit and Split.
+ * One transaction's detail (slice C D10): its facts, items and history, and the things to do with it: Delete (with
+ * Undo, offered by the screen it returns to), Mark verified, (through navigation) Edit and Split, and, for an expense,
+ * the loan actions (F7a).
  * It reads through [DetailStore] only: core services and the audit trail, nothing else.
  *
  * - **The id is untrusted text** (a navigation argument): a missing, blank, unknown or deleted one ends in
@@ -65,6 +75,13 @@ internal data class TransactionDetailUiState(
  *   the screen can leave; it is audited by core. A transaction already gone ends in not-found.
  * - **Mark verified** is offered only for an unverified expense or income ([TransactionDetail.canVerify]); anywhere
  *   else it does nothing. It is audited by core.
+ * - **Loan actions (F7a).** [linkToLoan], [convertToEmi] and [unlinkFromLoan] go through `LoanLinks` (the only writer
+ *   of a transaction's loan fields), each one audited update, and only when [TransactionDetail.loanActions] offers it
+ *   (an income, a transfer leg or an already linked expense is ignored; Unlink of an unlinked one is core's no-op).
+ *   The loan id is the picker's choice but is still untrusted text: core judges it. What core refuses because the
+ *   screen is stale is **an answer, not a failure**: nothing is logged, and [TransactionDetailUiState.refusal] holds
+ *   its fixed message (the loan is gone, "Unlink it from its loan first", "Only an expense can be linked to a loan");
+ *   the screen then reads again.
  * - **Failures.** An unexpected exception leaves the screen as it was, sets [TransactionDetailUiState.failedAction]
  *   (a fixed message) and logs one enum-only `entity_action_failed kind=TRANSACTION` line; a cancellation is
  *   rethrown. No id, title, note or amount is ever logged or shown in an error.
@@ -88,74 +105,109 @@ internal class TransactionDetailViewModel(
     val state: StateFlow<TransactionDetailUiState> = mutableState.asStateFlow()
 
     init {
-        reload()
-    }
-
-    /** Reads the transaction again. */
-    fun reload() {
         viewModelScope.launch { serial.withLock { refresh() } }
     }
 
     /** The screen resumed: reads again, except for the first resume after creation. Main thread only. */
     fun onResume() {
-        if (creationReadCoversResume) creationReadCoversResume = false else reload()
+        if (creationReadCoversResume) {
+            creationReadCoversResume = false
+        } else {
+            viewModelScope.launch { serial.withLock { refresh() } }
+        }
     }
 
     /** Deletes the transaction; the screen then leaves with [TransactionDetailUiState.deleted]. Main thread only. */
-    fun delete() {
-        val id = begin { true } ?: return
-        perform(EntityAction.DELETE) {
+    fun delete() =
+        perform(EntityAction.DELETE) { id ->
             store.delete(id)
             mutableState.update { it.copy(busy = false, deleted = id.value) }
         }
-    }
 
     /** Marks the transaction verified, if it is unverified (otherwise nothing happens). Main thread only. */
-    fun verify() {
-        val id = begin { it.canVerify } ?: return
-        perform(EntityAction.VERIFY) {
+    fun verify() =
+        perform(EntityAction.VERIFY, { it.canVerify }) { id ->
             store.verify(id)
             refresh()
         }
-    }
-
-    /** The screen showed the failure message. */
-    fun failureShown() = mutableState.update { it.copy(failedAction = null) }
 
     /**
-     * Starts an action if the transaction is loaded, was not deleted already and [allowed] agrees: marks the screen
-     * busy (its buttons go dim) and returns the id; otherwise returns null and the call is ignored. Main thread only.
+     * Makes the expense an EMI of loan [loanId] (untrusted text, judged by core), if it offers
+     * [EntityAction.LINK_LOAN]; otherwise nothing happens. Main thread only.
      */
-    private fun begin(allowed: (TransactionDetail) -> Boolean): TransactionId? {
-        val current = mutableState.value
-        val detail = current.detail
-        if (detail == null || current.deleted != null || !allowed(detail)) return null
-        mutableState.value = current.copy(busy = true, failedAction = null)
-        return TransactionId(detail.id)
-    }
+    fun linkToLoan(loanId: String) =
+        perform(EntityAction.LINK_LOAN, { EntityAction.LINK_LOAN in it.loanActions }) { id ->
+            store.link(id, LoanId(loanId))
+            refresh()
+        }
 
+    /**
+     * Marks the expense as converted into loan [loanId] (untrusted text, judged by core), if it offers
+     * [EntityAction.CONVERT]; otherwise nothing happens. Main thread only.
+     */
+    fun convertToEmi(loanId: String) =
+        perform(EntityAction.CONVERT, { EntityAction.CONVERT in it.loanActions }) { id ->
+            store.convert(id, LoanId(loanId))
+            refresh()
+        }
+
+    /**
+     * Clears the transaction's loan link, an EMI's or a conversion's. Not gated by [TransactionDetail.loanActions]:
+     * core's unlink of a transaction with no link writes nothing, so a stale or stray call is harmless.
+     */
+    fun unlinkFromLoan() =
+        perform(EntityAction.UNLINK_LOAN) { id ->
+            store.unlink(id)
+            refresh()
+        }
+
+    /** The screen showed the failure message or the refusal message. */
+    fun failureShown() = mutableState.update { it.copy(failedAction = null, refusal = null) }
+
+    /**
+     * Runs [write] for [action] one at a time with the reads, if the transaction is loaded, was not deleted already
+     * and [allowed] agrees with it: marks the screen busy (its buttons go dim); otherwise the call is ignored. A
+     * refusal core makes because the screen is stale is shown as its fixed message, any other exception as the
+     * action's failure message. Main thread only.
+     */
     private fun perform(
         action: EntityAction,
-        write: suspend () -> Unit,
+        allowed: (TransactionDetail) -> Boolean = { true },
+        write: suspend (TransactionId) -> Unit,
     ) {
+        val current = mutableState.value
+        val detail = current.detail
+        if (detail == null || current.deleted != null || !allowed(detail)) return
+        mutableState.value = current.copy(busy = true, failedAction = null, refusal = null)
         viewModelScope.launch {
             serial.withLock {
                 try {
-                    write()
-                } catch (_: LedgerError.Deleted) {
-                    // Deleted meanwhile (another path): the screen leaves with "no longer exists".
-                    mutableState.update { it.copy(busy = false, notFound = true) }
+                    write(TransactionId(detail.id))
                 } catch (cancelled: CancellationException) {
                     throw cancelled
+                } catch (rule: LedgerError) {
+                    val answer = mutableState.value.refusedBy(rule)
+                    if (answer == null) {
+                        failed(action)
+                    } else {
+                        mutableState.value = answer
+                        // A stale screen is read again, so what it offers is true (unless the transaction is gone).
+                        if (!answer.notFound) refresh()
+                    }
                 } catch (_: Exception) {
                     // Deliberately broad: whatever went wrong, the user can retry, and each write is one audited
                     // transaction so nothing partial exists. The exception is dropped on purpose: logs and
                     // screens must not carry its text (SEC-5).
-                    SafeLog.event(LogEvent.EntityActionFailed(EntityKind.TRANSACTION, action))
-                    mutableState.update { it.copy(busy = false, failedAction = action) }
+                    failed(action)
                 }
             }
         }
+    }
+
+    /** Shows [action]'s fixed failure message and logs the enums only. */
+    private fun failed(action: EntityAction) {
+        SafeLog.event(LogEvent.EntityActionFailed(EntityKind.TRANSACTION, action))
+        mutableState.update { it.copy(busy = false, failedAction = action) }
     }
 
     private suspend fun refresh() {
@@ -163,7 +215,15 @@ internal class TransactionDetailViewModel(
         val read = rawId?.let { store.read(it) }
         mutableState.update {
             if (read == null) {
-                it.copy(loaded = true, notFound = true, detail = null, busy = false, zone = zone)
+                it.copy(
+                    loaded = true,
+                    notFound = true,
+                    detail = null,
+                    loanFact = null,
+                    loanChoices = emptyList(),
+                    busy = false,
+                    zone = zone,
+                )
             } else {
                 it.copy(
                     loaded = true,
@@ -171,6 +231,8 @@ internal class TransactionDetailViewModel(
                     detail = read.detail,
                     names = read.names,
                     history = read.history,
+                    loanFact = read.loanFact,
+                    loanChoices = read.loanChoices,
                     busy = false,
                     zone = zone,
                 )
@@ -204,6 +266,7 @@ internal class TransactionDetailViewModel(
                                 services.recordNames,
                                 services.budgetNames,
                             ),
+                            DetailLoans(services.loanLinks, services.loans, services.loanOverview),
                         )
                     TransactionDetailViewModel(store, clock, rawId)
                 }

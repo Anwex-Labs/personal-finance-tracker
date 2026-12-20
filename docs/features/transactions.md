@@ -27,7 +27,9 @@ the [Filters](#filters).
 - **The totals banner.** Three lines for the month you are looking at: **Expense** (shown with a minus),
   **Income** (shown with a plus, in green) and **Net**, which is income minus expense. A net below zero is
   shown with a minus and is not red: only a negative account balance or a budget you have gone over is red.
-  A transfer between your own accounts is in none of the three.
+  A transfer between your own accounts is in none of the three. Neither is a **purchase converted to an EMI loan**
+  (its EMIs count instead), and Home's hero and each day's net leave it out too; the row itself stays visible in the
+  month list, in search and in Recent, and unlinking it puts it back in the totals.
 - **The days.** Under the banner, each day that has transactions is a block, newest first: the day is
   written "Today", "Yesterday" or as a date, with that day's net total at the end of its heading, and its
   transactions are listed inside it.
@@ -39,6 +41,12 @@ the [Filters](#filters).
   - A transaction with no title shows its category's name instead (or "Expense" or "Income" if it has no
     single category).
   - An entry that came in automatically and that you have not confirmed shows a **Needs review** label.
+  - A purchase you converted to an EMI shows a **Converted to EMI** label. A row has room for one label: if it also needs
+    review, **Needs review** keeps the label and "Converted to EMI" is said at the end of its second line, which then
+    wraps to as many lines as it needs. The EMIs themselves (the instalments of a loan) get no label, and a transfer never does.
+  - The label shows wherever the row does: this list, Home's recent list, search, a loan's detail and a budget's detail.
+    The label follows the conversion, so it stays even if you later delete the loan. A converted purchase is not in the
+    month's Expense total or the day totals (it is no longer spending); an EMI is.
 - **An empty month** says "No transactions this month" under the banner, with the totals at zero (with a filter on,
   see [Filters](#filters)).
 - **Your month is remembered.** If you look at September, go to Accounts and come back, the tab is still on
@@ -54,7 +62,8 @@ the [Filters](#filters).
 - Each banner line is read once, with its word first: "Expense, ₹2,050.00", "Income, ₹30,000.00", "Net,
   ₹27,950.00" or "Net, minus ₹300.00". The arrows are decoration.
 - Each transaction row is read as one item: the title, the category, the account, the tags, the amount with
-  its direction ("Expense, ₹486.00") and "Needs review" if it applies.
+  its direction ("Expense, ₹486.00"), "Needs review" if it applies and then "Converted to EMI" if it applies, each said once
+  whether it is drawn as the label or at the end of the second line.
 
 ### Large text and small screens
 
@@ -181,6 +190,13 @@ Tap a row, on the Transactions tab or on Home, to open that transaction. The tab
 - **Items.** Only a transaction with more than one item has an **Items** section: one row per item, "Item 2 ·
   Stationery", with its tags and note under it and its amount at the end. A transaction with one item instead
   offers **Split into items**, which opens the form with its items section (a transfer is never itemised).
+- **Loan.** For an expense linked to a loan: "EMI · Home loan" or "Converted to EMI · iPhone EMI", after the Budgets;
+  tap it to open the loan. The **More options** menu (top right, expenses only) has **Link to a loan**, **Converted to
+  EMI** and **Unlink from loan**, and the pickers offer **New loan from this purchase**; see *Loan actions on a
+  transaction* in `loans-and-emis.md`. A deleted loan reads "deleted loan" and is not tappable. An expense that is linked
+  or converted cannot be changed to an Income in the edit form. History reads "Linked to loan Home loan", "Unlinked from
+  loan", "Converted to EMI · iPhone EMI" or "Conversion undone". If the screen is out of date the loan actions answer
+  "Unlink it from its loan first" or "Only an expense can be linked to a loan".
 - **Mark verified.** Offered only when a transaction has not been confirmed yet (one logged automatically, from a
   later release). Tapping it confirms it; the change is recorded in the history. A transfer cannot be marked here.
 - **Added by.** "Added by Akash on Pixel · Entered by hand": who created it, on which phone, and where it came from

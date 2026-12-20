@@ -38,7 +38,7 @@ This plan reviews them against the code and is the **one** document an agent is 
 **Out of scope.**
 - **M1b and later:** discovering loans from SMS or email and resolving them by lender + fragment (AD-2, AD-5); matching an incoming EMI debit to the schedule (LN-4 second sentence, R-4, X-3); outstanding amounts from statements as balance observations (LN-3 second sentence, L-10); notifications.
 - **Not built:** amortisation (outstanding principal, interest split, prepayment maths; M1a §3.2 item 7); person-to-person lending (PRD §2 non-goal); a loan as an account type (M1a Q1); a Loan chip in the transaction add form or the transaction filter (§12 Q6); loans in the Cashew import (slice I); statistics (roadmap R-5).
-- **Slice G:** goals (v10).
+- **Slice G:** goals (v11; v10 is F5d's `recurring_rule.anchor_day`).
 
 ## 2. Current state
 
@@ -112,8 +112,8 @@ This plan reviews them against the code and is the **one** document an agent is 
 - `TransactionService.edit` keeps both fields (its `old.copy` does not name them) and, **before** the copy, refuses `valid.type != EXPENSE` while either is set with the new `LedgerError.LoanLinked` ("Unlink it from its loan first"). No new parameter or function.
 - `TransferService` never sets them; delete and restore leave them as they are.
 
-**FD5 — `LoanLinks(runner, writer, transactions: TransactionRepository, loans: LoanRepository)`** in `loan/`, the only writer of the two fields:
-- `linkEmi(transactionId, loanId, source: AuditSource = MANUAL)`, `markConverted(transactionId, loanId)`, `unlink(transactionId)`. Each is one `runner.inTransaction` and one audited UPDATE of the transaction (entity `ledger_transaction`), through `writer.update(transactions, id, source) { it.copy(...) }`; amount, lines and payment facts are untouched, so the sum invariant is not in play.
+**FD5 — `LoanLinks(writer, transactions: TransactionRepository, loans: LoanRepository)`** (three parameters; built in F3a, see its "As built") in `loan/`, the only writer of the two fields:
+- `linkEmi(transactionId, loanId, source: AuditSource = MANUAL)`, `markConverted(transactionId, loanId)`, `unlink(transactionId)`. Each is one audited UPDATE of the transaction (all checks run inside the writer's one transaction, so no `runner`) (entity `ledger_transaction`), through `writer.update(transactions, id, source) { it.copy(...) }`; amount, lines and payment facts are untouched, so the sum invariant is not in play.
 - Rules: the transaction is live (`NotFound`/`Deleted`); a transfer leg is `IsTransfer`; an income is the new `LedgerError.NotLinkable` ("Only an expense can be linked to a loan"); the loan is live (`NotFound`/`Deleted`; a **closed** loan may be linked, for a last EMI recorded late); `linkEmi` on a converted purchase and `markConverted` on an EMI are `LoanLinked`; the same link again is a no-op (nothing written); linking to another loan moves it (one UPDATE); `unlink` of an unlinked transaction is a no-op.
 - `source` exists so catch-up can audit an unattended link as `RECURRING`; KDoc says only `:core:recurring` passes anything but MANUAL.
 - `LedgerTransaction`'s KDoc is amended: `TransactionService` and `TransferService` write the payment facts and lines; `LoanLinks` writes only the two link fields.
@@ -170,7 +170,7 @@ This plan reviews them against the code and is the **one** document an agent is 
 
 **FD15 — Configuration (CLAUDE.md §3.5).** Static limits are typed constants in `LoanLimits` (ledger README): `MAX_TENURE_MONTHS = 600`, `MAX_RATE_BPS = 10_000`, `DETAIL_ROWS = 24`. Per-loan values and the schedule's mode are DB data, audited. No new setting.
 
-**FD16 — Errors and logs.** New `LedgerError`s: `LoanLinked`, `NotLinkable` (F3a), `ManagedByLoan` (F2), each mapped in `LedgerErrorMapping.kt` with a string in the PR that adds it (digest `data-and-core.md`). `LogEvent.EntityKind.LOAN`; `EntityAction.CLOSE`, `REOPEN`, `LINK_LOAN`, `UNLINK_LOAN`, `CONVERT` (numbers and enums only), added by the PR that first emits them, with `LogEventShapeTest` samples.
+**FD16 — Errors and logs.** New `LedgerError`s: `LoanLinked`, `NotLinkable` (F3a), `ManagedByLoan` (F2), each mapped in `LedgerErrorMapping.kt` (digest `data-and-core.md`); a form-level error maps to `null` and its string comes with the first UI that can show it (see the F2 and F3a "As built" notes). `LogEvent.EntityKind.LOAN`; `EntityAction.CLOSE`, `REOPEN`, `LINK_LOAN`, `UNLINK_LOAN`, `CONVERT` (numbers and enums only), added by the PR that first emits them, with `LogEventShapeTest` samples.
 
 **FD17 — Abstraction check.** New interface: `LoanRepository` only (the core → Room persistence boundary every entity has; a Room implementation and an in-memory fake). New repository reads on existing interfaces: `TransactionRepository.linkedToLoan`, `RecurringRuleRepository.rulesOfLoan`. Everything else is concrete: `LoanService`, `LoanLinks`, `LoanOverview`, `EmiRuleWriter`, `LoanScheduleService`, the pure `LoanProgress`. Two shared blocks are promoted because a second or third consumer arrives: `ui/common/DigitsText` (budgets, recurring, loans) and `RecordNames.loan` (transaction history; loan names). `InMemoryLoanRepository` goes in `:core:ledger` testFixtures because ledger and recurring tests both use it. **Rejected:** a `loan_link` table (FD4); a generic "link a transaction to X" port (one kind of link until goals, which add their own column in G1); a loan account type (M1a Q1); amortisation.
 
@@ -188,7 +188,7 @@ This plan reviews them against the code and is the **one** document an agent is 
 - **Mappers fail closed** (message names the column, never the value): a loan with a non-positive `emi_amount` or `principal`, a tenure, rate or `emis_before_tracking` out of FD2's ranges, an unparsable date; a transaction with both link columns set or a link on a non-expense; a rule whose `kind`/`loan_id` disagree.
 - **Audit:** `loan` is an entity table in `AuditedTables`; the three new columns are audited keys of their tables (`RoomAuditColumnsTest`).
 - **Canonical schema:** the core models are canonical; Room entities are DTOs.
-- **Forward delta for G1:** v10, cut after F-final merges (two branches cannot both take v9).
+- **Forward delta for G1:** v11, cut after F-final merges (F5d took v10: the anchor day, see the anchor-day plan; two branches cannot both take one version).
 
 ## 5. Flows
 
@@ -228,6 +228,11 @@ This plan reviews them against the code and is the **one** document an agent is 
   - App: none (nothing wired yet).
 - **Green:** `core/ledger/src/main/kotlin/dev/imagh/pft/ledger/loan/{Loan,LoanDraft,LoanEdit,LoanRepository,LoanService,LoanProgress,LoanLimits}.kt`; `LoanId` in `ids/Ids.kt` (+ `IdsTest`); `InMemoryLoanRepository` in testFixtures; ledger README (`loan/`, `LoanLimits`).
 - **Refactor:** none.
+- **As built (F1):**
+  - `LoanService(writer, loans, ids)` has three constructor parameters, not four: every write is one `AuditedWriter` call, so FD3's `runner` was unused (detekt) and is dropped. Later PRs construct it this way, including `AppServices` in F2.
+  - Draft refusals reuse existing errors (`InvalidRange` for year, tenure, rate and EMIs paid; `AmountNotPositive` / `AmountTooLarge` for amounts); F1 adds no new `LedgerError`.
+  - Close and reopen are audited UPDATEs of `closed_on` only, not new audit actions, so F6d's `LoanHistoryMapper` must read "Closed" / "Reopened" from a `closed_on` null-to-date / date-to-null change.
+  - `LoanProgress.of` trusts the caller to pass the live linked expenses; it counts the list as given.
 
 ### Step F2 — Room v9 and the fields it carries. Uses §4, FD4 (fields and init only), FD9, FD16
 - **Red:**
@@ -240,6 +245,13 @@ This plan reviews them against the code and is the **one** document an agent is 
 - **Green:** `app/src/main/kotlin/dev/imagh/pft/app/data/loan/{LoanEntity,LoanDao,LoanMapper,RoomLoanRepository}.kt`; `LedgerTransactionEntity` + mapper; `RecurringRuleEntity` + mapper; `PftDatabase` (`VERSION = 9`, entity, DAO, KDoc version list); `Migrations.MIGRATION_8_9` + `ALL`; `app/schemas/.../9.json`; `SampleDatabase`; `AuditedTables`; `AppServices` gains `loanRepository` and `loans`; core: `LedgerTransaction` fields + init + KDoc, `RecurringRule.loanId` + init, `RuleKind.EMI`, the `ManagedByLoan` checks; app: the `RuleKind.EMI` branches (`RecurringEditFields.kt:66-69` label "EMI", `RecurringEditRules.kt:50-51` unreachable for EMI, documented), `LedgerErrorMapping.kt` + string.
 - **Instrumented:** `EncryptedMigrationTest` + `EncryptedDatabaseTest` together on `pft35`; they must fail with "A migration from 1 to 9 was required but not found" when the migration is removed.
 - **Refactor:** none.
+- **As built (F2):**
+  - `ManagedByLoan` maps to `null` in `LedgerErrorMapping.kt`, not to a string as FD16 says: it is a form-level error with no field to show it on, and it is unreachable until F8, which adds the "managed from its loan" text.
+  - The plan's §4 fallback (no foreign key on the two transaction columns) was not needed; `ALTER TABLE ... ADD COLUMN ... REFERENCES loan(id)` passes Room's validation.
+  - `LedgerErrorMappingTest` and `RecurringServiceTest` do not exist, so the coverage is `FieldStateTest` and `RecurringServiceEmiTest`.
+  - `LoanRepository.allLive` was added (interface, fake and Room), as carried from F1.
+  - The two instrumented tests (`EncryptedMigrationTest`, the `EncryptedDatabaseTest` additions) are written and were run on `pft35` (16 tests, 0 failures); with `MIGRATION_8_9` removed from `Migrations.ALL` they fail with "A migration from 1 to 9 was required but not found".
+- **Carried from F1:** `LoanRepository` needs `allLive(): List<Loan>` (live loans, any order) on the interface, the fake (`InMemoryLoanRepository`) and the Room implementation, because F4's `LoanOverview.lists()` needs it and FD8 lists no such read.
 
 ### Step F3a — Links. Uses FD4, FD5, FD16
 - **Red:**
@@ -249,6 +261,12 @@ This plan reviews them against the code and is the **one** document an agent is 
   - `LedgerErrorMappingTest`: `LoanLinked`, `NotLinkable`.
 - **Green:** `loan/LoanLinks.kt`; the guard in `TransactionService.edit`; `TransactionRepository.linkedToLoan` + fake + `RoomTransactionRepository` + one `TransactionDao` `@Query` (bound argument) joined to `budget_transaction`; `AppServices.loanLinks`; errors + mapping.
 - **Refactor:** none (`TransactionService` stays at nine functions).
+- **As built (F3a):**
+  - `LoanLinks(writer, transactions, loans)` has three constructor parameters, not four: every check runs inside the writer's one `AuditedWriter.update`, so FD5's `runner` was unused and is dropped. F5a/F5b and `AppServices` construct it this way (`AppServices.loanLinks`; no `ui/` caller yet, F7a's transaction detail will call it).
+  - `linkedToLoan` has **two** `TransactionDao` queries, not one: the rows, and the `budget_transaction` rows through a plain `JOIN` on the same predicate (not `IN (:ids)`: an open-ended loan has no bound on its EMIs), both in one `runner.inTransaction`.
+  - `LoanLinked` and `NotLinkable` are form-level: they map to `null` in `LedgerErrorMapping.kt` and carry no string yet (as `ManagedByLoan`). The mapping check is in `FieldStateTest`, not a `LedgerErrorMappingTest` (none exists); the user text comes with F7/F8.
+  - Opposite-link order: transaction live, transfer leg, income, loan live (a closed loan is linkable), opposite link; `unlink` works even when the loan is deleted.
+  - Status: **built** (full `check` 7994 tests, 0 failed).
 
 ### Step F3b — Converted purchases leave totals, budgets and balances. Uses FD6. Parallel with F3a
 - **Red:**
@@ -260,11 +278,20 @@ This plan reviews them against the code and is the **one** document an agent is 
   - `AccountBalanceIntegrationTest`: the card balance excludes it; unlink restores it; an EMI on the card counts.
 - **Green:** `Totals.of`; `TransactionQuerySql` spending flag; `RoomTransactionQueries.spendingBetween`; `TransactionQueryDao.directionTotals`; `InMemorySpendingQueries`; KDoc on all three (FD6).
 - **Refactor:** none.
+- **As built (F3b):**
+  - The spending variation is an enum, `TransactionQuerySql.Reads { LISTING, SPENDING }` (constant fragment `NOT_CONVERTED`), not a Boolean flag: detekt forbids another branch or helper in `TransactionQuerySql`, and the enum keeps every SQL string a constant.
+  - No extra sum was found: balances use only `directionTotals`, so the exclusion is in exactly three places (`Totals.of`, `spendingBetween`, `directionTotals`).
+  - The budget detail's entry list also drops the converted purchase (it reads `spendingBetween`).
+  - Q7 is covered at read level (`RoomBudgetIntegrationTest`): after `kit.loans.delete(loan)` the converted purchase stays out of the balance, the month total and both budgets, and the EMI still counts.
+  - Mutation list (all killed): `Totals.of` skip; `Totals.of` also skipping EMIs; the `InMemorySpendingQueries` rule; the SQL fragment removed or widened to EMIs; the `directionTotals` fragment removed or widened to EMIs; the `LISTING` default flipped to `SPENDING`; a "deleted loan counts again" filter in the spending SQL and in `directionTotals`.
+  - Status: **built** (full `check` count: see PR).
 
 ### Step F4 — Loan reads. Uses FD7, FD8
 - **Red:** `LoanOverviewTest`: `lists` puts open and closed loans in their sections, ordered by name key then id, each with its progress; `detail` holds the newest 24 EMIs newest first with the total count, the converted purchase, and the progress counting only live linked expenses (a deleted EMI drops out, a restored one returns); `detail` of a deleted loan is null; a read writes nothing.
 - **Green:** `loan/{LoanOverview,LoanLists,LoanSummary,LoanDetail}.kt`; `AppServices.loanOverview`.
 - **Refactor:** ledger README "Public interface" complete for `loan/`.
+- **As built (F4):** the reads split `linkedToLoan` by column in core; progress counts the full EMI list before the 24-row cut.
+  - Status: **built** (full `check` green: 8040 tests, 0 failed).
 
 ### Step F5a — The EMI schedule. Uses FD9, FD10, FD11
 - **Red:**
@@ -273,6 +300,16 @@ This plan reviews them against the code and is the **one** document an agent is 
   - `RecurringRuleRepository.rulesOfLoan`: fake and Room (`RoomRecurringRuleRepositoryTest`), deleted rules included.
 - **Green:** `core/recurring/src/main/kotlin/dev/imagh/pft/recurring/loan/{EmiSchedule,EmiRuleWriter,LoanScheduleService}.kt`; `rulesOfLoan` (repository, fake, Room DAO query); `AppServices.emiRules`, `loanSchedules`; recurring README.
 - **Refactor:** none.
+- **As built (F5a):**
+  - `edit(schedule = null)` still syncs name, amount and count of an existing rule (FD11 says "when schedule is set"); with no rule, `edit` never creates one (`addSchedule` does).
+  - `addSchedule` on a closed loan is `InvalidRange`, on a deleted loan `NotFound`; `close` on a deleted loan reports `Deleted` (in the KDoc).
+  - `reopen` resumes the rule only if the loan was actually closed, so a paused rule stays paused.
+  - `EmiRuleWriter.ofLoan(loanId)` is the fifth function (sorted by id, deleted included). `sync` throws `IllegalArgumentException` (fixed message) for another loan's rule; `create` with no Loan EMI category throws `IllegalStateException`.
+  - `requireStartNotTooOld` in `RecurringRuleDraft` went from private to internal, body unchanged.
+  - `restore` restores every deleted EMI rule of the loan, as FD11 says. A second live rule is unreachable through the app: `create` refuses it and a deleted loan takes no new rule.
+  - **Forward notes.** F6b/F6c: `InvalidRange` has three meanings in `addSchedule` (start too old, a live rule exists, loan closed); show "Set how many EMIs were already paid" only for the first. F6c: `addSchedule` ignores EMIs already linked to the loan (e.g. a 12-month loan, first EMI 5 Jan 2026, 0 paid before, three manual EMIs linked Jan-Mar, `addSchedule` on 10 Apr builds a rule from 5 Jan with count 12, so catch-up would duplicate Jan-Mar and progress would reach 15 of 12; once the start is more than 366 days back it is refused for good, because paid-before EMIs are fixed, Q4). This needs a decision before F6c (for example, start after the latest linked EMI, or count the linked EMIs). **Resolved in F6c (owner decision 2026-12-18, §12 Q13): `addSchedule` starts the rule after the EMIs already there, by count** (see "As built (F6c)"). F8: the Recurring screens may resume a cancelled EMI rule while its loan is closed, and `reopen` resumes a rule the user paused or cancelled before closing: decide there.
+  - Month-end EMI day: dates drift on the 29th to 31st when the start month is shorter (31 Oct 2025, 4 paid, starts 28 Feb 2026 and stays on the 28th); pinned by a test, owner decision in §12 Q12 (answered: fixed in F5c/F5d).
+  - Status: **built** (full `check` count: see PR).
 
 ### Step F5b — Catch-up and confirm link EMIs. Uses FD12
 - **Red** (`RecurringCatchUpEmiTest`, real ledger over `LedgerTestKit`; then Room):
@@ -282,6 +319,23 @@ This plan reviews them against the code and is the **one** document an agent is 
   - `RoomRecurringIntegrationTest`: over Room, an EMI generated by catch-up shows in `LoanOverview.detail` and in an AUTO budget on Loan EMI; concurrent catch-ups leave one linked EMI per date.
 - **Green:** `RecurringCatchUp` gains `links` and links in `createTransaction`; `AppServices.recurringCatchUp`.
 - **Refactor:** `RecurringCatchUp` stays at ≤ 10 functions.
+- **As built (F5b):**
+  - `RecurringCatchUp` takes `links: LoanLinks` as its sixth parameter and has 9 functions. For an EMI rule, `linkEmi` runs right after `createRecurring`, inside the date's own transaction, so there is never a half-linked EMI. The source is RECURRING for AUTO catch-up and MANUAL for a confirm.
+  - A refused link (the loan deleted directly through `LoanService`, bypassing FD11) rolls the date back whole: an AUTO date waits as PENDING through the existing blocked path; a confirm is refused with `LedgerError.Deleted("loan")` and writes nothing.
+  - Audit per EMI: the transaction CREATE, the line CREATE, then an UPDATE whose changes are only `loan_id`, all with the same source. A rule's own CREATE audit also carries `loan_id`, so a "no loan_id entry" assertion filters on `entityType == "ledger_transaction"`.
+  - Closed loans stay linkable: catch-up writes and links the dates a cancelled rule owed up to the closing day, and a confirm after closing links (a late last EMI). Pinned by tests.
+  - **Deviation:** the Room tests are a new file, `RoomRecurringEmiIntegrationTest`, not `RoomRecurringIntegrationTest`: that file's QueryWorld creates its own categories, which clash with the seeded Loan EMI. It includes a gated race test: a `StaleOccurrences` holds both runs until each has read no rows, leaving one linked EMI per date. The core class is `RecurringCatchUpEmiTest`.
+  - **Not backfilled:** EMIs created by an F5a-only build (the integration branch between F5a and F5b) were never linked and nothing links them later; this matters only if that build was sideloaded.
+  - **Forward note (F6c; resolved in F6c: no loan-specific text was needed, see "As built (F6c)"):** a confirm on a deleted loan surfaces as `Deleted("loan")`, but `LedgerErrorMapping` is exhaustive over error types, not the `what` string, so its user text is generic; give it a loan-specific text if the screens can reach it.
+  - Status: **built** (full `check` count: see PR).
+
+### Step F5c / F5d — The EMI anchor day (Q12). Added 2026-12-17
+Planned in [`2026-12-17-m1a-slice-f-emi-anchor-day.md`](2026-12-17-m1a-slice-f-emi-anchor-day.md) (decisions AN1..AN9): **F5c** puts an optional anchor day (29..31) in `RecurrenceSchedule`, `OccurrenceEngine` and `AnchoredDates` (T2, no behaviour change for existing rules); **F5d** adds `recurring_rule.anchor_day` (Room v10, `MIGRATION_9_10`), the stored-row check, and `EmiRuleWriter` sets it when the start was clamped (T3). F6b waits for F5d. **F5d built 2026-12-18** (Room v10; see "As built (F5d)" in the anchor-day plan).
+- **As built (F5c):**
+  - Landed in three files: `AnchoredDates.monthsFrom(anchor, months, day = anchor.dayOfMonth)` (throws `IllegalArgumentException` outside 1..31), `RecurrenceSchedule.anchorDay: Int? = null` (canonical form checked in `validated()`), and `OccurrenceEngine`, which passes `anchorDay ?: start.dayOfMonth` for MONTHLY and YEARLY. No existing rule changes behaviour.
+  - Decisions beyond the plan: `validated()` has two `if`s (detekt `ComplexCondition` caps three terms); each file holds a private max-day constant (31, detekt `MagicNumber`); two extra tests, a generator-sanity test for the anchored property tests and a (30 Apr, -1, 31) = 31 Mar `monthsFrom` case, because the plan's named (30 Apr, -2, 31) case passes under an "ignore the day" stub.
+  - The `OccurrenceEngine` KDoc moved from the plan's `:23-27` reference: its MONTHLY and YEARLY lines now describe the anchor day.
+  - Counts: `:core:ledger` 859 tests, `:core:recurring` 380 tests green; detekt, ktlint, coverage pass.
 
 ### Step F6a — Mockup, then the Loans screen. Uses FD13; §12 Q9
 - **First (T0, owner review):** `docs/plans/2026-12-14-m1a-slice-f-loans-mockups.html` in the Cobalt look: Loans screen, form, detail, transaction detail loan actions and picker, the converted chip, the EMI badge. Build only after the owner approves (owner memory: look decisions are made on mockups).
@@ -296,28 +350,83 @@ This plan reviews them against the code and is the **one** document an agent is 
   - `DigitsTextTest`; `BudgetEditRules` and `RecurringEditRules` tests unchanged and green after they move to it.
 - **Green:** `ui/loans/{LoanEditScreen,LoanEditViewModel,LoanEditUiState,LoanEditRules,LoanScheduleFields,RateText}.kt`; route `loans/edit?id=`; `ui/common/DigitsText.kt`.
 - **Phases:** state, rules and ViewModel; screen and goldens; docs.
+- **As built (F6b):**
+  - **No schedule on edit.** An edited loan that has no live EMI rule shows no schedule section and its save does not call `addSchedule` (only `edit`). **Forward note (F6c; resolved in F6c, see "As built (F6c)"):** its "Set up EMI schedule" must settle how it opens the form's schedule section, and the linked-EMI and start-date question from the F5a forward note (`addSchedule` ignores EMIs already linked to the loan).
+  - **Fields.** "EMIs already paid" starts "0"; blank is Required (not zero). The tenure, on an edit, must exceed the stored paid count (the paid count is then a fact and is not checked); a new loan's paid count is 0 to tenure minus 1 (0 to 600 with no tenure). Tenure and paid are read by `DigitsText`, the rate by `RateText` over `PaiseParser` (a rupee sign or comma refused first).
+  - **Catch-up.** `LoanEditViewModel` takes `RecurringCatchUp` as its sixth parameter and, after a saved **new** loan with a schedule, runs `catchUp(today, zone)` once and only then reports saved; an edit and a loan with no schedule run none. A failure logs `RecurringCatchUpFailed` and does not undo the save.
+  - **`InvalidRange` is told apart after the call**, only when creating, tracking is on and the start is before `today - 366` days (`startsTooLongAgo`): then `FieldError.SetEmisPaid` on "EMIs already paid"; any other `InvalidRange` is null (the generic failure).
+  - **`LedgerError` to field** (`refusedBy`): blank or too long to the lender (or the name, told by the typed text), `InvalidMaskedIdentifier` to the digits, a non-positive or too large amount to the EMI (or the principal), `NotFound`/`Deleted`/`Archived` of an account to Pays from. `ManagedByLoan`, `LoanLinked` and `NotLinkable` get no text here (F8 and F7a).
+  - **Preview.** "First EMI to track: Jan 5, 2026" and "N past EMIs will wait for you / will be added now" use locale dates (`rememberDateFormatter`); the dates come from `OccurrenceEngine` over the schedule `EmiRuleWriter.create` builds.
+  - **Promotions.** Core's `emiAnchorDay(firstEmiDate, start): Int?` is public and the one anchor rule for `EmiRuleWriter` and the preview; `DigitsText` moved to `ui/common/DigitsText.kt` (budget and recurring rules use it); `FactLine` moved to `ui/common/FormLines.kt` (was recurring's private `Fact`); recurring's `MODE_CHOICES`, `modeLabelRes`, `modeHintRes` are `internal` and reused. `FieldError.LoanFieldError` (`InvalidRate`, `SetEmisPaid`, two strings); `EntityKind.LOAN`; route `loans/edit?id=` (`convert=` is F7a's); the Loans FAB opens the form.
+  - **`LoansFlowTest`** had one test flipped: the add button now exists, rows are still untappable until F6c (F6c made them tappable).
+  - **Goldens (11):** `loan-edit-{empty,auto,schedule-off,confirm,edit,edit-no-schedule,errors}-light`, `loan-edit-{confirm,errors}-dark`, `loan-edit-{confirm,errors}-large-text-light`.
+  - `TrackSwitch`'s label has an explicit `onSurface` colour because the golden harness surface fell back to black text in dark.
+  - Status: **built** (full `check` count: see PR).
 
 ### Step F6c — The loan detail. Uses FD7, FD8, FD11, FD13
 - **Red:** `LoanDetailFlowTest`: tapping a loan opens its detail (title, "HDFC Bank ··1234", hero, meter, "38 of 240 EMIs paid · ₹50,50,000 left · last EMI Dec 2042", "Includes 36 EMIs paid before tracking"); Next EMI → Confirm early through the sheet adds a linked VERIFIED EMI, and the EMIs list and the meter update; a loan with no schedule shows "Set up EMI schedule", which opens the form's schedule section; Close → "Closed", the schedule cancelled; Reopen; Delete → back to the list with Undo, and Undo restores the loan and its schedule; an unknown id in the route pops back with a fixed notice. `LoanDetailMapperTest` (unit): facts per field present or absent.
-- **Green:** `ui/loans/{LoanDetailScreen,LoanDetailViewModel,LoanDetailMapper,LoanDetailReads,LoanDetailUiState}.kt`; route `loans/detail?id=`; `EntityAction.CLOSE`, `REOPEN`.
-- **Phases:** state; screen; goldens; docs.
+- **Green (as built):** core `emiRecurrence` and the count-based `addSchedule` (below); state `ui/loans/{LoanDetailUiState,LoanDetailReads,LoanDetailMapper,LoanDetailTexts,LoanDetailViewModel}.kt`; screen `ui/loans/{LoanDetailScreen,LoanDetailBody,LoanDetailActions,LoanDetailRoute}.kt`; routes `loans/detail?id=` and `loans/edit?id=&schedule=`; `LogEvent.EntityAction.CLOSE`, `REOPEN`.
+- **Phases:** core (the schedule start); state; screen; goldens; docs.
+- **As built (F6c):**
+  - **Q13, a late schedule starts after the EMIs already there, by count (core).** `LoanScheduleService.addSchedule` computes `paid = emisBeforeTracking + LoanLinks.emiCount(loanId)` (live expenses linked by `loan_id`; a converted purchase, a deleted EMI and another loan's EMI are not counted) and passes it to `EmiRuleWriter.create(loan, schedule, today, linkedEmis = 0)`. The new public `emiRecurrence(firstEmiDate, tenureMonths, paid): RecurrenceSchedule` (`loan/EmiSchedule.kt`) is the one function behind the rule and the form's preview: start `monthsFrom(firstEmiDate, paid)`, anchor day, count `tenure - paid`. `paid >= tenure` is `InvalidRange` (a fourth meaning: all EMIs paid); the 366-day limit applies to the new start. This resolves the F5a forward note.
+  - **`EmiRuleWriter.sync` fix.** It set the rule's count from `emisBeforeTracking`, which would have re-broken a late schedule on any loan edit. It now derives the rule's offset from the rule's own start (calendar months from the first EMI's month to the start's month; identical for rules created before) and a tenure edited to or below that offset is `InvalidRange` (the whole edit rolls back).
+  - **The loan detail** (`ui/loans`). `LoanDetailViewModel` reads on demand in one transaction (`LoanDetailReads`), never patches state, runs close, reopen and delete through `LoanScheduleService` and reuses `ConfirmSheetDriver` unchanged (its third consumer); the sheet opens only for the schedule's next date. `LoanDetailMapper` is pure. `canSetUpSchedule = !closed && schedule == null && !allPaid`. Delete pops to the list with Undo (`LoansViewModel.restore`, because the list owns the Undo); an unknown id pops with the fixed notice "That loan no longer exists". Overflow (Close or Reopen, Delete) in the header like the rule detail; no Delete dialog (Undo is the safety).
+  - **No-tenure and all-paid wording.** No tenure reads "2 EMIs paid · Tenure not set". All paid drops "₹0.00 left", shows the "All paid" chip and a "Close loan" row (nothing auto-closes).
+  - **The form in schedule mode.** Route `loans/edit?id={id}&schedule={schedule}` (only the exact text `1` turns it on); `LoanEditViewModel.factory(..., scheduleMode)`; `LoanEditUiState.scheduleMode`, `linkedEmis`, `scheduleStartsAfter`, `scheduleTooOld`. The loan's fields are read-only facts, the title is **"Schedule EMIs"** (not "Set up EMI schedule": a 393dp header truncated that, and "EMI schedule" is the section heading, which TalkBack would say twice), and save is `addSchedule` alone, then catch-up once. `scheduleMode` is ignored (the ordinary edit form) for a loan with a rule, a closed loan or an all-paid one. The edit form's tenure rule on a loan with a rule is now `max(paidBefore, scheduleStartsAfter)+1..600`, so the form never sends a tenure core refuses. The too-long-ago refusal is `scheduleTooOld`: "The first EMI to track is too long ago to schedule." (the paid count is a fixed fact here, so the F6b "Set how many EMIs were already paid" is not offered).
+  - **Resolved forward notes.** F5b's `Deleted("loan")` text: a confirm on a deleted loan finds its rule deleted too (FD11), so the sheet closes and the screen pops with the fixed notice; `Deleted("loan")` is reachable only by bypassing `LoanScheduleService`, so no loan-specific text was added. F6b's "how Set up EMI schedule opens the form" and the linked-EMI question: above.
+  - **Promoted shared blocks.** `RecurringReturnedMessages` is now `ui/transactions/ReturnedMessages` (both list screens), `NextDate` is `NextDateRow`, `Chips` is `StatusChips`, `ActionText` is `internal`. The app's `emisBeforeSchedule` duplicates core's private calendar-month rule (flagged in its KDoc).
+  - **Routes.** `Routes` is at detekt's `TooManyFunctions` limit, so `loanDetail(id)` and `loanEdit(id, schedule)` are top-level `internal` functions in `Routes.kt`. `LoansFlowTest`'s untappable-rows test was flipped: rows open the detail.
+  - **Goldens (11):** `loan-detail-{schedule-light,schedule-dark,schedule-large-text-light,no-schedule-light,closed-light,all-paid-light,no-tenure-light,converted-light}`, `loan-edit-schedule-{light,dark,too-old-light}`. Known cosmetic nits left: the shared `ActionText` row text sits about 3dp above centre, and the Schedule fact wraps "asks / you".
+  - **Forward notes.** F6d adds the History section to this detail (the body has room after the EMIs). F8: the Recurring screens may resume a cancelled EMI rule while its loan is closed, unchanged by F6c. F7a: the transaction rows in the detail open the transaction detail, where its loan actions land.
+  - Status: **built** (full `check` count: see PR).
 
 ### Step F6d — Loan history. Uses FD14; INT-2
 - **Red:** `RoomAuditQueriesTest.forLoan`: the loan's entries in `(at, id)` order and none of another loan's. `LoanHistoryMapperTest`: "Created", "EMI ₹24,500.00 → ₹25,000.00", "Tenure 240 → 228 months", "Closed", "Reopened", an unreadable value "unknown".
 - **Green:** `AuditQueries.forLoan` + `RoomAuditQueries` (existing generic DAO query); `ui/loans/LoanHistoryMapper.kt` on `HistoryRows.kt`; the detail's History section.
 - **Phases:** query and mapper; section; docs.
+- **As built (F6d):** status **built** (full `check` count: see PR).
+  - `forLoan` is the existing generic `forEntity("loan", id)` under the sibling name (as `forBudget`, `forRecurringRule`); no new SQL. A deleted loan's rows are still returned.
+  - `LoanHistorySource(audit, identity, names).read(id)` returns `LoanHistoryRead(entries, names)`; `LoanDetailReads` calls it in the same transaction as the rest of the detail. `LoanDetailLookups(history, names)` groups the two lookups so `LoanDetailReads` stays under detekt's LongParameterList.
+  - `LoanDetailRead.history` defaults to null, so hand-built fixtures draw no History. `loanDetailBody(model, read, zone, working, actions)` takes the zone for the row times.
+  - The words are grouped as `LoanHistoryTitles`, `LoanHistoryLabels`, `LoanHistoryTermLabels`, `LoanHistoryValues`, `LoanHistoryPhrases` (detekt again); `LoanValueRendering` renders a stored value ("none" for a missing side, "unknown" for an unreadable one).
+  - Row rules: Created lists the facts ("EMIs already paid" only when non-zero; first EMI date and EMIs before tracking only here); Edited has a line per changed field; Closed and Reopened are read from a `closed_on` change; Deleted and Restored; an UPDATE that changes nothing visible is dropped; archive rows are ignored; newest first by `(at, id)`.
+  - Confirm early and Skip write no loan audit row, so History stays unchanged (tested). A loan's history is its own rows only.
+  - 3 new goldens `loan-detail-history-{light,dark,large-text-light}`; no existing golden changed. `LoanDetailFlowTest`'s ₹25,000.00 node counts were bumped because the Created row repeats the EMI.
+  - **Forward notes.** F7a adds the loan link words to the transaction history; F6d needs nothing more.
 
 ### Step F7a — Loan actions on the transaction detail. Uses FD5, FD13, FD14
 - **Red:**
   - `TransactionLoanFlowTest`: an expense's overflow offers Link to a loan and Converted to EMI; linking shows "EMI · Home loan" (tap → loan detail) and the loan's EMIs list gains it; Unlink removes both; Converted to EMI → pick a loan → the fact reads "Converted to EMI · iPhone EMI", Home's spent drops by the amount; New loan from this purchase → the form prefilled (lender, principal, first EMI a month on, pays from), save → the loan exists with the purchase converted; an income and a transfer offer none of these; a linked expense whose loan is deleted reads "deleted loan", not tappable, and still offers Unlink.
   - `TransactionHistoryMapperTest`: "Linked to loan Home loan", "Unlinked from loan", "Converted to EMI · iPhone EMI", "Conversion undone"; an unknown loan id reads "unknown".
 - **Green:** `ui/transactions` detail fact, overflow actions and `ui/loans/LoanPickerSheet.kt`; the form's `convert=` prefill; `TransactionHistoryMapper` columns; `RecordNames.loans`; `EntityAction.LINK_LOAN`, `UNLINK_LOAN`, `CONVERT`.
+- **Forward note from F3a (LoanLinked is reachable from the edit form):** once a link exists (F5b catch-up or this step), the edit form for a stored expense still offers Income in `typeOptions` (`TransactionEditRules.kt`), so Edit, Income, Save on a linked EMI or a converted purchase reaches `LoanLinked`, which `launchSave` shows as a retryable "Couldn't save" and logs as `entity_save_failed`. This step must drop INCOME from `typeOptions` for a linked or converted expense, or show "Unlink it from its loan first"; **its Red must cover it** (a `TransactionEditRulesTest` case and a flow case: edit a linked expense, no Income option, nothing logged).
 - **Phases:** state and history mapper; detail, sheet and form prefill; goldens; docs.
+- **As built (F7a):** status **built** (full `check` count: see PR).
+  - **Edit rules.** `TransactionEditRules.typeOptions` offers only Expense for a stored expense that is linked (`loanId`) or converted (`neutralisedByLoanId`): the F3a forward note is closed by dropping Income, not by showing "Unlink it from its loan first" in the form.
+  - **Header overflow.** The detail had no overflow, so F7a adds one (`DetailLoanMenu`, "More options"), drawn only when `loanActions` is non-empty and disabled while busy. It moved three existing goldens (`transaction-detail-expense-light`, `-itemised-dark`, `-unverified-light`; only the icon changed; owner reviewed the `_compare.png`).
+  - **Deleted loan.** The fact reads "EMI · deleted loan" / "Converted to EMI · deleted loan" (the kind is still said), plain text and not tappable; Unlink is still offered. A loan with no name in history reads "unknown".
+  - **Picker.** Names only (no "₹x a month": `LoanChoice` has an id and a name); open loans in core's order; Convert adds "New loan from this purchase" and still offers it with no open loans. `LoanPickerHost` keeps the picker in `rememberSaveable`, drops it when the transaction stops offering the action, and drops it at once on "New loan" so a back-stack restore does not reopen it.
+  - **`Unlink` is not gated** by `loanActions` (core's unlink of an unlinked transaction writes nothing); Link and Convert are.
+  - **Stale screens.** `LoanLinked`, `NotLinkable` and a loan gone are answers, not failures: a fixed message (`LedgerError.formMessageRes()`), nothing logged, the screen re-reads; a deleted transaction ends in not-found. **Move on a stale link (core, FD5):** linking an expense that is already an EMI of another loan moves the link in one UPDATE; only a converted purchase is refused. The menu offers Link to an unlinked expense only, so only a very stale screen reaches the move.
+  - **`convert=` prefill.** `ConvertRequest` parses strictly (a lowercase 36-character UUID shape, then a live, unlinked, non-transfer expense with an existing account); a bad argument is ignored and the empty form opens. First EMI is `AnchoredDates.monthsFrom(purchase day in the clock's zone, 1)`; save is one `LoanScheduleService.create(convertedPurchase = ...)` transaction; a purchase linked or turned into income meanwhile rolls it back and `purchaseRefusal` says so.
+  - **ViewModel.** `begin` merged into `perform(action, allowed, write)` (the ViewModel was at the function limit); the unused public `reload()` was removed; `buildHistoryTexts` is `internal`.
+  - **Goldens.** 10 new (`transaction-detail-loan-{emi-light,converted-dark,deleted-light,emi-large-text-light,menu-light}`, `loan-picker-{link-light,convert-light,empty-light,convert-dark}`, `loan-edit-purchase-refusal-light`) and the 3 above re-recorded.
+  - **Known cosmetic nits (recorded, not fixed).** The picker title and prompt start at about 20dp while the rows start at about 16dp (`PftBottomSheet` title padding vs `ListItem`); the Loan fact has no chevron or link colour, so a tappable and a non-tappable fact look alike; the form's refusal line sits at the end of the schedule section, possibly below the fold above Save; the menu golden is a bare crop of the popup; the new detail goldens' fixtures show "Added by unknown on unknown" and an empty History.
+  - **Forward notes.** F7b adds the "Converted to EMI" chip on rows (the detail's fact is already in). F8 owns the Recurring text for `ManagedByLoan`.
 
 ### Step F7b — The "Converted to EMI" chip on rows. Uses FD6, FD13
 - **Red:** `TransactionRowMapperTest`: a converted purchase gets the chip and keeps its amount; an EMI gets none; an unverified converted purchase keeps "Needs review" as the chip and says "Converted to EMI" in its meta line; TalkBack reads the state once. `TransactionsTabFlowTest`: the row shows the chip and the banner excludes it; Home Recent and search show the chip.
 - **Green:** `TransactionRowMapper` (`:110` neighbour), `TransactionRowTexts`; re-record only the affected goldens.
 - **Phases:** state; goldens; docs.
+- **As built (F7b):** status **built** (full `check` count: see PR).
+  - **Flag.** `TransactionRowModel.convertedToEmi`, set by `TransactionRowMapper.single()` from `neutralisedByLoanId != null` with no loan lookup, so a purchase whose loan was deleted is still marked; an EMI (`loanId`) gets no chip; a transfer is never flagged.
+  - **One chip slot.** "Needs review" (warning) keeps it; otherwise "Converted to EMI" is a neutral `StatusChip`. A row that is both says "Converted to EMI" at the end of its meta line. TalkBack speaks the converted state once, after "Needs review", whether drawn as chip or in meta.
+  - **Deviation.** The plan named `RowTexts`/`TransactionRowTexts`; not needed: the flag is a model field and the composable owns the words (string `transaction_converted_to_emi`).
+  - **Meta wraps for that row.** The both-states meta line wraps (3 lines at 1x) instead of staying one line with an ellipsis, because the 1x golden showed the added words truncated away. Every other row's meta stays one line.
+  - **Consumers for free.** Month list, Home Recent, search, loan detail (EMIs and "Converted purchase") and budget detail; the banner and day totals already excluded converted purchases (F3b) and include EMIs.
+  - **Goldens.** 3 new (`transaction-row-converted-{light,dark,light-2x}`); `loan-detail-converted-light` re-recorded (its fixture now flags the Phone row, so it shows the chip; owner reviews the `_compare.png`).
+  - **Tests.** Flow tests count the chip with `useUnmergedTree = true` (the row uses `clearAndSetSemantics`).
+  - **Forward notes.** F8 (EMI rules in the Recurring screens) is next.
 
 ### Step F8 — EMI rules in the Recurring screens. Uses FD9, FD13
 - **Red:** `RecurringFlowTest`: an EMI rule lists with the "EMI" badge; its detail has no Delete and its Edit opens the loan form; confirm and skip work as for any rule. `RecurringRowMapperTest`: badge per kind.
@@ -336,21 +445,23 @@ This plan reviews them against the code and is the **one** document an agent is 
 | F0 | this plan and the pointers | `main` | — | T0 docs only | one document |
 | F1 | loan entity, `LoanService`, `LoanProgress` | base | F0 | T2 entity pattern, pure calculator | one entity, core only |
 | F2 | Room v9; link and loan fields on transactions and rules; `RuleKind.EMI`; `ManagedByLoan` | base | F1 | T3 schema, first `ALTER TABLE` on the FTS content table | one migration and the fields it carries |
-| F3a | `LoanLinks`, edit guard, `linkedToLoan` | base | F2 | T3 writes on transaction rows; `data/` | links only |
+| F3a | `LoanLinks`, edit guard, `linkedToLoan` (built) | base | F2 | T3 writes on transaction rows; `data/` | links only |
 | F3b | converted purchases out of totals, spending, balances | base | F2 (parallel with F3a) | T3 money invariants (double count); `data/` | one exclusion rule in three reads |
 | F4 | `LoanOverview` reads | base | F3a | T2 reads over fakes | reads only |
 | F5a | `EmiRuleWriter`, `LoanScheduleService`, `rulesOfLoan` | base | F3a, F4 | T3 atomic loan + rule writes; `data/` | schedule lifecycle only |
 | F5b | catch-up and confirm link EMIs | base | F5a | T3 unattended writes, never-silent invariant | one write point |
+| F5c | the anchor day in the schedule and the date engine (Q12) | base | F5b | T2 pure date maths, oracle-checked | one pure concern; existing rules unchanged |
+| F5d | `recurring_rule.anchor_day`, `EmiRuleWriter` sets it, Room v10 (Q12) | base | F5c | T3 schema, migration, `data/`, unattended dates | one column and its one writer |
 | F6a | mockup (T0, first), Loans screen, More row | base | F5b | T2 screen | one screen |
-| F6b | loan form, `DigitsText` promotion | base | F6a | T2 form, untrusted input | one form |
-| F6c | loan detail and its actions | base | F6b | T2 screen | one screen |
+| F6b | loan form, `DigitsText` promotion (built) | base | F6a, F5d | T2 form, untrusted input | one form |
+| F6c | loan detail and its actions; a late EMI schedule starts after the EMIs already linked (Q13) (built) | base | F6b | T2 screen, plus a small core change (Q13) | one screen |
 | F6d | loan history | base | F6c | T3 (T2 + `data/` bump) | one query + one mapper |
 | F7a | transaction detail loan actions, picker, conversion prefill, history words | base | F6b, F3b | T2 screen, untrusted route args | one detail section |
 | F7b | "Converted to EMI" chip | base | F3b, F6a | T2 shared row, goldens | one row change |
 | F8 | EMI rules in the Recurring screens | base | F2 (ordered after F6c) | T1 follows the subscription badge | one badge and two actions |
 | F-final | slice F → `main` | `main` | F1–F8 | T0 merge, docs | one capability |
 
-Sixteen PRs, one session each (CLAUDE.md §8). F3a and F3b can run in parallel; F7b and F8 can run in parallel with F6c..F7a; everything else is sequential.
+Eighteen PRs (F5c and F5d added 2026-12-17), one session each (CLAUDE.md §8). F3a and F3b can run in parallel; F7b and F8 can run in parallel with F6c..F7a; everything else is sequential.
 
 **Build phases** (`/orchestrate-pr` step 2: a fresh developer per phase, then docs on Sonnet `medium`):
 - **One build phase, then docs:** F1, F3a, F3b, F4, F5a, F5b, F8.
@@ -457,3 +568,5 @@ Sixteen PRs, one session each (CLAUDE.md §8). F3a and F3b can run in parallel; 
 | Q9 | An HTML mockup of the screens for your review before F6a? | **Yes** |
 | Q10 | Loan fields: lender required, name optional (the title is the name, else the lender); the loan-account fragment exactly four digits as for accounts; the rate as a percentage with up to two decimals, 0 allowed (no-cost EMI); tenure 1–600 months? | **Yes** |
 | Q11 | Default "When due" for a new EMI schedule: "Ask me first" (as for recurring rules)? | **Yes** |
+| Q12 | Month-end EMI day: a rule's dates anchor on its start date, so a first EMI on 31 Oct 2025 with 4 paid starts 28 Feb 2026 and stays on the 28th, while `LoanProgress.lastEmiDate` says 31 Aug 2027. Add the anchor day to `recurring_rule` in a later migration? | **Answered 2026-12-17: Yes, fix before F6b.** Built as F5c (engine) and F5d (rule, Room v10); see [`2026-12-17-m1a-slice-f-emi-anchor-day.md`](2026-12-17-m1a-slice-f-emi-anchor-day.md) |
+| Q13 | A schedule added to a loan that already has EMIs (the F5a forward note: three manual EMIs, then `addSchedule`): start the rule after the latest EMI's date, or after the **count** of EMIs already there? | **Answered 2026-12-18 (owner): by count.** `paid = emisBeforeTracking + live EMIs linked to the loan`; the rule starts `monthsFrom(firstEmiDate, paid)` with `tenure - paid` EMIs; all paid is refused. Built in F6c (core `emiRecurrence`, `LoanLinks.emiCount`); an EMI paid a few days early or late must not shift the next date |

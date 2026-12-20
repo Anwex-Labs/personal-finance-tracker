@@ -133,7 +133,14 @@ class ForegroundCatchUpTest {
     private fun catchUpOver(
         rules: RecurringRuleRepository = kit.recurringRuleRepository,
         occurrences: OccurrenceRepository = kit.occurrenceRepository,
-    ) = RecurringCatchUp(kit.runner, kit.writer, RecurringStores(rules, occurrences), kit.transactions, kit.transfers)
+    ) = RecurringCatchUp(
+        kit.runner,
+        kit.writer,
+        RecurringStores(rules, occurrences),
+        kit.transactions,
+        kit.transfers,
+        kit.loanLinks,
+    )
 
     /** The trigger's own log lines (the framework writes others; see the digest). */
     private fun lines(): List<String> =

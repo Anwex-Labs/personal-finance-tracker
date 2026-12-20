@@ -143,4 +143,37 @@ class TransactionTotalsIntegrationTest {
             month().entries shouldContainExactly emptyList()
             month(TransactionFilter(accountIds = setOf(w.savings.meta.id))).entries shouldContainExactly emptyList()
         }
+
+    @Test
+    fun `a converted purchase leaves the expense total, even filtered, yet stays in the list, search and recent`() =
+        runSuspending {
+            w.start()
+            val loan = w.newLoan()
+            val plain = w.spend(ist(2026, 11, 3), w.item(rs(100), w.groceries)).id()
+            val purchase = w.spend(ist(2026, 11, 4), w.item(rs(1_200), w.groceries, w.trip), w.item(rs(800)))
+            val emi =
+                w
+                    .spend(ist(2026, 11, 5), w.item(rs(250), w.groceries))
+                    .transaction.meta.id
+            val groceries = TransactionFilter(categoryIds = setOf(w.groceries.meta.id))
+            month().totals.expense shouldBe Paise(rs(2_350))
+            month(groceries).totals.expense shouldBe Paise(rs(1_550))
+
+            kit.loanLinks.markConverted(purchase.transaction.meta.id, loan)
+            kit.loanLinks.linkEmi(emi, loan)
+
+            val page = month()
+            page.entries.keys() shouldContainExactly listOf(emi.value, purchase.id(), plain)
+            page.totals.expense shouldBe Paise(rs(350))
+            month(groceries).totals.expense shouldBe Paise(rs(350))
+            kit.transactionQueries
+                .search(TransactionFilter(), kit.zone)
+                .entries
+                .keys() shouldContainExactly listOf(emi.value, purchase.id(), plain)
+            kit.transactionQueries.recent(10).keys() shouldContainExactly listOf(emi.value, purchase.id(), plain)
+
+            kit.loanLinks.unlink(purchase.transaction.meta.id)
+
+            month().totals.expense shouldBe Paise(rs(2_350))
+        }
 }

@@ -4,6 +4,7 @@ import dev.imagh.pft.app.data.common.EpochMillis
 import dev.imagh.pft.app.data.common.MetaMapper
 import dev.imagh.pft.ledger.ids.AccountId
 import dev.imagh.pft.ledger.ids.BudgetId
+import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.TransactionId
 import dev.imagh.pft.ledger.transaction.Direction
 import dev.imagh.pft.ledger.transaction.LedgerTransaction
@@ -23,6 +24,9 @@ import java.time.Instant
  * positive, is corruption or data from an unsupported future version, and the schema has no `CHECK` to
  * refuse it (Room cannot declare one, slice C plan §4). Guessing a value would show wrong money or hide a
  * transaction from review. The messages name the column only, never the stored value (CLAUDE.md §3.7).
+ *
+ * The two loan link columns (slice F) fail closed too: both set, or either set on a row that is not an expense, is
+ * refused naming the columns (never a loan id).
  */
 object LedgerTransactionMapper {
     /** The row for [model], without its budget assignments. */
@@ -42,6 +46,8 @@ object LedgerTransactionMapper {
             sourceMessageId = model.sourceMessageId,
             accountFragment = model.accountFragment,
             transferGroupId = model.transferGroupId,
+            loanId = model.loanId?.value,
+            neutralisedByLoanId = model.neutralisedByLoanId?.value,
         )
 
     /**
@@ -56,14 +62,15 @@ object LedgerTransactionMapper {
         row: LedgerTransactionEntity,
         budgetIds: Set<BudgetId>,
     ): LedgerTransaction {
-        val type = TransactionType.entries.firstOrNull { it.name == row.type }
+        val type = checkNotNull(TransactionType.entries.firstOrNull { it.name == row.type }) { unknown("type") }
         val direction = Direction.entries.firstOrNull { it.name == row.direction }
         val state = TxnState.entries.firstOrNull { it.name == row.state }
         val source = TxnSource.entries.firstOrNull { it.name == row.source }
         check(row.amount > 0) { "A transaction row has a non-positive value in column amount" }
+        requireLoanLinksConsistent(row, type)
         return LedgerTransaction(
             meta = MetaMapper.toMeta(row.meta, ::TransactionId),
-            type = checkNotNull(type) { unknown("type") },
+            type = type,
             direction = checkNotNull(direction) { unknown("direction") },
             amount = Paise(row.amount),
             occurredAt = Instant.ofEpochMilli(row.occurredAt),
@@ -77,7 +84,29 @@ object LedgerTransactionMapper {
             accountFragment = row.accountFragment,
             transferGroupId = row.transferGroupId,
             budgetIds = budgetIds,
+            loanId = row.loanId?.let(::LoanId),
+            neutralisedByLoanId = row.neutralisedByLoanId?.let(::LoanId),
         )
+    }
+
+    /**
+     * The loan links (slice F, FD4): at most one is set, and only on an expense. Each is its own check, naming the
+     * columns and never a loan id, so a mutation of any one rule fails on its own; they run before
+     * [LedgerTransaction] is built, whose `init` would refuse the same rows without naming a column.
+     */
+    private fun requireLoanLinksConsistent(
+        row: LedgerTransactionEntity,
+        type: TransactionType,
+    ) {
+        check(row.loanId == null || row.neutralisedByLoanId == null) {
+            "A transaction row has both column loan_id and column neutralised_by_loan_id set"
+        }
+        check(row.loanId == null || type == TransactionType.EXPENSE) {
+            "A transaction row has a value in column loan_id but its column type is not an expense"
+        }
+        check(row.neutralisedByLoanId == null || type == TransactionType.EXPENSE) {
+            "A transaction row has a value in column neutralised_by_loan_id but its column type is not an expense"
+        }
     }
 
     private fun unknown(column: String) = "A transaction row has an unknown value in column $column"

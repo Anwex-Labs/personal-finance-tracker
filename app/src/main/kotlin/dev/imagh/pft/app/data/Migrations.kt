@@ -404,7 +404,99 @@ object Migrations {
             }
         }
 
+    /**
+     * v8 to v9 (slice F, F2): adds `loan` and the loan links (plan §4). The SQL is copied from the exported `9.json`
+     * (a statement written from memory has drifted before): the `CREATE TABLE` for `LoanEntity` with the embedded
+     * meta columns last, and three `ALTER TABLE ... ADD COLUMN` statements, each with Room's own `REFERENCES`
+     * clause: `ledger_transaction.loan_id` and `ledger_transaction.neutralised_by_loan_id` (nullable, EMI link and
+     * converted-purchase link) and `recurring_rule.loan_id` (nullable, set for an EMI rule), each with an index.
+     *
+     * **`ALTER TABLE`, never a rebuild.** `ledger_transaction` is the content table of the `transaction_fts`
+     * full-text index, which joins on its implicit `rowid`: copying the table into a new one would renumber the
+     * rows and need an FTS `rebuild`. `ADD COLUMN` keeps every row and rowid, and SQLite allows a `REFERENCES`
+     * column with a NULL default even with foreign keys on. The migration writes no content row, so it needs no
+     * `rebuild`: Room drops its eight content-sync triggers before it and recreates them after
+     * (`MigrationTest.migrate8To9` proves both ways that they still fire).
+     *
+     * No `CHECK` constraint and no `ON DELETE` action: Room cannot declare a `CHECK` on an entity, and rows are
+     * tombstoned, never removed. The rules (positive amounts, ranges, at most one link and only on an expense, an
+     * EMI rule exactly when it has a loan) live in core and in the mappers, which fail closed. Nothing is seeded
+     * and no old row changes: every new column is null on an existing row.
+     */
+    val MIGRATION_8_9: Migration =
+        object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `loan` (`lender` TEXT NOT NULL, `name` TEXT, " +
+                        "`account_fragment` TEXT, `emi_amount` INTEGER NOT NULL, `first_emi_date` TEXT NOT NULL, " +
+                        "`tenure_months` INTEGER, " +
+                        "`emis_before_tracking` INTEGER NOT NULL, `principal` INTEGER, `interest_rate_bps` INTEGER, " +
+                        "`closed_on` TEXT, `id` TEXT NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER " +
+                        "NOT NULL, `created_by_user_id` TEXT NOT NULL, `created_on_device_id` TEXT NOT NULL, " +
+                        "`deleted_at` INTEGER, `archived_at` INTEGER, PRIMARY KEY(`id`))",
+                )
+                db.execSQL(
+                    "ALTER TABLE `ledger_transaction` ADD COLUMN `loan_id` TEXT REFERENCES `loan`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE NO ACTION",
+                )
+                db.execSQL(
+                    "ALTER TABLE `ledger_transaction` ADD COLUMN `neutralised_by_loan_id` TEXT " +
+                        "REFERENCES `loan`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION",
+                )
+                db.execSQL(
+                    "ALTER TABLE `recurring_rule` ADD COLUMN `loan_id` TEXT REFERENCES `loan`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE NO ACTION",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_ledger_transaction_loan_id` ON `ledger_transaction` " +
+                        "(`loan_id`)",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_ledger_transaction_neutralised_by_loan_id` ON " +
+                        "`ledger_transaction` (`neutralised_by_loan_id`)",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_recurring_rule_loan_id` ON `recurring_rule` (`loan_id`)",
+                )
+            }
+        }
+
+    /**
+     * v9 to v10 (slice F, F5d): adds `recurring_rule.anchor_day`, a nullable integer (anchor day plan §4, AN6). The
+     * SQL is copied from the exported `10.json`. It is the real day of the month (29 to 31) of an EMI rule whose
+     * first due date was clamped to a short month's last day, so the rule keeps producing the loan's own days
+     * (31 Mar, 30 Apr) instead of drifting to the clamped one (28 Mar, 28 Apr).
+     *
+     * **`ALTER TABLE ... ADD COLUMN`, never a rebuild**, as in [MIGRATION_8_9]: it keeps every row and rowid and
+     * needs no copy. The migration writes no row, so there is no FTS `rebuild` (`recurring_rule` is not an FTS
+     * content table, and `ledger_transaction`'s eight sync triggers are untouched). No index (nothing queries by it),
+     * no `CHECK` (Room cannot declare one; core's `RecurrenceSchedule.validated()` and the mapper fail closed on a
+     * bad value) and no `DEFAULT`: every existing row reads NULL.
+     *
+     * **No back-fill (AN7).** NULL is valid for every frequency and keeps exactly today's dates, so a rule that
+     * exists before this version behaves as it did. No EMI rule exists outside tests (nothing outside tests calls
+     * `LoanScheduleService.create` before the loan form), so a SQL back-fill from `loan.first_emi_date` would be
+     * untested code for an unreachable case. This is a new migration and not an edit of [MIGRATION_8_9]: a
+     * database already at v9 has to open, and changing a shipped migration changes Room's identity hash.
+     */
+    val MIGRATION_9_10: Migration =
+        object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `recurring_rule` ADD COLUMN `anchor_day` INTEGER")
+            }
+        }
+
     /** All migrations for `Room.databaseBuilder(...).addMigrations(*Migrations.ALL.toTypedArray())`. */
     val ALL: List<Migration> =
-        listOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+        listOf(
+            MIGRATION_1_2,
+            MIGRATION_2_3,
+            MIGRATION_3_4,
+            MIGRATION_4_5,
+            MIGRATION_5_6,
+            MIGRATION_6_7,
+            MIGRATION_7_8,
+            MIGRATION_8_9,
+            MIGRATION_9_10,
+        )
 }

@@ -1,15 +1,19 @@
 package dev.imagh.pft.recurring.schedule
 
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
+import io.kotest.property.RandomSource
 import io.kotest.property.arbitrary.bind
 import io.kotest.property.arbitrary.choice
 import io.kotest.property.arbitrary.constant
 import io.kotest.property.arbitrary.element
 import io.kotest.property.arbitrary.enum
+import io.kotest.property.arbitrary.filter
 import io.kotest.property.arbitrary.int
 import io.kotest.property.arbitrary.map
+import io.kotest.property.arbitrary.take
 import io.kotest.property.checkAll
 import java.time.LocalDate
 import java.time.Year
@@ -71,6 +75,63 @@ private fun RecurrenceSchedule.oracle(through: LocalDate): List<LocalDate> =
         .take(maxCount ?: Int.MAX_VALUE)
         .toList()
 
+/** A schedule built by clamping a first date on the 29th to 31st, with the JDK's own arithmetic as its oracle. */
+private data class AnchoredCase(
+    val first: LocalDate,
+    val months: Long,
+    val schedule: RecurrenceSchedule,
+) {
+    /** `first + (months + k * step)` months by the JDK, for each date in order, never from the previous date. */
+    fun oracle(through: LocalDate): List<LocalDate> {
+        val step = if (schedule.frequency == Frequency.YEARLY) 12L * schedule.every else schedule.every.toLong()
+        return generateSequence(0L) { it + 1 }
+            .map { k -> first.plusMonths(months + k * step) }
+            .takeWhile { it <= through }
+            .takeWhile { schedule.endDate == null || it <= schedule.endDate }
+            .take(schedule.maxCount ?: Int.MAX_VALUE)
+            .toList()
+    }
+}
+
+/** Years 1900..2200, a day from the 29th to the 31st that its month has, or 29 Feb of a leap year. */
+private val longDays: Arb<LocalDate> =
+    Arb.choice(
+        Arb
+            .bind(Arb.int(YEARS), Arb.int(1..12), Arb.int(29..31)) { y, m, day -> Triple(y, m, day) }
+            .filter { (y, m, day) -> YearMonth.of(y, m).isValidDay(day) }
+            .map { (y, m, day) -> LocalDate.of(y, m, day) },
+        Arb.element(YEARS.filter { Year.isLeap(it.toLong()) }).map { LocalDate.of(it, 2, 29) },
+    )
+
+private val anchoredCases: Arb<AnchoredCase> =
+    Arb.bind(longDays, Arb.int(0..60), Arb.element(Frequency.MONTHLY, Frequency.YEARLY), everys, endings) {
+        first,
+        n,
+        frequency,
+        every,
+        ending,
+        ->
+        // A yearly schedule steps whole years, so its start is a whole number of years from the first date.
+        val months = if (frequency == Frequency.YEARLY) (n / 12 * 12).toLong() else n.toLong()
+        val start = first.plusMonths(months)
+        AnchoredCase(
+            first = first,
+            months = months,
+            schedule =
+                RecurrenceSchedule(
+                    frequency = frequency,
+                    every = every,
+                    start = start,
+                    endDate = ending.endOffsetDays?.let { start.plusDays(it) },
+                    maxCount = ending.count,
+                    anchorDay = first.dayOfMonth.takeIf { it > start.dayOfMonth },
+                ),
+        )
+    }
+
+/** Days of isDueDate checked one by one around the sampled day. */
+private const val ANCHORED_WINDOW_DAYS = 100L
+
 class OccurrenceEnginePropertiesTest :
     FunSpec({
         test("dates are strictly increasing, in range, on the end date or before it, and each is due") {
@@ -122,6 +183,64 @@ class OccurrenceEnginePropertiesTest :
                 val horizon = from.plusDays(schedule.every * 366L + 366L)
                 val expected = OccurrenceEngine.dueDates(schedule, from, horizon).firstOrNull()
                 OccurrenceEngine.firstOnOrAfter(schedule, from) shouldBe expected
+            }
+        }
+
+        context("an anchored schedule, against the JDK oracle") {
+            test("the generator makes anchored schedules, so the properties below are not vacuous") {
+                val cases = anchoredCases.take(500, RandomSource.seeded(7L)).toList()
+                cases.count { it.schedule.anchorDay != null } shouldBeGreaterThan 100
+                cases.count { it.schedule.anchorDay == null } shouldBeGreaterThan 20
+            }
+
+            test("the dates are the oracle's, within the range, the end and the count") {
+                checkAll(anchoredCases, offsets, offsets) { case, a, b ->
+                    val from = case.schedule.start.plusDays(a)
+                    val through = from.plusDays(maxOf(b, 0L))
+                    OccurrenceEngine.dueDates(case.schedule, from, through) shouldBe
+                        case.oracle(through).filter { it >= from }
+                }
+            }
+
+            test("the dates are strictly increasing") {
+                checkAll(anchoredCases, offsets) { case, span ->
+                    val through = case.schedule.start.plusDays(maxOf(span, 0L) * 3)
+                    OccurrenceEngine
+                        .dueDates(case.schedule, case.schedule.start, through)
+                        .zipWithNext()
+                        .forEach { (x, y) -> (x < y) shouldBe true }
+                }
+            }
+
+            test("a range split at any day loses no date and doubles none") {
+                checkAll(anchoredCases, offsets, offsets, offsets) { case, x, y, z ->
+                    val a = case.schedule.start.plusDays(x)
+                    val b = a.plusDays(maxOf(y, 0L))
+                    val c = b.plusDays(maxOf(z, 0L))
+                    val first = OccurrenceEngine.dueDates(case.schedule, a, b)
+                    val second = OccurrenceEngine.dueDates(case.schedule, b.plusDays(1), c)
+                    first + second shouldBe OccurrenceEngine.dueDates(case.schedule, a, c)
+                }
+            }
+
+            test("isDueDate is true exactly for the dates in the list") {
+                checkAll(anchoredCases, offsets) { case, x ->
+                    val from = case.schedule.start.plusDays(x)
+                    val through = from.plusDays(ANCHORED_WINDOW_DAYS)
+                    val due = case.oracle(through).filter { it >= from }.toSet()
+                    generateSequence(from) { it.plusDays(1) }
+                        .takeWhile { it <= through }
+                        .forEach { day -> OccurrenceEngine.isDueDate(case.schedule, day) shouldBe (day in due) }
+                }
+            }
+
+            test("firstOnOrAfter is the first oracle date on or after the day") {
+                checkAll(anchoredCases, offsets) { case, x ->
+                    val from = case.schedule.start.plusDays(x)
+                    val horizon = from.plusDays(case.schedule.every * 366L * 12L + 366L)
+                    OccurrenceEngine.firstOnOrAfter(case.schedule, from) shouldBe
+                        case.oracle(horizon).firstOrNull { it >= from }
+                }
             }
         }
     })

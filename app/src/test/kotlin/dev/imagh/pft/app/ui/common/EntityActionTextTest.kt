@@ -35,6 +35,11 @@ class EntityActionTextTest {
                 EntityAction.PAUSE to "Couldn't pause it. Try again.",
                 EntityAction.RESUME to "Couldn't resume it. Try again.",
                 EntityAction.CANCEL to "Couldn't cancel it. Try again.",
+                EntityAction.CLOSE to "Couldn't close the loan. Try again.",
+                EntityAction.REOPEN to "Couldn't reopen the loan. Try again.",
+                EntityAction.LINK_LOAN to "Couldn't link it to the loan. Try again.",
+                EntityAction.UNLINK_LOAN to "Couldn't unlink it from the loan. Try again.",
+                EntityAction.CONVERT to "Couldn't convert it to an EMI. Try again.",
             )
     }
 }

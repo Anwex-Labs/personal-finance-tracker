@@ -4,6 +4,7 @@ import dev.imagh.pft.ledger.entity.EntityMeta
 import dev.imagh.pft.ledger.ids.AccountId
 import dev.imagh.pft.ledger.ids.CategoryId
 import dev.imagh.pft.ledger.ids.DeviceId
+import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.OccurrenceId
 import dev.imagh.pft.ledger.ids.RecurringRuleId
 import dev.imagh.pft.ledger.ids.TagId
@@ -47,6 +48,8 @@ internal fun aRule(
     mode: RuleMode = RuleMode.CONFIRM,
     status: RuleStatus = RuleStatus.ACTIVE,
     statusSince: LocalDate? = null,
+    loanId: String? = null,
+    anchorDay: Int? = null,
 ): RecurringRule =
     RecurringRule(
         meta = ruleMeta(),
@@ -66,6 +69,8 @@ internal fun aRule(
         mode = mode,
         status = status,
         statusSince = statusSince,
+        loanId = loanId?.let { LoanId(it) },
+        anchorDay = anchorDay,
     )
 
 /** An occurrence with the pieces a test cares about; built straight through the constructor. */

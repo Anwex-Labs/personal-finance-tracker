@@ -65,6 +65,7 @@ class TransactionDetailViewModelTest {
                     NameLookups.read(h.kit.accounts, h.kit.categories, h.kit.tags)
                 },
                 HistorySource(h.kit.auditQueries, h.kit.identity, h.kit.recordNames, h.kit.budgetNames),
+                DetailLoans(h.kit.loanLinks, h.kit.loans, h.kit.loanOverview),
             )
         val vm = TransactionDetailViewModel(store, { h.now }, raw)
         if (wait) awaitMain { vm.state.value.loaded }

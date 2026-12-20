@@ -10,9 +10,11 @@ import dev.imagh.pft.ledger.category.CategoryDraft
 import dev.imagh.pft.ledger.category.CategoryKind
 import dev.imagh.pft.ledger.entity.EntityMeta
 import dev.imagh.pft.ledger.identity.Identity
+import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.TransactionId
 import dev.imagh.pft.ledger.ids.TransactionLineId
 import dev.imagh.pft.ledger.ids.UserId
+import dev.imagh.pft.ledger.loan.LoanDraft
 import dev.imagh.pft.ledger.query.LedgerEntry
 import dev.imagh.pft.ledger.tag.Tag
 import dev.imagh.pft.ledger.transaction.Direction
@@ -26,6 +28,7 @@ import dev.imagh.pft.ledger.transaction.TxnSource
 import dev.imagh.pft.ledger.transaction.TxnState
 import dev.imagh.pft.money.Paise
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 /**
@@ -67,6 +70,12 @@ internal class QueryWorld(
 
     private suspend fun child(name: String) =
         kit.categories.create(food.meta.id, CategoryKind.EXPENSE, CategoryDraft(name, CategoryColour.CORAL))
+
+    /** A new open loan of [lender], for a test that links an EMI or converts a purchase. */
+    suspend fun newLoan(lender: String = "HDFC Bank"): LoanId =
+        kit.loans
+            .create(LoanDraft(lender, emiAmount = Paise(rs(2_500)), firstEmiDate = LocalDate.of(2026, 12, 5)))
+            .meta.id
 
     /** A line of [paise] paise. */
     fun item(

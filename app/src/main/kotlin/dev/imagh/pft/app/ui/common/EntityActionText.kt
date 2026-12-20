@@ -24,4 +24,21 @@ internal fun EntityAction.failureRes(): Int =
         EntityAction.PAUSE -> R.string.entity_failed_pause
         EntityAction.RESUME -> R.string.entity_failed_resume
         EntityAction.CANCEL -> R.string.entity_failed_cancel
+        EntityAction.CLOSE,
+        EntityAction.REOPEN,
+        EntityAction.LINK_LOAN,
+        EntityAction.UNLINK_LOAN,
+        EntityAction.CONVERT,
+        -> loanFailureRes()
+    }
+
+/** The text of a loan action failing (its own function so [failureRes] stays within detekt's limit). */
+@StringRes
+private fun EntityAction.loanFailureRes(): Int =
+    when (this) {
+        EntityAction.CLOSE -> R.string.entity_failed_close
+        EntityAction.LINK_LOAN -> R.string.entity_failed_link_loan
+        EntityAction.UNLINK_LOAN -> R.string.entity_failed_unlink_loan
+        EntityAction.CONVERT -> R.string.entity_failed_convert
+        else -> R.string.entity_failed_reopen
     }

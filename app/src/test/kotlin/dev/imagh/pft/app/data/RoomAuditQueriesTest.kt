@@ -15,7 +15,11 @@ import dev.imagh.pft.ledger.audit.AuditEntry
 import dev.imagh.pft.ledger.audit.AuditSource
 import dev.imagh.pft.ledger.ids.AuditEntryId
 import dev.imagh.pft.ledger.ids.BudgetId
+import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.RecurringRuleId
+import dev.imagh.pft.ledger.loan.Loan
+import dev.imagh.pft.ledger.loan.LoanDraft
+import dev.imagh.pft.ledger.loan.LoanEdit
 import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.money.Paise
 import dev.imagh.pft.recurring.RecurringRule
@@ -39,7 +43,8 @@ import java.time.LocalDate
 /**
  * `AuditQueries.forBudget` through the real stack (slice D D4e): a budget's own entries and those of all its limit
  * revisions, oldest first with a total order, and nothing from another budget or another kind of record; and
- * `AuditQueries.forRecurringRule` (slice E E4e): a rule's own entries and its occurrences', the same way.
+ * `AuditQueries.forRecurringRule` (slice E E4e): a rule's own entries and its occurrences', the same way; and
+ * `AuditQueries.forLoan` (slice F F6d): a loan's own entries, the same way.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -286,5 +291,93 @@ class RoomAuditQueriesTest {
 
             recurringTrail(rent.meta.id.value).map { it.id } shouldContainExactly own.map { it.id }
             recurringTrail("no-such-rule") shouldContainExactly emptyList()
+        }
+
+    private suspend fun loan(lender: String): Loan =
+        kit.loans.create(
+            LoanDraft(
+                lender = lender,
+                emiAmount = Paise(24_500_00),
+                firstEmiDate = LocalDate.of(2026, 1, 5),
+                tenureMonths = 240,
+            ),
+        )
+
+    private suspend fun loanTrail(id: String) = kit.auditQueries.forLoan(LoanId(id))
+
+    @Test
+    fun `forLoan returns the loan's entries in time order and none of another loan`() =
+        runSuspending {
+            kit.initialise()
+            val home = loan("HDFC")
+            val other = loan("Axis")
+            kit.clock.advance(Duration.ofMinutes(1))
+            kit.loans.edit(home.meta.id, LoanEdit("HDFC", null, null, Paise(25_000_00), 240, null, null))
+            kit.clock.advance(Duration.ofMinutes(1))
+            // Another loan's change lands between this loan's edit and its close, so store order and time differ.
+            kit.loans.close(other.meta.id, LocalDate.of(2026, 12, 1))
+            kit.clock.advance(Duration.ofMinutes(1))
+            kit.loans.close(home.meta.id, LocalDate.of(2026, 12, 2))
+            kit.clock.advance(Duration.ofMinutes(1))
+            kit.loans.reopen(home.meta.id)
+
+            val trail = loanTrail(home.meta.id.value)
+
+            trail.map { it.entityType to it.action } shouldContainExactly
+                listOf(
+                    "loan" to AuditAction.CREATE,
+                    "loan" to AuditAction.UPDATE,
+                    "loan" to AuditAction.UPDATE,
+                    "loan" to AuditAction.UPDATE,
+                )
+            trail.map { it.at } shouldContainExactly trail.map { it.at }.sorted()
+            trail.map { it.changes.keys } shouldContainExactly
+                listOf(
+                    trail.first().changes.keys,
+                    setOf("emi_amount"),
+                    setOf("closed_on"),
+                    setOf("closed_on"),
+                )
+            trail.none { it.entityId == other.meta.id.value } shouldBe true
+            loanTrail(other.meta.id.value).map { it.action } shouldContainExactly
+                listOf(AuditAction.CREATE, AuditAction.UPDATE)
+        }
+
+    @Test
+    fun `forLoan keeps a deleted loan's history and breaks a time tie by the entry id`() =
+        runSuspending {
+            kit.initialise()
+            val home = loan("HDFC")
+            kit.clock.advance(Duration.ofMinutes(1))
+            kit.loans.delete(home.meta.id)
+            kit.clock.advance(Duration.ofMinutes(1))
+            kit.loans.restore(home.meta.id)
+            kit.clock.advance(Duration.ofMinutes(1))
+            kit.loans.delete(home.meta.id)
+            val at = Instant.parse("2030-01-01T00:00:00Z")
+            entry("zz-late-id", "loan", home.meta.id.value, at)
+            entry("aa-early-id", "loan", home.meta.id.value, at)
+
+            val trail = loanTrail(home.meta.id.value)
+
+            trail.take(4).map { it.action } shouldContainExactly
+                listOf(AuditAction.CREATE, AuditAction.DELETE, AuditAction.RESTORE, AuditAction.DELETE)
+            trail.takeLast(2).map { it.id.value } shouldContainExactly listOf("aa-early-id", "zz-late-id")
+        }
+
+    @Test
+    fun `forLoan ignores another kind of record that shares the id, and an unknown loan is empty`() =
+        runSuspending {
+            kit.initialise()
+            val home = loan("HDFC")
+            val own = loanTrail(home.meta.id.value)
+            val at = Instant.parse("2030-01-01T00:00:00Z")
+            entry("x-category", "category", home.meta.id.value, at)
+            entry("x-budget", "budget", home.meta.id.value, at)
+            entry("x-rule", "recurring_rule", home.meta.id.value, at)
+
+            loanTrail(home.meta.id.value).map { it.id } shouldContainExactly own.map { it.id }
+            own.map { it.action } shouldContainExactly listOf(AuditAction.CREATE)
+            loanTrail("no-such-loan") shouldContainExactly emptyList()
         }
 }

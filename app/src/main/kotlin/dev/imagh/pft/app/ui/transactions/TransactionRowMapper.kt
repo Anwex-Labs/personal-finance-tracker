@@ -48,6 +48,10 @@ internal class RowTexts(
  *   [MoneySemantic.Transfer] amount.
  * - **Money:** the amount is the transaction's own magnitude (never negative) and the type is the
  *   semantic, so an expense is neutral and an income green (plan D5).
+ * - **A converted purchase** (`neutralisedByLoanId` is set, slice F FD6) is flagged
+ *   [TransactionRowModel.convertedToEmi] and keeps its amount; the row block says it as a "Converted to EMI" chip,
+ *   or in its meta line when "Needs review" holds the one chip slot. An EMI (`loanId`) is an ordinary expense and
+ *   gets nothing. The flag needs no loan lookup, so a purchase whose loan was deleted is still marked.
  */
 internal object TransactionRowMapper {
     /**
@@ -108,6 +112,7 @@ internal object TransactionRowMapper {
             amount = transaction.amount,
             semantic = semanticOf(transaction.type),
             needsReview = transaction.state == TxnState.UNVERIFIED,
+            convertedToEmi = transaction.neutralisedByLoanId != null,
             tags = tagNames(entry.lines, names),
             onClick = onClick,
         )

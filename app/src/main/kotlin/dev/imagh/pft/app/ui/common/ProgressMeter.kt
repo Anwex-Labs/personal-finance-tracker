@@ -201,7 +201,7 @@ private fun Track(
 
 /**
  * The threshold tick: centred at the model's `drawnThresholdBps` of [trackWidth], and kept whole on the track at
- * either end (a threshold of 0 or 100% puts its edge on the track's edge).
+ * either end (a threshold of 0 or 100% puts its edge on the track's edge). A model with no threshold draws none.
  */
 @Composable
 private fun BoxScope.Tick(
@@ -209,8 +209,9 @@ private fun BoxScope.Tick(
     colors: MeterColors,
     trackWidth: Dp,
 ) {
+    val threshold = model.drawnThresholdBps ?: return
     val half = TICK_WIDTH / 2
-    val centre = (trackWidth * model.drawnThresholdBps / FULL_BPS).coerceIn(half, maxOf(half, trackWidth - half))
+    val centre = (trackWidth * threshold / FULL_BPS).coerceIn(half, maxOf(half, trackWidth - half))
     Box(
         Modifier
             .align(Alignment.CenterStart)

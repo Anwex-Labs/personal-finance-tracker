@@ -150,7 +150,7 @@ private fun SheetButtons(
                 Text(stringResource(R.string.recurring_confirm))
             }
         } else if (edit != null) {
-            Button({ edit(sheet.ruleId) }, buttonModifier.weight(1f), enabled = enabled) {
+            Button({ edit(sheet.editTarget) }, buttonModifier.weight(1f), enabled = enabled) {
                 Text(stringResource(R.string.recurring_edit_rule))
             }
         }

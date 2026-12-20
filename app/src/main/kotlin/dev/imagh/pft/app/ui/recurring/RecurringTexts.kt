@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import dev.imagh.pft.R
 import dev.imagh.pft.recurring.ProblemState
+import dev.imagh.pft.recurring.RuleKind
 import dev.imagh.pft.recurring.RuleMode
 import dev.imagh.pft.recurring.TemplateRecord
 import dev.imagh.pft.recurring.schedule.Frequency
@@ -57,7 +58,7 @@ internal class ScheduleWords(
  *
  * @property overdue the chip of a waiting date before today.
  * @property today the chip of a waiting date due today.
- * @property subscription the badge of a subscription.
+ * @property kind the badge of a rule's kind ("Subscription", "EMI"), or null for a plain repeating rule.
  * @property pausedSince "Paused since 3 Nov", from a formatted date.
  * @property cancelled the chip of a cancelled rule.
  * @property couldntAdd what a waiting automatic date says of itself: the ledger refused to add it.
@@ -65,7 +66,7 @@ internal class ScheduleWords(
 internal class StatusWords(
     val overdue: String,
     val today: String,
-    val subscription: String,
+    val kind: (RuleKind) -> String?,
     val pausedSince: (String) -> String,
     val cancelled: String,
     val couldntAdd: String,
@@ -110,7 +111,13 @@ internal fun recurringTexts(
             StatusWords(
                 overdue = resources.getString(R.string.recurring_chip_overdue),
                 today = resources.getString(R.string.recurring_chip_today),
-                subscription = resources.getString(R.string.recurring_subscription),
+                kind = {
+                    when (it) {
+                        RuleKind.SUBSCRIPTION -> resources.getString(R.string.recurring_subscription)
+                        RuleKind.EMI -> resources.getString(R.string.recurring_kind_emi)
+                        RuleKind.RECURRING -> null
+                    }
+                },
                 pausedSince = { resources.getString(R.string.recurring_paused_since, it) },
                 cancelled = resources.getString(R.string.recurring_cancelled),
                 couldntAdd = resources.getString(R.string.recurring_couldnt_add),

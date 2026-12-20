@@ -67,6 +67,9 @@ class RoomTestKit(
     /** Recurring occurrences, one row per rule and due date. */
     val occurrenceRepository = services.occurrenceRepository
 
+    /** Loans. */
+    val loanRepository = services.loanRepository
+
     /** Transactions. */
     val transactionRepository = services.transactionRepository
 
@@ -106,8 +109,23 @@ class RoomTestKit(
     /** Budgets: create, edit, archive, unarchive, delete, restore, read, list and the assignable list. */
     val budgets = services.budgets
 
+    /** Loans: create, edit, close, reopen, delete, restore and read one. */
+    val loans = services.loans
+
+    /** Links a transaction to a loan as an EMI or as the purchase converted into it, and unlinks it. */
+    val loanLinks = services.loanLinks
+
+    /** The loan list and a loan's detail with progress: reads only. */
+    val loanOverview = services.loanOverview
+
     /** Recurring rules: create, edit, pause, resume, cancel, delete and restore. */
     val recurring = services.recurring
+
+    /** A loan's EMI rule: create, sync, delete, restore (only `loanSchedules` calls it in the app). */
+    val emiRules = services.emiRules
+
+    /** A loan with its EMI schedule: create, edit, add a schedule, close, reopen, delete, restore and read. */
+    val loanSchedules = services.loanSchedules
 
     /** Catch-up, confirm and skip of recurring dates. */
     val recurringCatchUp = services.recurringCatchUp

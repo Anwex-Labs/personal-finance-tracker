@@ -337,6 +337,84 @@ class TransactionHistoryMapperTest {
         refs.budgets shouldBe setOf("b-1", "b-2", "b-3", "b-4")
     }
 
+    // --- Loan links (F7a)
+
+    @Test
+    fun `linking an expense to a loan reads Linked to loan with its name, unlinking reads Unlinked from loan`() {
+        val shown =
+            map(
+                txn("e1", t1, UPDATE, "loan_id" to (null to "l-home")),
+                txn("e2", t2, UPDATE, "loan_id" to ("l-home" to null)),
+            )
+
+        shown.map { it.title to it.changes } shouldBe
+            listOf("Edited" to listOf("Unlinked from loan"), "Edited" to listOf("Linked to loan Home loan"))
+    }
+
+    @Test
+    fun `moving a link to another loan reads as linked to the new loan`() {
+        only(txn("e1", t1, UPDATE, "loan_id" to ("l-home" to "l-phone"))).changes shouldBe
+            listOf("Linked to loan iPhone EMI")
+    }
+
+    @Test
+    fun `converting a purchase reads Converted to EMI with the loan's name, undoing it reads Conversion undone`() {
+        val shown =
+            map(
+                txn("e1", t1, UPDATE, "neutralised_by_loan_id" to (null to "l-phone")),
+                txn("e2", t2, UPDATE, "neutralised_by_loan_id" to ("l-phone" to null)),
+            )
+
+        shown.map { it.changes } shouldBe listOf(listOf("Conversion undone"), listOf("Converted to EMI · iPhone EMI"))
+    }
+
+    @Test
+    fun `a loan with no name or an unreadable id reads as unknown, never as its id`() {
+        val shown =
+            map(
+                txn("e1", t1, UPDATE, "loan_id" to (null to "l-gone")),
+                txn("e2", t2, UPDATE, "neutralised_by_loan_id" to (null to "")),
+            )
+
+        shown.map { it.changes } shouldBe listOf(listOf("Converted to EMI · unknown"), listOf("Linked to loan unknown"))
+    }
+
+    @Test
+    fun `a loan change comes after the other changed fields of the row, the link before the conversion`() {
+        val shown =
+            only(
+                txn(
+                    "e1",
+                    t1,
+                    UPDATE,
+                    "neutralised_by_loan_id" to (null to "l-phone"),
+                    "loan_id" to ("l-home" to null),
+                    "amount" to ("100" to "200"),
+                ),
+            )
+
+        shown.changes shouldBe
+            listOf("Amount ₹1.00 → ₹2.00", "Unlinked from loan", "Converted to EMI · iPhone EMI")
+    }
+
+    @Test
+    fun `a transaction created already linked is just Created, as any creation`() {
+        only(txn("e1", t1, CREATE, "loan_id" to (null to "l-home"))).changes shouldBe emptyList()
+    }
+
+    @Test
+    fun `referencedIds lists every loan on both sides of a loan link change`() {
+        val refs =
+            TransactionHistoryMapper.referencedIds(
+                listOf(
+                    txn("e1", t1, UPDATE, "loan_id" to ("l-1" to "l-2")),
+                    txn("e2", t2, UPDATE, "neutralised_by_loan_id" to (null to "l-3")),
+                ),
+            )
+
+        refs.loans shouldBe setOf("l-1", "l-2", "l-3")
+    }
+
     // --- Byline, time, order
 
     @Test

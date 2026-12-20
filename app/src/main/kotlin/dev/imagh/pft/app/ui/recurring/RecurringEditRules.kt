@@ -1,5 +1,6 @@
 package dev.imagh.pft.app.ui.recurring
 
+import dev.imagh.pft.app.ui.common.DigitsText
 import dev.imagh.pft.app.ui.common.FieldCheck
 import dev.imagh.pft.app.ui.common.FieldError
 import dev.imagh.pft.app.ui.common.FieldState
@@ -49,6 +50,10 @@ private fun RecurringEditUiState.afterFixedField(change: RecurringEditChange): R
             when (change.kind) {
                 RuleKind.SUBSCRIPTION -> copy(kind = change.kind).withType(TransactionType.EXPENSE)
                 RuleKind.RECURRING -> copy(kind = change.kind)
+                // Unreachable: the form offers RECURRING and SUBSCRIPTION only, and an EMI rule is managed from its
+                // loan (core refuses it with ManagedByLoan). Ignored rather than adopted, so a stray change cannot
+                // turn a new rule into an EMI without a loan.
+                RuleKind.EMI -> this
             }
         is RecurringEditChange.Type -> if (isSubscription) this else withType(change.type)
         is RecurringEditChange.Every -> copy(every = every.edit(change.text))
@@ -116,20 +121,17 @@ private fun RecurringEditUiState.afterRuleField(change: RecurringEditChange): Re
 /**
  * Checks this field's text as a whole number in [range], written in ASCII digits.
  *
- * The text is trimmed and read character by character (`'0'..'9'`, never `isDigit`, which also takes Arabic-Indic
- * and full-width digits), and `toIntOrNull` refuses what overflows, so no hidden character survives. Core checks
- * the schedule again.
+ * The text is read by [DigitsText.parseBounded] (trimmed, ASCII digits only, no overflow). Core checks the schedule
+ * again.
  *
  * @return the number and this state with no error; or a null value and [FieldError.Required] (blank) or
  *   [FieldError.OutOfRange] (anything else). The text is never altered.
  */
 internal fun FieldState.checkWholeNumber(range: IntRange): FieldCheck<Int> {
-    val trimmed = text.trim()
-    val number = trimmed.takeIf { it.all { char -> char in '0'..'9' } }?.toIntOrNull()
+    val number = DigitsText.parseBounded(text, range)
     return when {
-        trimmed.isEmpty() -> FieldCheck(null, copy(error = FieldError.Required))
-        number == null || number !in range ->
-            FieldCheck(null, copy(error = FieldError.OutOfRange(range.first, range.last)))
+        text.isBlank() -> FieldCheck(null, copy(error = FieldError.Required))
+        number == null -> FieldCheck(null, copy(error = FieldError.OutOfRange(range.first, range.last)))
         else -> FieldCheck(number, copy(error = null))
     }
 }

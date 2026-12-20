@@ -53,6 +53,7 @@ class MoreScreenTest {
         tabBarClearance: Dp = 0.dp,
         fontScale: Float = 1f,
         withRecurring: Boolean = false,
+        withLoans: Boolean = false,
     ) = compose.setContent {
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
             PftTheme(ThemePrefs(dynamicColor = false)) {
@@ -63,6 +64,7 @@ class MoreScreenTest {
                         onOpenCategories = { taps += "categories" },
                         onOpenTags = { taps += "tags" },
                         onOpenRecurring = if (withRecurring) ({ taps += "recurring" }) else null,
+                        onOpenLoans = if (withLoans) ({ taps += "loans" }) else null,
                     )
                 }
             }
@@ -107,6 +109,32 @@ class MoreScreenTest {
 
         compose.onAllNodesWithText("Recurring").fetchSemanticsNodes().size shouldBe 0
         compose.onAllNodesWithText("Rules and subscriptions").fetchSemanticsNodes().size shouldBe 0
+    }
+
+    private fun top(text: String) =
+        compose
+            .onNodeWithText(text)
+            .fetchSemanticsNode()
+            .boundsInRoot.top
+
+    @Test
+    fun `a Loans row with its words opens the loans screen, below Recurring`() {
+        show(withRecurring = true, withLoans = true)
+
+        compose.onNodeWithText("EMIs and what is left to pay").assertIsDisplayed()
+        (top("Loans") > top("Recurring")) shouldBe true
+
+        compose.onNodeWithText("Loans").performClick()
+
+        taps shouldBe listOf("loans")
+    }
+
+    @Test
+    fun `without a place to go there is no Loans row, so no control does nothing`() {
+        show(withRecurring = true)
+
+        compose.onAllNodesWithText("Loans").fetchSemanticsNodes().size shouldBe 0
+        compose.onAllNodesWithText("EMIs and what is left to pay").fetchSemanticsNodes().size shouldBe 0
     }
 
     @Test

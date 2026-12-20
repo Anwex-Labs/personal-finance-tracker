@@ -10,6 +10,10 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -26,6 +30,7 @@ import dev.imagh.pft.app.ui.common.MoneySize
 import dev.imagh.pft.app.ui.common.MoneyText
 import dev.imagh.pft.app.ui.common.MoneyTone
 import dev.imagh.pft.app.ui.common.StatusChip
+import dev.imagh.pft.app.ui.loans.LoanPick
 import dev.imagh.pft.app.ui.nav.sharedContainer
 import dev.imagh.pft.app.ui.theme.PftSymbol
 import dev.imagh.pft.app.ui.theme.PftTheme
@@ -40,6 +45,10 @@ import dev.imagh.pft.ledger.transaction.TxnState
  * - **Actions.** Edit and Delete are always in the bottom bar (dimmed while an action is under way). "Split into
  *   items" and "Mark verified" are rows that appear only where they apply ([TransactionDetail.canSplit],
  *   [TransactionDetail.canVerify]); a control that cannot act is never drawn.
+ * - **Loans (slice F7a).** A linked expense shows the **Loan** fact ([TransactionDetailUiState.loanFact]; a tap opens
+ *   the loan unless it was deleted). An expense also gets an overflow at the end of the header with
+ *   [TransactionDetail.loanActions]: Link to a loan and Converted to EMI (each opens [LoanPickerHost]'s sheet) or
+ *   Unlink from loan. An income or a transfer has no overflow. The overflow dims while an action is under way.
  * - **Money.** The amount is the transaction's magnitude; an expense is neutral, an income green, a transfer unsigned
  *   (the same meanings as the rows). An unverified transaction says "Needs review" in words, not only in colour.
  * - **History.** The audit rows mapped to words ([TransactionHistoryMapper]), newest first, in the shared
@@ -69,11 +78,22 @@ internal fun TransactionDetailScreen(
     val backLabel = stringResource(R.string.form_back)
     val editLabel = stringResource(R.string.transaction_detail_edit)
     val deleteLabel = stringResource(R.string.transaction_detail_delete)
+    val offered = detail?.loanActions.orEmpty()
+    var picking by rememberSaveable { mutableStateOf<LoanPick?>(null) }
     CollapsingHeaderScaffold(
         title = title,
         modifier = modifier.sharedContainer(sharedKey),
         style = HeaderStyle.Standard,
-        actions = { HeaderIconButton(PftSymbol.BACK, backLabel, actions.onBack) },
+        actions = {
+            HeaderIconButton(PftSymbol.BACK, backLabel, actions.onBack)
+            DetailLoanMenu(
+                offered,
+                enabled = !state.busy,
+                onLink = { picking = LoanPick.Link },
+                onConvert = { picking = LoanPick.Convert },
+                onUnlink = actions.loans.onUnlink,
+            )
+        },
         bottomBar =
             detail?.let {
                 {
@@ -90,6 +110,7 @@ internal fun TransactionDetailScreen(
             detail != null -> detailItems(state, detail, actions)
         }
     }
+    LoanPickerHost(picking, offered, state.loanChoices, actions.loans) { picking = it }
 }
 
 private fun LazyListScope.detailItems(
@@ -98,7 +119,7 @@ private fun LazyListScope.detailItems(
     actions: DetailActions,
 ) {
     item(key = "amount") { AmountHeader(detail) }
-    item(key = "facts") { FactsSection(state, detail) }
+    item(key = "facts") { FactsSection(state, detail, actions.loans.onOpenLoan) }
     if (detail.lines.size > 1) {
         item(key = "items-heading") { SectionHeading(stringResource(R.string.transaction_items_title)) }
         item(key = "items") { ItemsList(state, detail) }
@@ -157,8 +178,9 @@ private fun ActionRows(
     }
 }
 
+/** The words of an action row in a grouped island (named consumers: the transaction detail and the loan detail). */
 @Composable
-private fun ActionText(text: String) {
+internal fun ActionText(text: String) {
     Text(
         text,
         Modifier.padding(horizontal = PftTheme.spacing.lg, vertical = PftTheme.spacing.md),

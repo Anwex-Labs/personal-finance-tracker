@@ -88,6 +88,7 @@ class RecurringViewModelTest {
             RecurringStores(kit.recurringRuleRepository, kit.occurrenceRepository),
             kit.transactions,
             kit.transfers,
+            kit.loanLinks,
         )
 
     @Before

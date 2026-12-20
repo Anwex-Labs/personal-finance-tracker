@@ -67,6 +67,7 @@ internal object HistoryFixtures {
             tags = mapOf("g-trip" to "Trip", "g-gift" to "Gift", "g-cash" to "cash"),
             // Ids sorted (b-goa, b-old, b-wed) read as names out of order (Goa trip, archived trip, Wedding).
             budgets = mapOf("b-goa" to "Goa trip", "b-old" to "archived trip", "b-wed" to "Wedding"),
+            loans = mapOf("l-home" to "Home loan", "l-phone" to "iPhone EMI"),
             users = mapOf(akash to "Akash"),
             devices = mapOf(pixel to "Pixel"),
         )
@@ -108,6 +109,13 @@ internal object HistoryFixtures {
                     date = { dateFormat.format(it) },
                     time = { timeFormat.format(it) },
                     byline = { user, device -> "by $user on $device" },
+                ),
+            loans =
+                LoanLinkWords(
+                    linked = { "Linked to loan $it" },
+                    unlinked = "Unlinked from loan",
+                    converted = { "Converted to EMI · $it" },
+                    conversionUndone = "Conversion undone",
                 ),
         )
 }

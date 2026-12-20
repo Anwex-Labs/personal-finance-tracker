@@ -1,6 +1,7 @@
 package dev.imagh.pft.app.ui.nav
 
 import android.net.Uri
+import dev.imagh.pft.app.ui.recurring.RuleEditTarget
 import dev.imagh.pft.ledger.category.CategoryKind
 import dev.imagh.pft.ledger.transaction.TransactionType
 
@@ -69,6 +70,13 @@ object Routes {
      */
     const val RECURRING = "recurring"
 
+    /**
+     * The loans list (slice F6a, plan FD13). A direct child of [MAIN] beside [RECURRING], so More (and later the
+     * transaction detail and Recurring) can push it; it is not a tab, so the tab bar is hidden on it. It takes no
+     * argument. A loan's detail is [LOAN_DETAIL].
+     */
+    const val LOANS = "loans"
+
     /** The argument name of an entity's id in the edit routes. */
     const val ARG_ID = "id"
 
@@ -95,6 +103,26 @@ object Routes {
 
     /** The recurring rule form: create when no id is given, edit when `id` is a rule's id (slice E E4c). */
     const val RECURRING_EDIT = "$RECURRING_EDIT_BASE?$ARG_ID={$ARG_ID}"
+
+    /**
+     * One loan's detail (slice F6c, plan FD13), a direct child of [MAIN] beside [LOANS]. The `id` argument is untrusted
+     * text, judged by the ViewModel. Build it with [loanDetail].
+     */
+    const val LOAN_DETAIL = "$LOAN_DETAIL_BASE?$ARG_ID={$ARG_ID}"
+
+    /** The argument name of the loan form's "only give this loan an EMI schedule" flag (`1`) in its route. */
+    const val ARG_SCHEDULE = "schedule"
+
+    /** The argument name of the loan form's purchase to convert (a transaction's id) in its route (F7a). */
+    const val ARG_CONVERT = "convert"
+
+    /**
+     * The loan form (slice F6b): create when no `id` is given, edit when `id` is a loan's id; `schedule=1` opens an
+     * existing loan only to give it an EMI schedule (F6c); `convert=<transactionId>` opens a **new** loan prefilled
+     * from that purchase, which Save then marks converted (F7a). A direct child of [MAIN] beside [LOANS]. Build it
+     * with [loanEdit]; the `id`, the flag and the purchase are untrusted text the form's route and ViewModel judge.
+     */
+    const val LOAN_EDIT = "$LOAN_EDIT_BASE?$ARG_ID={$ARG_ID}&$ARG_SCHEDULE={$ARG_SCHEDULE}&$ARG_CONVERT={$ARG_CONVERT}"
 
     /** The account form: create when no id is given, edit when `id` is an account's id. Build it with [accountEdit]. */
     const val ACCOUNT_EDIT = "$ACCOUNT_EDIT_BASE?$ARG_ID={$ARG_ID}"
@@ -189,6 +217,37 @@ object Routes {
         if (id == null) TAG_EDIT_BASE else "$TAG_EDIT_BASE?$ARG_ID=${Uri.encode(id)}"
 }
 
+/**
+ * The route that opens the detail of loan [id], encoded (the id is untrusted text at the other end). Top level, not in
+ * [Routes], whose function count is at detekt's limit.
+ */
+internal fun loanDetail(id: String): String = "$LOAN_DETAIL_BASE?${Routes.ARG_ID}=${Uri.encode(id)}"
+
+/**
+ * Where "Edit rule" goes for [target]: the loan form for an EMI rule (its loan owns it, plan FD9), else the rule form.
+ * The one place the choice is made for the Recurring list and Home.
+ */
+internal fun ruleEditorRoute(target: RuleEditTarget): String =
+    target.loanId?.let { loanEdit(it.value) } ?: Routes.recurringEdit(target.ruleId.value)
+
+/**
+ * The route that opens the loan form: for a new loan when [id] is null, else for loan [id]; with [schedule] the
+ * form opens only to give loan [id] an EMI schedule (ignored without an id). With [convert] (a transaction's id) and
+ * no [id], the new loan is prefilled from that purchase and converts it; a loan being edited never converts, so
+ * [convert] is dropped when [id] is given.
+ */
+internal fun loanEdit(
+    id: String? = null,
+    schedule: Boolean = false,
+    convert: String? = null,
+): String =
+    when {
+        id == null && convert != null -> "$LOAN_EDIT_BASE?${Routes.ARG_CONVERT}=${Uri.encode(convert)}"
+        id == null -> LOAN_EDIT_BASE
+        schedule -> "$LOAN_EDIT_BASE?${Routes.ARG_ID}=${Uri.encode(id)}&${Routes.ARG_SCHEDULE}=$SCHEDULE_ON"
+        else -> "$LOAN_EDIT_BASE?${Routes.ARG_ID}=${Uri.encode(id)}"
+    }
+
 /** The budget detail's path without its argument; the one place it is written. */
 private const val BUDGET_DETAIL_BASE = "budgets/detail"
 
@@ -200,6 +259,15 @@ private const val RECURRING_DETAIL_BASE = "recurring/detail"
 
 /** The recurring rule form's path without its argument; the one place it is written. */
 private const val RECURRING_EDIT_BASE = "recurring/edit"
+
+/** The loan detail's path without its argument; the one place it is written. */
+private const val LOAN_DETAIL_BASE = "loans/detail"
+
+/** The loan form's path without its arguments; the one place it is written. */
+private const val LOAN_EDIT_BASE = "loans/edit"
+
+/** The only value of [Routes.ARG_SCHEDULE] that turns schedule mode on. */
+internal const val SCHEDULE_ON = "1"
 
 /** The account form's path without its argument; the one place it is written. */
 private const val ACCOUNT_EDIT_BASE = "accounts/edit"

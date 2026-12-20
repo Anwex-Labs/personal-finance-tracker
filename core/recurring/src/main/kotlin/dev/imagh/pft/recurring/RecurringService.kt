@@ -12,6 +12,11 @@ import java.time.LocalDate
 /** The kind of record, for errors (never a name). */
 private const val RULE = "recurring_rule"
 
+/** An EMI rule is changed only through its loan (slice F, FD9): refuses it, naming nothing. */
+private fun requireNotEmi(rule: RecurringRule) {
+    if (rule.kind == RuleKind.EMI) throw LedgerError.ManagedByLoan()
+}
+
 /**
  * Recurring rules: create, edit, pause, resume, cancel, delete, restore and read (plan ED12). A concrete
  * service: it states the rules' rules and leaves the transaction, attribution and audit trail to
@@ -28,6 +33,10 @@ private const val RULE = "recurring_rule"
  * - references are checked **only where they change** ([RecurringTemplateCheck], plan ED11): a new account,
  *   category or tag must be live and unarchived; one the rule already had may stay however its state has since
  *   changed, so an edit never makes the user fix a field they did not touch.
+ *
+ * **EMI rules** (slice F, plan FD9) belong to their loan: [create], [edit], [delete] and [restore] refuse one
+ * with `LedgerError.ManagedByLoan` (no row, no audit entry), so only the loan's own writer changes it. [pause],
+ * [resume] and [cancel] still work on it.
  *
  * **Edit.** The kind, type, frequency, "every" and first date, and the status, never change. An edit audits
  * only the fields that changed, and one that changes nothing writes nothing.
@@ -64,6 +73,7 @@ class RecurringService(
      * @param today the date the first-date limit is measured from.
      * @throws LedgerError.BlankName / [LedgerError.NameTooLong] for the name.
      * @throws LedgerError.AmountNotPositive / [LedgerError.AmountTooLarge] for the amount.
+     * @throws LedgerError.ManagedByLoan for an EMI draft.
      * @throws LedgerError.KindMismatch for a subscription that is not an expense, or a category of the wrong kind.
      * @throws LedgerError.SameAccount / [LedgerError.TransferCannotBeItemised] / [LedgerError.InvalidRange] for
      *   the shape of the accounts and category, and for the schedule or a first date that is too old.
@@ -87,6 +97,7 @@ class RecurringService(
      * writes nothing. Works on a paused or cancelled rule.
      *
      * @throws LedgerError.NotFound / [LedgerError.Deleted] for an unknown or deleted rule.
+     * @throws LedgerError.ManagedByLoan for an EMI rule.
      * @throws LedgerError.BlankName / [LedgerError.NameTooLong] / [LedgerError.AmountNotPositive] /
      *   [LedgerError.AmountTooLarge] / [LedgerError.SameAccount] / [LedgerError.TransferCannotBeItemised] /
      *   [LedgerError.InvalidRange] for the values.
@@ -99,6 +110,7 @@ class RecurringService(
     ): RecurringRule =
         runner.inTransaction {
             val old = Validation.requireNotDeleted(rules.get(id), RULE)
+            requireNotEmi(old)
             val valid = edit.validated(old)
             templateCheck.requireNew(old.type, valid.references(), old.references())
             writer.update(rules, id) { it.applying(valid) }
@@ -182,15 +194,25 @@ class RecurringService(
      * Deletes rule [id] as a tombstone (audited DELETE); already deleted is a no-op. Its occurrences stay.
      *
      * @throws LedgerError.NotFound for an unknown rule.
+     * @throws LedgerError.ManagedByLoan for an EMI rule, deleted or not.
      */
-    suspend fun delete(id: RecurringRuleId): RecurringRule = writer.delete(rules, id)
+    suspend fun delete(id: RecurringRuleId): RecurringRule =
+        runner.inTransaction {
+            rules.get(id)?.let(::requireNotEmi)
+            writer.delete(rules, id)
+        }
 
     /**
      * Brings a deleted rule back (audited RESTORE); not deleted is a no-op. It comes back as it was.
      *
      * @throws LedgerError.NotFound for an unknown rule.
+     * @throws LedgerError.ManagedByLoan for an EMI rule, deleted or not.
      */
-    suspend fun restore(id: RecurringRuleId): RecurringRule = writer.restore(rules, id)
+    suspend fun restore(id: RecurringRuleId): RecurringRule =
+        runner.inTransaction {
+            rules.get(id)?.let(::requireNotEmi)
+            writer.restore(rules, id)
+        }
 
     /** Rule [id], whatever its status, or null if there is no such rule or it is deleted. */
     suspend fun get(id: RecurringRuleId): RecurringRule? = rules.getLive(id)

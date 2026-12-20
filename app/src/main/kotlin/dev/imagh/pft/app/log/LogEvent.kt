@@ -140,6 +140,9 @@ enum class EntityKind {
 
     /** A recurring rule or subscription, or one of its dates (slice E, the Recurring screen's confirm sheet). */
     RECURRING_RULE,
+
+    /** A loan (slice F, first emitted by the loan form's failed save). */
+    LOAN,
 }
 
 /**
@@ -182,6 +185,21 @@ enum class EntityAction {
 
     /** Stop a recurring rule for good (slice E E4d). */
     CANCEL,
+
+    /** Close a loan: it leaves the open list and its EMI schedule stops (slice F F6c). */
+    CLOSE,
+
+    /** Open a closed loan again, resuming its EMI schedule (slice F F6c). */
+    REOPEN,
+
+    /** Make an expense an EMI of a loan, from the transaction's detail (slice F F7a). */
+    LINK_LOAN,
+
+    /** Clear a transaction's link to a loan, an EMI's or a converted purchase's (slice F F7a). */
+    UNLINK_LOAN,
+
+    /** Mark a purchase as converted into a loan's EMIs (slice F F7a). */
+    CONVERT,
 }
 
 /**

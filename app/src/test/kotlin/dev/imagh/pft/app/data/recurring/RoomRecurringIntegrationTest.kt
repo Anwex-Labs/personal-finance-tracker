@@ -130,6 +130,10 @@ class RoomRecurringIntegrationTest {
 
     private suspend fun catchUp() = kit.recurringCatchUp.catchUp(today, zone)
 
+    /** A catch-up over [stores] and the production ledger services. */
+    private fun catchUpWith(stores: RecurringStores) =
+        RecurringCatchUp(kit.runner, kit.writer, stores, kit.transactions, kit.transfers, kit.loanLinks)
+
     private fun count(table: String): Int =
         database.openHelper.writableDatabase.query("SELECT COUNT(*) FROM $table").use {
             it.moveToFirst()
@@ -294,7 +298,7 @@ class RoomRecurringIntegrationTest {
             }
             val stale = StaleOccurrences(kit.occurrenceRepository, staleEmpty)
             val stores = RecurringStores(kit.recurringRuleRepository, stale)
-            val racing = RecurringCatchUp(kit.runner, kit.writer, stores, kit.transactions, kit.transfers)
+            val racing = catchUpWith(stores)
 
             val results =
                 withContext(Dispatchers.Default) {
@@ -350,6 +354,7 @@ class RoomRecurringIntegrationTest {
                     RecurringStores(kit.recurringRuleRepository, stale),
                     kit.transactions,
                     kit.transfers,
+                    kit.loanLinks,
                 )
 
             val result = racing.catchUp(today, zone)

@@ -45,8 +45,8 @@ Package `dev.imagh.pft.recurring.schedule`.
 | API | Behaviour |
 |-----|-----------|
 | `Frequency` | `DAILY`, `WEEKLY`, `MONTHLY`, `YEARLY`. |
-| `RecurrenceSchedule(frequency, every, start, endDate, maxCount)` | Plain data (not checked on construction, so a stored row can be rebuilt through it). `every` is the step in `Frequency` units; `start` is due date 0; at most one of `endDate` (the last day a date may fall on, inclusive) and `maxCount` (how many dates there are in all) is set. |
-| `RecurrenceSchedule.validated(): RecurrenceSchedule` | Returns the schedule or throws `LedgerError.InvalidRange` when: `every` is outside `1..99`; both `endDate` and `maxCount` are set; `endDate` is before `start`; `maxCount` is outside `1..1,200`; `start` or `endDate` is outside years 1 to 9999. |
+| `RecurrenceSchedule(frequency, every, start, endDate, maxCount, anchorDay = null)` | Plain data (not checked on construction, so a stored row can be rebuilt through it). `every` is the step in `Frequency` units; `start` is due date 0; at most one of `endDate` (the last day a date may fall on, inclusive) and `maxCount` (how many dates there are in all) is set. `anchorDay` is the real day of the month when `start` was clamped to a short month's last day (28 Feb standing for the 31st); null means the start's own day. |
+| `RecurrenceSchedule.validated(): RecurrenceSchedule` | Returns the schedule or throws `LedgerError.InvalidRange` when: `every` is outside `1..99`; both `endDate` and `maxCount` are set; `endDate` is before `start`; `maxCount` is outside `1..1,200`; `start` or `endDate` is outside years 1 to 9999; `anchorDay` is set but not canonical (frequency MONTHLY or YEARLY, `start` the last day of its month, `start.day < anchorDay <= 31`). |
 | `OccurrenceEngine.dueDates(schedule, from, through): List<LocalDate>` | The due dates in `[from, through]`, both inclusive, ascending. Empty when `from > through` or the range is before the start or after the end. Splitting a range at any day loses no date and repeats none (`dueDates(a, b) + dueDates(b + 1, c) == dueDates(a, c)`), which is what catch-up relies on. The list is as long as the range, so callers ask for a bounded one. |
 | `OccurrenceEngine.isDueDate(schedule, date): Boolean` | Whether `date` is one of the schedule's due dates. |
 | `OccurrenceEngine.firstOnOrAfter(schedule, date): LocalDate?` | The first due date on or after `date` (the start if `date` is earlier), or null once the schedule has ended. |
@@ -55,10 +55,14 @@ Package `dev.imagh.pft.recurring.schedule`.
 previous date**, so a rule on the 31st comes back to the 31st after February:
 
 - DAILY: `start + k·every` days. WEEKLY: `start + 7·k·every` days.
-- MONTHLY: `AnchoredDates.monthsFrom(start, k·every)`: the start's day, or the last day of a shorter month
-  (31 Jan, 28 Feb, 31 Mar, 30 Apr...).
-- YEARLY: `AnchoredDates.monthsFrom(start, 12·k·every)`: a 29 Feb start is 28 Feb in a common year and
-  29 Feb again in the next leap year.
+- MONTHLY: `AnchoredDates.monthsFrom(start, k·every, day)`: `day` is `anchorDay`, or the start's day when
+  there is none; a shorter month gives its last day (31 Jan, 28 Feb, 31 Mar, 30 Apr...). Start 28 Feb with
+  anchor 31 gives 28 Feb, 31 Mar, 30 Apr.
+- YEARLY: `AnchoredDates.monthsFrom(start, 12·k·every, day)`: a 29 Feb start is 28 Feb in a common year and
+  29 Feb again in the next leap year; a 28 Feb start anchored on 29 does the same.
+- `anchorDay` (AN2) has one canonical form, MONTHLY or YEARLY only, with `start` the last day of its month
+  and `start.day < anchorDay <= 31`, so the start is always due date 0 and an anchor never repeats the
+  start's day.
 - A date exists only while `k < maxCount` (when set), it is on or before `endDate` (when set), and its year
   is 9999 or less.
 
@@ -72,15 +76,15 @@ Package `dev.imagh.pft.recurring`.
 
 | API | Behaviour |
 |-----|-----------|
-| `RecurringRule` | The rule: name, `kind`, `type`, `amount`, accounts, `categoryId`, `tagIds`, the schedule as flat fields (`frequency`, `repeatEvery`, `startDate`, `endDate`, `maxCount`; `schedule` offers them as a `RecurrenceSchedule`), `mode`, `status`, `statusSince`. `init` fails closed: a transfer has a destination and no category, other types have no destination, a subscription is an expense, `statusSince` is null exactly when ACTIVE, and the schedule passes `schedule.validated()` (so a bad one is `LedgerError.InvalidRange`, not `IllegalArgumentException`). Amount positivity is the service's check (and the Room mapper's in E3). |
-| `RuleKind`, `RuleMode`, `RuleStatus` | `RECURRING` / `SUBSCRIPTION`; `AUTO` / `CONFIRM`; `ACTIVE` / `PAUSED` / `CANCELLED`. |
+| `RecurringRule` | The rule: name, `kind`, `type`, `amount`, accounts, `categoryId`, `tagIds`, the schedule as flat fields (`frequency`, `repeatEvery`, `startDate`, `endDate`, `maxCount`, `anchorDay`; `schedule` offers them as a `RecurrenceSchedule`), `mode`, `status`, `statusSince`. `init` fails closed: a transfer has a destination and no category, other types have no destination, a subscription is an expense, `statusSince` is null exactly when ACTIVE, and the schedule passes `schedule.validated()` (so a bad one, including an inconsistent `anchorDay`, is `LedgerError.InvalidRange`, not `IllegalArgumentException`). `anchorDay` (F5d) is create-only, audited as `anchor_day`, and set only by `EmiRuleWriter`: the loan's real day (29 to 31) when the start was clamped to a short month's last day, else null. Amount positivity is the service's check (and the Room mapper's in E3). |
+| `RuleKind`, `RuleMode`, `RuleStatus` | `RECURRING` / `SUBSCRIPTION` / `EMI` (F2: a loan's instalment, always an expense, managed from its loan); `AUTO` / `CONFIRM`; `ACTIVE` / `PAUSED` / `CANCELLED`. |
 | `RecurringRuleDraft`, `RecurringRuleEdit` | What the user enters for a new rule, and for an edit (name, amount, accounts, category, tags, end or count, mode). Untrusted until validated. |
 | `Occurrence`, `OccurrenceState` | What became of one due date: `PENDING`, `CREATED` or `SKIPPED`. `transactionId` is set exactly when CREATED. At most one per `(rule, due date)`. |
 | `RecurringRuleRepository`, `OccurrenceRepository` | The store interfaces Room implements in `app` (E3). |
 | `RecurringStores(rules, occurrences)` | Holds both stores, so a service constructor stays within detekt's limit. |
 | `RecurringTemplateCheck(accounts, categories, tags)` | Public class with `internal` operations (so `RecurringService`'s public constructor can take it): `requireNew` refuses a new reference that is missing, deleted or archived (a category also of the wrong kind); `problems` reads which references of a rule are unusable now. |
 | `TemplateProblem(record, recordId, state)` | One unusable reference: `TemplateRecord` (`ACCOUNT`, `DESTINATION`, `CATEGORY`, `TAG`), the id (never a name), and `ProblemState` (`MISSING`, `DELETED`, `ARCHIVED`; DELETED wins over ARCHIVED). |
-| `RecurringService(runner, writer, stores, templateCheck, ids)` | `create(draft, today)`, `edit(id, edit)`, `delete(id)`, `restore(id)`, `get(id)`, `pause(id, today)`, `resume(id, today)`, `cancel(id, today)`. |
+| `RecurringService(runner, writer, stores, templateCheck, ids)` | `create(draft, today)`, `edit(id, edit)`, `delete(id)`, `restore(id)`, `get(id)`, `pause(id, today)`, `resume(id, today)`, `cancel(id, today)`. **EMI rules (F2, FD9):** `RecurringRule.loanId` is set exactly when the kind is `EMI` (fixed at creation, audited `loan_id`), and its `init` also requires an EMI to be an expense. `RecurringRuleDraft.validated()` refuses an `EMI` draft first, with `LedgerError.ManagedByLoan`, and `create`, `edit`, `delete` and `restore` refuse an EMI rule (deleted or not) with the same error, before anything is written (no row, no audit entry); `pause`, `resume` and `cancel` still work on it. Only the loan's own writer (a later slice F PR) creates or changes an EMI rule. |
 | `RecurringOverview(...)` | The reads (below): `lists(today)`, `upcoming(today, days)`, `home(today)`, `detail(id, today)`. |
 | `DueItem(rule, dueDate, overdue, blocked)` | One date the user may act on. |
 | `RuleSummary(rule, nextDue)` | One row of the active or inactive list. |
@@ -109,7 +113,7 @@ Package `dev.imagh.pft.recurring`.
 
 | API | Behaviour |
 |-----|-----------|
-| `RecurringCatchUp(...)` | `catchUp(today, zone): CatchUpResult`, `confirm(ruleId, dueDate, adjust, today, zone): Occurrence`, `skip(ruleId, dueDate, today): Occurrence`. |
+| `RecurringCatchUp(runner, writer, stores, transactions, transfers, links)` | `catchUp(today, zone): CatchUpResult`, `confirm(ruleId, dueDate, adjust, today, zone): Occurrence`, `skip(ruleId, dueDate, today): Occurrence`. **EMI rules (F5b, FD12):** for a rule with a `loanId`, `links.linkEmi` runs right after the transaction is written, **in the same date's transaction** (audit: the transaction's CREATE, its line's CREATE, then an UPDATE of `loan_id`, all with one source: `RECURRING` for catch-up, `MANUAL` for a confirm). A link the ledger refuses (the loan was deleted or is gone) rolls the whole date back, so there is never a half-linked EMI: an AUTO date waits as PENDING through the blocked path (counted in `blocked`), and a confirm is refused with `Deleted("loan")` and writes nothing. That state is unreachable through `LoanScheduleService` (deleting a loan deletes its rule); it only follows a loan deleted directly through `LoanService`. Other rules never reach the link. |
 | `CatchUpResult` | Counts only (no amounts, payees, ids or text): `created`, `pending`, `blocked`, `failedRules`. |
 | `ConfirmAdjust(amount: Paise?, occurredOn: LocalDate?)` | The optional adjusted amount and date for a confirm; untrusted, still validated. |
 | `RecurringIds` | `internal`: the deterministic ids (occurrence, transaction, transfer group, plan ED6); only core uses it and tests pin them. |
@@ -161,9 +165,64 @@ A rule's *next due* date is the first date from today on with no occurrence row,
 skipped early is passed over. The reads load every live rule and then its occurrences (N+1), which is fine at
 household scale; E3 kept them as they are.
 
+**A loan's EMI schedule (slice F, F5a; package `recurring/loan`, plan FD9 to FD11).** `RecurringService` refuses to
+create, edit, delete or restore a rule of kind `EMI` (`ManagedByLoan`), so a loan's schedule has its own writers.
+
+| API | Behaviour |
+|-----|-----------|
+| `EmiSchedule(accountId, mode)` | What the user chooses for a schedule: the account the EMIs are paid from and the mode (AUTO or CONFIRM). Everything else comes from the loan. |
+| `EmiRuleWriter(writer, stores, templateCheck, categories, ids)` | `create(loan, schedule, today, linkedEmis = 0)`, `sync(rule, loan, schedule)`, `delete(rule)`, `restore(rule)` and `ofLoan(loanId)` (every rule of the loan, deleted ones included, sorted by id). Each write is one `AuditedWriter` call; the checks before it only read, so a refusal writes nothing. **The app does not call it**: `LoanScheduleService` does, inside the loan's transaction. |
+| `LoanScheduleService(runner, loans, links, recurring, emiRules)` | The app's one entry for a loan and its schedule: `create`, `edit`, `addSchedule`, `close`, `reopen`, `delete`, `restore` and `scheduleOf`. **Each is one `runner.inTransaction`**, so the loan, its rule and a converted purchase are written together or not at all. No `ui/` code calls `LoanService` for these (its `close` or `delete` would leave the schedule running). |
+| `RecurringRuleRepository.rulesOfLoan(loanId)` | Every rule whose `loan_id` is the loan, **deleted ones included**, in no particular order; a loan has at most one live EMI rule. Room serves it from the existing `loan_id` index (no schema change). |
+
+**The rule built for an EMI.** Its name is the loan's display name; it is an EXPENSE of the loan's EMI amount from
+`EmiSchedule.accountId` in the system "Loan EMI" category, no tags, MONTHLY, every 1, ACTIVE, in the chosen mode.
+The **start** is `AnchoredDates.monthsFrom(firstEmiDate, paid)`, the first EMI not yet paid, so a 2019 loan with 80
+EMIs paid starts this year; `paid` is `emisBeforeTracking` plus the loan's live linked EMIs (none for a new loan, so
+`create` is unchanged for it). `maxCount` is `tenureMonths - paid`, or none for a loan with no tenure; nothing left
+(`paid` at or past the tenure) is `InvalidRange`. The usual 366-day start limit applies to that start (a start older
+than that is refused with `InvalidRange`, and the user is asked how many EMIs were already paid), and a loan has **one
+live rule**: a second `create` is refused. The start, anchor and count come from one public function,
+**`emiRecurrence(firstEmiDate, tenureMonths, paid): RecurrenceSchedule`** (`loan/EmiSchedule.kt`, F6c), validated, which
+`EmiRuleWriter.create` writes and a form can preview with `OccurrenceEngine.dueDates` (it throws `InvalidRange` when
+nothing is left).
+
+- **`sync`** is one audited UPDATE of whichever of `name`, `amount`, `max_count`, `account_id` and `mode` changed;
+  nothing changed writes nothing (no audit entry). The account is checked live and unarchived only when it changes, so
+  a rule whose account was archived since can still be re-synced. Start date, anchor day, category, status and the EMIs already
+  created are never touched. The count is read off the rule's own start (the tenure less the months from the first
+  EMI's month to the rule's start, which is `emisBeforeTracking` plus the EMIs linked when it was added), so a tenure
+  edit keeps the schedule after those EMIs; a tenure at or below them is `InvalidRange` (the rule would have none left). `LoanScheduleService.edit` re-syncs name, amount and count (the count follows a changed tenure) even when no
+  `EmiSchedule` is passed, and then the rule keeps its own account and mode; a loan with no rule is only edited (`edit`
+  never creates one, `addSchedule` does).
+- **Close** cancels the rule since the closing day and **reopen** resumes it, recording the dates inside the closure as
+  SKIPPED so they stay visible (plan §12 Q8); both use `RecurringService`'s own status functions.
+- **Delete** tombstones the loan and its live rule; **restore** brings back the loan and every deleted EMI rule of
+  that loan (exact, because nothing else deletes one). Both go through `EmiRuleWriter` only.
+- **`addSchedule`** is refused on a closed loan (reopen it first). **It starts after the EMIs the loan already has**
+  (F6c, owner decision 2026-12-18): `paid` is `emisBeforeTracking` plus `LoanLinks.emiCount` (the live EMIs linked by
+  `loan_id`; a purchase converted into the loan is not one), so a 12-month loan from 5 Jan 2026 with three manual EMIs
+  gets a rule from 5 Apr with 9 EMIs, and catch-up never repeats Jan to Mar. EMIs are **counted, not dated**: one paid
+  early or late must not make the next date duplicate. The 366-day limit applies to the new start, and `paid` at or
+  past the tenure is `InvalidRange` (the detail does not offer the action). With no linked EMIs the rule is what it
+  was. `InvalidRange` still has three meanings here (start too old, a live rule exists, a closed loan) and now a
+  fourth, all EMIs paid. A loan whose EMIs are all paid is not closed by itself; the detail offers "Close loan".
+
+**The anchor day (F5c, F5d; plan AN1 to AN9).** A loan whose first EMI is on the 29th to 31st keeps that day. When
+the start (`AnchoredDates.monthsFrom(firstEmiDate, paid)`) lands in a shorter month it is clamped to that
+month's last day, and `EmiRuleWriter.create` then sets `RecurringRule.anchorDay` to the first EMI's day, only when
+that day is greater than the start's (the schedule refuses an anchor equal to its start's day, so there is one form for
+one schedule). That rule is the public function **`emiAnchorDay(firstEmiDate, start): Int?`**
+(`loan/EmiSchedule.kt`, F6b): the one rule behind `emiRecurrence`, so `EmiRuleWriter.create` and the app's loan form preview
+show the same dates. A first EMI on 31 Oct 2025 with 4 EMIs paid starts on
+28 Feb 2026 with anchor 31, so its dates are 28 Feb, 31 Mar, 30 Apr and so on, the loan's own
+(`LoanProgress.lastEmiDate` agrees). Any other start has no anchor. `sync` never touches it. The anchor is set at
+creation only, and no rule that existed before v10 has one: its dates are unchanged and nothing is back-dated or
+skipped.
+
 ## Data it owns
 
-The rules and their occurrences (the Room tables are `recurring_rule`, `recurring_rule_tag` and `recurring_occurrence`, schema v8, in `app`). Every write goes through
+The rules and their occurrences (the Room tables are `recurring_rule`, `recurring_rule_tag` and `recurring_occurrence`, schema v8, in `app`; v9 adds `recurring_rule.loan_id`, v10 adds `recurring_rule.anchor_day`). Every write goes through
 `AuditedWriter`, so each create, edit, delete and restore is audited under the types `recurring_rule` and
 `recurring_occurrence`. A CREATE entry omits null fields; `tag_ids` is the ids sorted by text and joined with
 `,` (null when there are none), so the same set always audits the same way. Enums are audited by name, dates
@@ -205,7 +264,12 @@ The year limits (1 to 9999) are the range `BudgetSchedule` and `TransactionFilte
 ./gradlew :core:recurring:check    # tests, ktlint, detekt and the 90% JaCoCo line-coverage floor
 ```
 
-Tests are Kotest `FunSpec`s under `src/test/kotlin/dev/imagh/pft/recurring/`. E2d has `RuleDatesTest` (pure),
+Tests are Kotest `FunSpec`s under `src/test/kotlin/dev/imagh/pft/recurring/`. To run only this module's tests through
+the agent runner, use `runner.py start <worktree> <tag> :core:recurring:test`. The EMI schedule (F5a) has tests under
+`loan/` (the rule's dates, count and limits, `sync`, and `LoanScheduleService`'s lifecycle); its atomicity is proved
+with `fakes/FailingRuleWrites`, a rule store that fails on every insert and update once `armed` is set. A refusal
+test shows the service's transaction only when the refusal comes after a write (`create`, `edit`); for `close`,
+`reopen`, `delete` and `restore` nothing can be refused after the loan is written, so those need a store that fails. `app` repeats the proof at real Room (`RoomLoanScheduleIntegrationTest`). The EMI linking (F5b) is `loan/RecurringCatchUpEmiTest` (real ledger, rolled-back dates, the audit sources) and, at real Room, the loan detail, an AUTO budget on Loan EMI and a gated race test (two concurrent catch-ups leave one linked EMI per date), `RoomRecurringEmiIntegrationTest`. Closed-loan tests pin that a cancelled rule's owed dates and a confirm after closing still link. E2d has `RuleDatesTest` (pure),
 `RecurringStatusTest` (pause, resume, cancel, including resume's atomicity with a store that fails on the Nth
 skipped insert) and `RecurringOverviewTest` (the reads; one test compares rules, occurrences and audit before
 and after all four to show a read never writes). Catch-up (E2c) has

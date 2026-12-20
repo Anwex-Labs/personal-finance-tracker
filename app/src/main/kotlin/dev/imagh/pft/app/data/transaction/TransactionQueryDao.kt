@@ -37,10 +37,13 @@ interface TransactionQueryDao {
     /**
      * Per account and direction, the paise of its live transactions (the balance input). Amounts, never
      * lines, so itemising changes nothing; transfer legs are included, since they move money between accounts.
+     * **A converted purchase is left out** (`neutralised_by_loan_id` set, slice F FD6): the card issuer reverses
+     * the purchase and bills the loan's EMIs instead, which count as ordinary expenses. The same rule keeps it out
+     * of `Totals.of` and of the spending read; no list or search read applies it.
      */
     @Query(
         "SELECT account_id AS accountId, direction, SUM(amount) AS total FROM ledger_transaction " +
-            "WHERE deleted_at IS NULL GROUP BY account_id, direction",
+            "WHERE deleted_at IS NULL AND neutralised_by_loan_id IS NULL GROUP BY account_id, direction",
     )
     suspend fun directionTotals(): List<DirectionTotal>
 

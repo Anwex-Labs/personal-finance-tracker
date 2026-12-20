@@ -21,6 +21,9 @@ An account is a place your money is kept: where each transaction (from slice C) 
 - **An opening balance**, the amount you start tracking from (see "The opening balance" below).
 - **No stored balance.** An account's balance will be its opening balance plus its transactions, worked out
   when you look at it (INT-6), once transactions exist.
+- **A purchase converted to an EMI loan leaves the card's balance.** The card issuer reverses the purchase and bills
+  the EMIs, so the balance leaves the purchase out and counts each EMI as an ordinary expense. Unlinking the purchase
+  puts it back in the balance.
 - **Every create, edit, archive, delete and undo is recorded** in the audit trail, with who did it and from
   which phone.
 

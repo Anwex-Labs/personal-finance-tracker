@@ -24,6 +24,11 @@ import dev.imagh.pft.ledger.query.TransactionSort
  * matching sub-query (same predicate, same order, same `LIMIT`), not by an `IN (:ids)` list of transaction ids, so
  * no variable-count limit applies.
  *
+ * [match] has one internal switch, [Reads], used by the spending read alone: [Reads.SPENDING] adds the constant
+ * [NOT_CONVERTED] (a converted purchase is never spending, slice F FD6). It is a choice between two constant
+ * strings, not a filter: no caller value reaches the SQL, and the list, search and recent reads never pick it, so a
+ * converted purchase stays in them.
+ *
  * Order: the [TransactionSort] key and direction ([orderBy]; the default is `occurred_at` newest first), then
  * the transfer group id (or the id) so a transfer's two legs are adjacent, then the id, which makes the order
  * total. The lines and tags sub-queries use the same order and limit as the main match.
@@ -39,6 +44,29 @@ internal object TransactionQuerySql {
      */
     private const val TIE_BREAKS = "COALESCE(t.transfer_group_id, t.id), t.id"
 
+    /**
+     * The fixed fragment of the spending read: a purchase converted into a loan (`neutralised_by_loan_id` set) is
+     * left out, since the loan's EMIs stand for it (FD6). `TransactionQueryDao.directionTotals` and core's
+     * `Totals.of` apply the same rule to balances and totals; no other read does.
+     */
+    private const val NOT_CONVERTED = " AND t.neutralised_by_loan_id IS NULL"
+
+    private const val LIVE_IN_WINDOW = "t.deleted_at IS NULL AND t.occurred_at >= ? AND t.occurred_at < ?"
+
+    /**
+     * Which read a [match] is for: the start of its predicate, a constant either way (never built from input).
+     * [SPENDING] leaves out converted purchases; the list, search and recent reads use [LISTING] and keep them.
+     */
+    enum class Reads(
+        val base: String,
+    ) {
+        /** The month list, search and recent: every live row in the window. */
+        LISTING(LIVE_IN_WINDOW),
+
+        /** The spending read (budgets): live rows in the window except converted purchases (FD6). */
+        SPENDING(LIVE_IN_WINDOW + NOT_CONVERTED),
+    }
+
     /** The predicate of one filter and its arguments, in placeholder order. */
     class Match(
         val sql: String,
@@ -47,14 +75,17 @@ internal object TransactionQuerySql {
 
     /**
      * The match for [window] and [filter]. [categoryScope] is the filter's categories with each parent's
-     * children (`TransactionFilter.categoryScope`); it is used only when the filter has a category.
+     * children (`TransactionFilter.categoryScope`); it is used only when the filter has a category. With
+     * [reads] = [Reads.SPENDING] the match also leaves out converted purchases ([NOT_CONVERTED]); only the
+     * spending read passes it.
      */
     fun match(
         window: TimeWindow,
         filter: TransactionFilter,
         categoryScope: Set<CategoryId>,
+        reads: Reads = Reads.LISTING,
     ): Match {
-        val sql = StringBuilder("t.deleted_at IS NULL AND t.occurred_at >= ? AND t.occurred_at < ?")
+        val sql = StringBuilder(reads.base)
         val args = mutableListOf<Any>(window.startMs, window.endMs)
 
         fun inList(

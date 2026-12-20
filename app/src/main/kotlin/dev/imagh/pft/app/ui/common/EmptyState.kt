@@ -22,6 +22,8 @@ import dev.imagh.pft.app.ui.theme.PftTheme
  * search with no results.
  *
  * @param message what is missing and, if it helps, what to do ("No accounts yet").
+ * @param detail an optional second paragraph under [message], in the quieter text style ("Add a home, car or phone
+ *   EMI to see what is left to pay"); null (the default) draws none, so every other empty state is unchanged.
  * @param glyph an optional picture above the message, for example a `CategoryGlyph` or a symbol.
  * @param actionLabel the action's text ("Add account"); give it together with [onAction].
  * @param onAction the action's callback.
@@ -34,6 +36,7 @@ fun EmptyState(
     glyph: (@Composable () -> Unit)? = null,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+    detail: String? = null,
 ) {
     require((actionLabel == null) == (onAction == null)) { "give an action label and its callback together" }
     val spacing = PftTheme.spacing
@@ -49,6 +52,14 @@ fun EmptyState(
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
         )
+        if (detail != null) {
+            Text(
+                detail,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+            )
+        }
         if (actionLabel != null && onAction != null) {
             FilledTonalButton(onAction) { Text(actionLabel) }
         }

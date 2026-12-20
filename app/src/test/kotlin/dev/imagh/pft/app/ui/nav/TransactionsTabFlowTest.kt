@@ -31,6 +31,7 @@ import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.app.ui.theme.ThemePrefs
 import dev.imagh.pft.ledger.account.Account
 import dev.imagh.pft.ledger.category.Category
+import dev.imagh.pft.ledger.loan.LoanDraft
 import dev.imagh.pft.ledger.transaction.LineDraft
 import dev.imagh.pft.ledger.transaction.TransactionDraft
 import dev.imagh.pft.ledger.transaction.TransactionType
@@ -47,6 +48,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 
 /**
  * The Transactions tab end to end (slice C C4a): real in-memory Room through [PftNavHost] with a fixed
@@ -243,6 +245,52 @@ class TransactionsTabFlowTest {
         awaitDescription("Big Basket")
 
         compose.onAllNodesWithText("No transactions this month").fetchSemanticsNodes().size shouldBe 0
+    }
+
+    private suspend fun newLoan() =
+        kit.loans.create(
+            LoanDraft(
+                "HDFC Bank",
+                "iPhone EMI",
+                emiAmount = Paise(rs(2_500)),
+                firstEmiDate = LocalDate.of(2026, 12, 5),
+            ),
+        )
+
+    @Test
+    fun `a converted purchase keeps its row and amount with the Converted to EMI chip, and the totals leave it out`() {
+        seed()
+        runBlocking {
+            val phone = spend(ist(2026, 11, 15, 9, 30), 1_200, "Phone", world.travel).transaction.meta.id
+            kit.loanLinks.markConverted(phone, newLoan().meta.id)
+        }
+        showHost()
+        openTransactions()
+        awaitDescription("Phone")
+
+        described("Phone, Travel, HDFC, Expense, ₹1,200.00, Converted to EMI").fetchSemanticsNodes().size shouldBe 1
+        // The chip is the row's own words, drawn once beside the amount and spoken once in the row's description.
+        compose.onAllNodesWithText("Converted to EMI", useUnmergedTree = true).fetchSemanticsNodes().size shouldBe 1
+        // The banner and today's total are as without the purchase (seed(): 486 + 200 out, 1,000 in, today 486 out).
+        described("Expense, ₹686.00").fetchSemanticsNodes().size shouldBe 1
+        described("Net, ₹314.00").fetchSemanticsNodes().size shouldBe 1
+        described("Net, minus ₹486.00").fetchSemanticsNodes().size shouldBe 1
+    }
+
+    @Test
+    fun `an EMI row has no chip and counts in the totals like any expense`() {
+        seed()
+        runBlocking {
+            val emi = spend(ist(2026, 11, 15, 9, 30), 2_500, "Phone EMI", world.travel).transaction.meta.id
+            kit.loanLinks.linkEmi(emi, newLoan().meta.id)
+        }
+        showHost()
+        openTransactions()
+        awaitDescription("Phone EMI")
+
+        described("Phone EMI, Travel, HDFC, Expense, ₹2,500.00").fetchSemanticsNodes().size shouldBe 1
+        compose.onAllNodesWithText("Converted to EMI", useUnmergedTree = true).fetchSemanticsNodes().size shouldBe 0
+        described("Expense, ₹3,186.00").fetchSemanticsNodes().size shouldBe 1
     }
 
     // --- The months

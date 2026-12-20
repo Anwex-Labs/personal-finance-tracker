@@ -66,4 +66,76 @@ class RecurrenceScheduleTest :
             schedule(Frequency.DAILY, d(9999, 12, 31), endDate = d(9999, 12, 31)).validated().endDate shouldBe
                 d(9999, 12, 31)
         }
+
+        context("an anchor day") {
+            test("a month-end start accepts every later day up to 31") {
+                listOf(29, 30, 31).forEach { anchor ->
+                    val schedule = schedule(Frequency.MONTHLY, d(2026, 2, 28), anchorDay = anchor)
+                    schedule.validated() shouldBe schedule
+                }
+                val april = schedule(Frequency.MONTHLY, d(2026, 4, 30), anchorDay = 31)
+                april.validated() shouldBe april
+            }
+
+            test("a yearly schedule may carry one") {
+                val yearly = schedule(Frequency.YEARLY, d(2027, 2, 28), anchorDay = 29)
+                yearly.validated() shouldBe yearly
+            }
+
+            test("no anchor is valid for every frequency, as before") {
+                Frequency.entries.forEach { frequency ->
+                    schedule(frequency, d(2026, 2, 28), anchorDay = null).validated().anchorDay shouldBe null
+                }
+            }
+
+            test("a daily or weekly schedule refuses any anchor") {
+                listOf(Frequency.DAILY, Frequency.WEEKLY).forEach { frequency ->
+                    listOf(29, 30, 31).forEach { anchor ->
+                        shouldThrow<LedgerError.InvalidRange> {
+                            schedule(frequency, d(2026, 2, 28), anchorDay = anchor).validated()
+                        }
+                    }
+                }
+            }
+
+            test("an anchor equal to the start's day is refused, not stored a second way") {
+                shouldThrow<LedgerError.InvalidRange> {
+                    schedule(Frequency.MONTHLY, d(2026, 2, 28), anchorDay = 28).validated()
+                }
+                shouldThrow<LedgerError.InvalidRange> {
+                    schedule(Frequency.MONTHLY, d(2026, 1, 31), anchorDay = 31).validated()
+                }
+            }
+
+            test("an anchor below the start's day is refused") {
+                shouldThrow<LedgerError.InvalidRange> {
+                    schedule(Frequency.MONTHLY, d(2026, 4, 30), anchorDay = 29).validated()
+                }
+            }
+
+            test("a start that is not its month's last day is refused") {
+                shouldThrow<LedgerError.InvalidRange> {
+                    schedule(Frequency.MONTHLY, d(2026, 2, 27), anchorDay = 31).validated()
+                }
+                shouldThrow<LedgerError.InvalidRange> {
+                    schedule(Frequency.MONTHLY, d(2026, 3, 15), anchorDay = 31).validated()
+                }
+            }
+
+            test("an anchor of 32 or 0 is refused") {
+                listOf(32, 0).forEach { anchor ->
+                    shouldThrow<LedgerError.InvalidRange> {
+                        schedule(Frequency.MONTHLY, d(2026, 2, 28), anchorDay = anchor).validated()
+                    }
+                }
+            }
+
+            test("the refusal is fixed text and names no day") {
+                val error =
+                    shouldThrow<LedgerError.InvalidRange> {
+                        schedule(Frequency.MONTHLY, d(2026, 2, 28), anchorDay = 3_141).validated()
+                    }
+                error.message shouldBe LedgerError.InvalidRange().message
+            }
+        }
     })

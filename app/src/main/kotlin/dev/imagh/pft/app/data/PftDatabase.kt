@@ -21,6 +21,8 @@ import dev.imagh.pft.app.data.category.CategoryEntity
 import dev.imagh.pft.app.data.identity.DeviceEntity
 import dev.imagh.pft.app.data.identity.IdentityDao
 import dev.imagh.pft.app.data.identity.UserProfileEntity
+import dev.imagh.pft.app.data.loan.LoanDao
+import dev.imagh.pft.app.data.loan.LoanEntity
 import dev.imagh.pft.app.data.recurring.RecurringOccurrenceDao
 import dev.imagh.pft.app.data.recurring.RecurringOccurrenceEntity
 import dev.imagh.pft.app.data.recurring.RecurringRuleDao
@@ -45,8 +47,10 @@ import dev.imagh.pft.app.data.transaction.TransactionQueryDao
  * (slice B5) and version 5 adds `ledger_transaction`, `transaction_line` and `transaction_line_tag` (slice
  * C1c), version 6 adds the full-text indexes `transaction_fts` and `transaction_line_fts` (slice C3b) and
  * version 7 adds `budget`, `budget_category`, `budget_tag`, `budget_revision` and `budget_transaction`
- * (slice D3) and version 8 adds `recurring_rule`, `recurring_rule_tag` and `recurring_occurrence` (slice E3);
- * each later slice adds its tables through its own migration and a migration test.
+ * (slice D3), version 8 adds `recurring_rule`, `recurring_rule_tag` and `recurring_occurrence` (slice E3) and
+ * version 9 adds `loan` and the loan link columns of `ledger_transaction` and `recurring_rule` (slice F2) and
+ * version 10 adds `recurring_rule.anchor_day`, the real day of a loan's EMI rule whose start was clamped to a short
+ * month's last day (slice F5d); each later slice adds its tables through its own migration and a migration test.
  *
  * Schemas are exported to `app/schemas/` and committed. **Build it only with [create]** (production
  * and tests alike), which is `internal` to the app module: the only production caller is
@@ -78,6 +82,7 @@ import dev.imagh.pft.app.data.transaction.TransactionQueryDao
         RecurringRuleEntity::class,
         RecurringRuleTagEntity::class,
         RecurringOccurrenceEntity::class,
+        LoanEntity::class,
     ],
     version = PftDatabase.VERSION,
     exportSchema = true,
@@ -89,7 +94,7 @@ import dev.imagh.pft.app.data.transaction.TransactionQueryDao
 abstract class PftDatabase : RoomDatabase() {
     companion object {
         /** The current schema version; bump it with a migration in [Migrations] and a migration test. */
-        const val VERSION = 8
+        const val VERSION = 10
 
         /** The database file name. */
         const val NAME = "pft.db"
@@ -167,4 +172,7 @@ abstract class PftDatabase : RoomDatabase() {
 
     /** Recurring occurrences (schema v8). */
     abstract fun recurringOccurrenceDao(): RecurringOccurrenceDao
+
+    /** Loans (schema v9). */
+    abstract fun loanDao(): LoanDao
 }

@@ -28,6 +28,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 
 /**
  * Budget progress through the real stack (slice D D2c): real `TransactionService` writes, real Room reads
@@ -201,4 +202,59 @@ class RoomBudgetIntegrationTest {
             cards.map { it.budget.meta.id } shouldBe listOf(second.meta.id, first.meta.id)
             cards.map { it.progress.spent.value } shouldBe listOf(rs(50), rs(50))
         }
+
+    @Test
+    fun `an AUTO and a MANUAL budget both drop by a converted purchase and rise again after unlink`() =
+        runSuspending {
+            w.start()
+            val auto = create("Groceries", BudgetCounting.Auto(BudgetScope(setOf(w.groceries.meta.id))))
+            val manual =
+                create("Goa trip", BudgetCounting.Manual, BudgetSchedule(PeriodType.NONE, LocalDate.of(2026, 11, 1)))
+            val loan = w.newLoan()
+            val purchase = expense(ist(2026, 11, 3), w.item(rs(5_000), w.groceries), budgets = setOf(manual.meta.id))
+            val emi = expense(ist(2026, 11, 4), w.item(rs(700), w.groceries), budgets = setOf(manual.meta.id))
+            expense(ist(2026, 11, 5), w.item(rs(100), w.groceries))
+            spentBy(auto) shouldBe rs(5_800)
+            spentBy(manual) shouldBe rs(5_700)
+
+            kit.loanLinks.markConverted(purchase.meta.id, loan)
+            kit.loanLinks.linkEmi(emi.meta.id, loan)
+
+            spentBy(auto) shouldBe rs(800)
+            spentBy(manual) shouldBe rs(700)
+
+            kit.loanLinks.unlink(purchase.meta.id)
+
+            spentBy(auto) shouldBe rs(5_800)
+            spentBy(manual) shouldBe rs(5_700)
+        }
+
+    @Test
+    fun `a converted purchase stays out of budgets, balance and totals after its loan is deleted`() =
+        runSuspending {
+            w.start()
+            val auto = create("Groceries", BudgetCounting.Auto(BudgetScope(setOf(w.groceries.meta.id))))
+            val manual =
+                create("Goa trip", BudgetCounting.Manual, BudgetSchedule(PeriodType.NONE, LocalDate.of(2026, 11, 1)))
+            val loan = w.newLoan()
+            val purchase = expense(ist(2026, 11, 3), w.item(rs(5_000), w.groceries), budgets = setOf(manual.meta.id))
+            val emi = expense(ist(2026, 11, 4), w.item(rs(700), w.groceries), budgets = setOf(manual.meta.id))
+            kit.loanLinks.markConverted(purchase.meta.id, loan)
+            kit.loanLinks.linkEmi(emi.meta.id, loan)
+            val bankBefore = kit.transactionQueries.accountBalance(w.bank.meta.id)
+            val expenseBefore = november().totals.expense
+            bankBefore shouldBe Paise(rs(10_000 - 700))
+            expenseBefore shouldBe Paise(rs(700))
+            spentBy(auto) shouldBe rs(700)
+            spentBy(manual) shouldBe rs(700)
+
+            kit.loans.delete(loan)
+
+            kit.transactionQueries.accountBalance(w.bank.meta.id) shouldBe bankBefore
+            november().totals.expense shouldBe expenseBefore
+            spentBy(auto) shouldBe rs(700)
+            spentBy(manual) shouldBe rs(700)
+        }
+
+    private suspend fun november() = kit.transactionQueries.month(YearMonth.of(2026, 11), kit.zone)
 }

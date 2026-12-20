@@ -9,6 +9,7 @@ import dev.imagh.pft.app.data.budget.RoomBudgetRepository
 import dev.imagh.pft.app.data.budget.RoomBudgetRevisionRepository
 import dev.imagh.pft.app.data.category.RoomCategoryRepository
 import dev.imagh.pft.app.data.identity.RoomIdentityRepository
+import dev.imagh.pft.app.data.loan.RoomLoanRepository
 import dev.imagh.pft.app.data.recurring.RoomOccurrenceRepository
 import dev.imagh.pft.app.data.recurring.RoomRecurringRuleRepository
 import dev.imagh.pft.app.data.settings.RoomAppSettingsRepository
@@ -29,6 +30,9 @@ import dev.imagh.pft.ledger.audit.AuditedWriter
 import dev.imagh.pft.ledger.category.CategoryService
 import dev.imagh.pft.ledger.identity.IdentityService
 import dev.imagh.pft.ledger.ids.Uuid7
+import dev.imagh.pft.ledger.loan.LoanLinks
+import dev.imagh.pft.ledger.loan.LoanOverview
+import dev.imagh.pft.ledger.loan.LoanService
 import dev.imagh.pft.ledger.query.RecordNames
 import dev.imagh.pft.ledger.query.SpendingQueries
 import dev.imagh.pft.ledger.settings.SettingsService
@@ -42,6 +46,8 @@ import dev.imagh.pft.recurring.RecurringOverview
 import dev.imagh.pft.recurring.RecurringService
 import dev.imagh.pft.recurring.RecurringStores
 import dev.imagh.pft.recurring.RecurringTemplateCheck
+import dev.imagh.pft.recurring.loan.EmiRuleWriter
+import dev.imagh.pft.recurring.loan.LoanScheduleService
 import java.time.Clock
 import java.time.ZoneId
 
@@ -102,6 +108,9 @@ class AppServices(
     /** The per-date occurrence rows; `(rule_id, due_date)` is unique, which is what makes catch-up idempotent. */
     val occurrenceRepository = RoomOccurrenceRepository(database.recurringOccurrenceDao())
 
+    /** Loans (slice F). */
+    val loanRepository = RoomLoanRepository(database.loanDao())
+
     /** Transactions (payment facts). */
     val transactionRepository = RoomTransactionRepository(database.transactionDao(), runner)
 
@@ -131,6 +140,26 @@ class AppServices(
 
     /** First-run setup: the identity and the default categories in one transaction. */
     val firstRun = FirstRunService(runner, identity, categories)
+
+    /**
+     * Loans: create, edit, close, reopen, delete, restore and read one (slice F1). **The app's loan screens do
+     * not call this for a lifecycle change**: they call [loanSchedules] (slice F5a), which also keeps
+     * the loan's EMI schedule in step; calling close or delete here would leave the schedule running.
+     */
+    val loans = LoanService(writer, loanRepository, ids)
+
+    /**
+     * Ties a transaction to a loan as an EMI or as the purchase converted into it, and unlinks it (slice F3a): the
+     * only writer of those two fields. Core calls it (catch-up links the EMIs it generates, `LoanScheduleService`
+     * converts a purchase) and so does the transaction detail's loan actions (F7a, through its ViewModel).
+     */
+    val loanLinks = LoanLinks(writer, transactionRepository, loanRepository)
+
+    /**
+     * The Loans list and a loan's detail with its progress (slice F4): reads only, each in one transaction. Progress
+     * is counted from the live linked transactions at read time, never stored.
+     */
+    val loanOverview = LoanOverview(runner, loanRepository, transactionRepository)
 
     /** Validates the categories and tags a budget's scope adds (slice D D2b). */
     private val budgetScopeCheck = BudgetScopeCheck(categoryRepository, tagRepository)
@@ -210,8 +239,8 @@ class AppServices(
     /** The audit history of one transaction and its lines, removed lines included. */
     val auditQueries = RoomAuditQueries(database.auditDao())
 
-    /** The name of an account, category or tag by id, deleted ones included: what the audit history names. */
-    val recordNames = RecordNames(accountRepository, categoryRepository, tagRepository)
+    /** The name of an account, category, tag or loan by id, deleted ones included: what the audit history names. */
+    val recordNames = RecordNames(accountRepository, categoryRepository, tagRepository, loanRepository)
 
     /** The name of a budget by id, deleted ones included: what a transaction's history and detail name (D4g). */
     val budgetNames = BudgetNames(budgetRepository)
@@ -230,13 +259,27 @@ class AppServices(
         RecurringService(runner, writer, recurringStores, recurringTemplateCheck, ids)
 
     /**
+     * Writes a loan's EMI rule: create, sync, delete and restore (slice F5a). [recurring] refuses to change an EMI
+     * rule, so this is the only writer of one; **only [loanSchedules] calls it**, inside the loan's own transaction.
+     */
+    val emiRules = EmiRuleWriter(writer, recurringStores, recurringTemplateCheck, categoryRepository, ids)
+
+    /**
+     * A loan with its EMI schedule: create, edit, add a schedule, close, reopen, delete, restore and read the
+     * schedule, each one Room transaction (slice F5a). **The app's loan screens call this for a loan's lifecycle,
+     * never [loans]**: calling `loans.close` or `loans.delete` would leave the schedule running.
+     */
+    val loanSchedules = LoanScheduleService(runner, loans, loanLinks, recurring, emiRules)
+
+    /**
      * Turns the dates rules have fallen due on into unverified transactions (AUTO) or waiting occurrences
      * (ask first), and confirms or skips them. Each due date is its own Room transaction. Transactions are
      * written only through [transactions] and [transfers]; **call [RecurringCatchUp.catchUp] from one place at a
      * time** (the app's single-flight trigger), though a second concurrent run is safe: it can only hit the
-     * unique `(rule_id, due_date)` index, roll that date back and retry it next time.
+     * unique `(rule_id, due_date)` index, roll that date back and retry it next time. The transaction of an EMI
+     * rule is linked to its loan ([loanLinks]) in the date's own transaction, so a date is a linked EMI or nothing.
      */
-    val recurringCatchUp = RecurringCatchUp(runner, writer, recurringStores, transactions, transfers)
+    val recurringCatchUp = RecurringCatchUp(runner, writer, recurringStores, transactions, transfers, loanLinks)
 
     /** The Recurring screen's lists, Home's reminder and a rule's detail: reads only. */
     val recurringOverview =

@@ -72,7 +72,7 @@ class ProgressMeterTest {
     private fun meter(
         verified: Int,
         unverified: Int = 0,
-        threshold: Int = 8_000,
+        threshold: Int? = 8_000,
         tone: MoneyTone = MoneyTone.Positive,
     ) = ProgressMeterModel(verified, unverified, threshold, tone, LABEL)
 
@@ -212,6 +212,14 @@ class ProgressMeterTest {
         assertNear("tick centre at 80%", track.left + track.width * 0.80f, tickCentre())
         change(meter(3_000, 0, threshold = 5_000))
         assertNear("tick centre at 50%", track.left + track.width * 0.50f, tickCentre())
+    }
+
+    @Test
+    fun `a meter with no threshold draws no tick, and a threshold of zero still does`() {
+        show(meter(3_000, 0, threshold = null))
+        count(ProgressMeterTags.TICK).assertCountEquals(0)
+        change(meter(3_000, 0, threshold = 0))
+        count(ProgressMeterTags.TICK).assertCountEquals(1)
     }
 
     @Test

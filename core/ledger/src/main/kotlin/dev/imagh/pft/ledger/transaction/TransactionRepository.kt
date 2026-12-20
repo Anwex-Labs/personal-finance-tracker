@@ -2,6 +2,7 @@ package dev.imagh.pft.ledger.transaction
 
 import dev.imagh.pft.ledger.entity.EntityRepository
 import dev.imagh.pft.ledger.ids.AccountId
+import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.TransactionId
 
 /**
@@ -22,4 +23,11 @@ interface TransactionRepository : EntityRepository<LedgerTransaction, Transactio
      * particular order (the service sorts): the legs of one transfer, normally two.
      */
     suspend fun legsOfGroup(groupId: String): List<LedgerTransaction>
+
+    /**
+     * Every **live** (not deleted) transaction tied to loan [id], whichever way: its EMIs (`loan_id`) and the
+     * purchase converted into it (`neutralised_by_loan_id`), in no particular order (callers sort). The loan's own
+     * state does not matter. Each row comes back with its budget assignments, like every other read.
+     */
+    suspend fun linkedToLoan(id: LoanId): List<LedgerTransaction>
 }

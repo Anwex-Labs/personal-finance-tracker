@@ -99,4 +99,31 @@ class TotalsTest :
             Totals.of(entries, TransactionFilter(tagIds = setOf(TagId("trip"))), emptySet()) shouldBe
                 Totals(expense = Paise(600), income = Paise(500))
         }
+
+        test("a converted purchase adds nothing to expense, and an EMI of a loan counts like any expense (FD6)") {
+            val plain = single("e1", 300, line("e1", amount = 300))
+            val converted =
+                LedgerEntry.Single(tx("c1", amount = 5_000, convertedTo = "loan-1"), listOf(line("c1", amount = 5_000)))
+            val emi = LedgerEntry.Single(tx("m1", amount = 700, emiOf = "loan-1"), listOf(line("m1", amount = 700)))
+
+            Totals.of(listOf(plain, emi), TransactionFilter(), emptySet()).expense shouldBe Paise(1_000)
+            Totals.of(listOf(plain, converted, emi), TransactionFilter(), emptySet()).expense shouldBe Paise(1_000)
+        }
+
+        test("under a line filter a converted purchase's matching lines count for nothing, an EMI's do") {
+            val converted =
+                LedgerEntry.Single(
+                    tx("c1", amount = 2_000, convertedTo = "loan-1"),
+                    listOf(line("c1", 1, 1_200, category = "groceries"), line("c1", 2, 800, category = "travel")),
+                )
+            val emi =
+                LedgerEntry.Single(
+                    tx("m1", amount = 2_000, emiOf = "loan-1"),
+                    listOf(line("m1", 1, 1_200, category = "groceries"), line("m1", 2, 800, category = "travel")),
+                )
+            val filter = TransactionFilter(categoryIds = setOf(CategoryId("food")))
+
+            Totals.of(listOf(converted), filter, scope).expense shouldBe Paise.ZERO
+            Totals.of(listOf(converted, emi), filter, scope).expense shouldBe Paise(1_200)
+        }
     })

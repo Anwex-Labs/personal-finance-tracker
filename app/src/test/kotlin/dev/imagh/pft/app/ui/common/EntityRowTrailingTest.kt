@@ -179,6 +179,52 @@ class EntityRowTrailingTest {
         assertTrue("the figure starts at ${figure.left}, before the title's ${title.right}", figure.left >= title.right)
     }
 
+    // ---- the caption under the figure (slice F6a) ----
+
+    private fun leftToPay(rupees: Long) = RowAmount(Paise(rupees * 100), MoneySemantic.Balance, caption = "left to pay")
+
+    @Test
+    fun `a caption is drawn under the figure, at the end of the title line`() {
+        show(row("Home loan", leftToPay(51_00_000)))
+
+        val figure = compose.onNodeWithText("₹51,00,000.00", useUnmergedTree = true).bounds()
+        val caption = compose.onNodeWithText("left to pay", useUnmergedTree = true).bounds()
+        val title = compose.onNodeWithText("Home loan", useUnmergedTree = true).bounds()
+        assertTrue("caption top ${caption.top} is above figure bottom ${figure.bottom}", caption.top >= figure.bottom)
+        assertTrue("the figure starts at ${figure.left}, before the title's ${title.right}", figure.left >= title.right)
+    }
+
+    @Test
+    fun `a captioned figure is spoken once with the caption in place of the word Balance`() {
+        show(row("Home loan", leftToPay(51_00_000)))
+
+        compose.onNodeWithContentDescription("left to pay, ₹51,00,000.00").assertIsDisplayed()
+        compose.onAllNodesWithContentDescription("Balance", substring = true).fetchSemanticsNodes().size shouldBe 0
+        nodesSaying("₹51,00,000.00") shouldBe 1
+        nodesSaying("left to pay") shouldBe 1
+    }
+
+    @Test
+    fun `a negative captioned figure keeps its minus in the spoken line`() {
+        show(row("Home loan", RowAmount(Paise(-2_500_00), MoneySemantic.Balance, caption = "left to pay")))
+
+        compose.onNodeWithContentDescription("left to pay, −₹2,500.00").assertIsDisplayed()
+    }
+
+    @Test
+    fun `at 200 percent the caption goes with the figure under the supporting line, each said once`() {
+        show(row("Home loan", leftToPay(51_00_000)), fontScale = 2f)
+
+        val supporting = compose.onNodeWithText("Bank · ••1234", useUnmergedTree = true).bounds()
+        val figure = compose.onNodeWithText("₹51,00,000.00", useUnmergedTree = true).bounds()
+        val caption = compose.onNodeWithText("left to pay", useUnmergedTree = true).bounds()
+        assertTrue("figure ${figure.top} is above supporting ${supporting.bottom}", figure.top >= supporting.bottom)
+        assertTrue("caption top ${caption.top} is above figure bottom ${figure.bottom}", caption.top >= figure.bottom)
+        compose.onNodeWithText("₹51,00,000.00", useUnmergedTree = true).layout().assertShownInFull()
+        nodesSaying("₹51,00,000.00") shouldBe 1
+        nodesSaying("left to pay") shouldBe 1
+    }
+
     @Test
     fun `at 200 percent text the title keeps whole words and the figure moves under it in full`() {
         show(row("HDFC Savings", balance(12_500_000)), fontScale = 2f)

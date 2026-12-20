@@ -1,7 +1,7 @@
 package dev.imagh.pft.app.ui.home
 
+import dev.imagh.pft.app.ui.recurring.RuleEditTarget
 import dev.imagh.pft.ledger.ids.BudgetId
-import dev.imagh.pft.ledger.ids.RecurringRuleId
 import dev.imagh.pft.ledger.query.LedgerEntry
 import dev.imagh.pft.ledger.transaction.TransactionType
 
@@ -29,9 +29,10 @@ internal class HomeNavigation(
  * Where Home's Upcoming section can go (plan ED15).
  *
  * @property onOpenRecurring pushes the Recurring screen ("See all"); Back returns to Home.
- * @property onEditRule pushes a rule's edit form, from a blocked date's sheet ("Edit rule").
+ * @property onEditRule pushes a rule's editor (the loan form for an EMI rule), from a blocked date's sheet
+ *   ("Edit rule").
  */
 internal class UpcomingNavigation(
     val onOpenRecurring: () -> Unit,
-    val onEditRule: (RecurringRuleId) -> Unit,
+    val onEditRule: (RuleEditTarget) -> Unit,
 )

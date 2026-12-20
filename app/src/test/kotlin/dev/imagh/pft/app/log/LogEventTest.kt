@@ -47,6 +47,11 @@ class LogEventTest {
     }
 
     @Test
+    fun `entity_save_failed renders a loan by its kind code only`() {
+        assertEquals("entity_save_failed kind=LOAN", LogEvent.EntitySaveFailed(EntityKind.LOAN).line())
+    }
+
+    @Test
     fun `entity_action_failed renders a category reorder`() {
         assertEquals(
             "entity_action_failed kind=CATEGORY action=REORDER",

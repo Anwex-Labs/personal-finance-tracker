@@ -8,6 +8,7 @@ import androidx.room.Index
 import dev.imagh.pft.app.data.account.AccountEntity
 import dev.imagh.pft.app.data.category.CategoryEntity
 import dev.imagh.pft.app.data.common.MetaColumns
+import dev.imagh.pft.app.data.loan.LoanEntity
 
 /**
  * Table `recurring_rule` (schema v8, slice E plan §4): one row per recurring rule or subscription, the Room
@@ -20,11 +21,17 @@ import dev.imagh.pft.app.data.common.MetaColumns
  * - `to_account_id` is set for a transfer only and `category_id` is null for a transfer; `end_date` and
  *   `max_count` are never both set; `status_since` is set exactly when the rule is not ACTIVE;
  *   `archived_at` is unused (always null).
+ * - `loan_id` (schema v9, slice F plan §4) is set exactly when `kind` is `EMI`: the loan whose schedule this
+ *   rule is. It refers to `loan(id)` with no `onDelete` action and was added by `ALTER TABLE ... ADD COLUMN`.
+ * - `anchor_day` (schema v10, anchor day plan AN6) is the loan's real day of the month, 29 to 31, kept when an
+ *   EMI rule's `start_date` was clamped to a short month's last day (28 Feb standing for the 31st); null for
+ *   every other rule and every row written before v10 (nothing is back-filled, AN7). It was added by
+ *   `ALTER TABLE ... ADD COLUMN`, with no index and no `CHECK`: the mapper checks it on read (AN8).
  * - There is deliberately no `CHECK` constraint: Room cannot declare one on an entity, so these rules live
  *   in core and in [RecurringRuleMapper], which fails closed naming the column.
  *
  * The meta columns are embedded, and [Entity.primaryKeys] names `id` because Room does not count a key
- * inside an embedded class. The three foreign keys use Room's default action; each has an index.
+ * inside an embedded class. The four foreign keys use Room's default action; each has an index.
  */
 @Entity(
     tableName = "recurring_rule",
@@ -33,11 +40,13 @@ import dev.imagh.pft.app.data.common.MetaColumns
         ForeignKey(entity = AccountEntity::class, parentColumns = ["id"], childColumns = ["account_id"]),
         ForeignKey(entity = AccountEntity::class, parentColumns = ["id"], childColumns = ["to_account_id"]),
         ForeignKey(entity = CategoryEntity::class, parentColumns = ["id"], childColumns = ["category_id"]),
+        ForeignKey(entity = LoanEntity::class, parentColumns = ["id"], childColumns = ["loan_id"]),
     ],
     indices = [
         Index(value = ["account_id"]),
         Index(value = ["to_account_id"]),
         Index(value = ["category_id"]),
+        Index(value = ["loan_id"]),
     ],
 )
 data class RecurringRuleEntity(
@@ -69,4 +78,8 @@ data class RecurringRuleEntity(
     @ColumnInfo(name = "status") val status: String,
     /** The day the rule was paused or cancelled, ISO `yyyy-MM-dd`; null while ACTIVE. */
     @ColumnInfo(name = "status_since") val statusSince: String?,
+    /** The loan this rule is the EMI schedule of; set exactly when `kind` is `EMI`. */
+    @ColumnInfo(name = "loan_id") val loanId: String?,
+    /** The real day of the month a clamped `start_date` stands for (29 to 31); null when not clamped. */
+    @ColumnInfo(name = "anchor_day") val anchorDay: Int?,
 )
