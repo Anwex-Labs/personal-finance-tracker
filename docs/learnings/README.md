@@ -1196,3 +1196,10 @@ each entry short: what we learned, why it matters, and how to apply it next time
 - **How to apply:** when adding words to a one-line row line, give that row room (wrap) and look at the 1x golden, not only the large-text one; count chips in a `clearAndSetSemantics` row unmerged.
 - **Not verified:** TalkBack on a device; the emulator walk-through (F-final).
 - **Decisions beyond the plan:** no `RowTexts`/`TransactionRowTexts` (the composable owns the words); one chip slot, "Needs review" wins and the converted words move to a wrapping meta line for that row only; `loan-detail-converted-light` re-recorded. The final `check` count comes in the PR (see PR).
+
+### 2026-12-20 — F8: EMI rules in the Recurring screens (`ui/recurring`, `ui/nav/Routes.kt`)
+- **Learning:** (1) The confirm sheet's "Edit rule" was a second path to the rule form, found only by asking "where else is Edit offered?" after the detail's Edit was guarded. Routing a guarded edit now goes through one helper (`RuleEditTarget` + `ruleEditorRoute`) that every caller shares. (2) Adding a second kind badge hit detekt's parameter limit, which turned `StatusWords.subscription: String` into `kind: (RuleKind) -> String?`, one lookup for the row, the meta line and the detail chip.
+- **Why:** a guard on one entry to a screen is bypassed by every other entry; a per-kind string field per badge does not scale.
+- **How to apply:** when an action is restricted (an EMI rule is edited only through its loan), list every place that offers it (list, Home, detail, sheet) before writing the guard, and route them through one function; test each entry.
+- **Not verified:** TalkBack on a device; the emulator walk-through (F-final).
+- **Decisions beyond the plan:** a cancelled EMI rule has no overflow menu (Cancel and Delete are both gone). The final `check` count comes in the PR (see PR).

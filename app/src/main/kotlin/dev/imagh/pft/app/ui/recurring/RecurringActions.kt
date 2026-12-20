@@ -15,7 +15,8 @@ import dev.imagh.pft.recurring.DueItem
  * @property add opens the create form: the add button (and the empty state's), or null to draw neither.
  * @property open opens a rule's detail when its row under "Active" or "Paused and cancelled" is tapped, or null for
  *   rows that are not tappable (a control that does nothing is never drawn).
- * @property editRule opens a rule's edit form from a blocked date's sheet ("Edit rule"), or null to offer none.
+ * @property editRule opens a rule's editor (the loan form for an EMI rule) from a blocked date's sheet ("Edit rule"),
+ *   or null to offer none.
  * @property back leaves the screen: the header's Back arrow, or null to draw none.
  */
 internal class RecurringActions(
@@ -26,7 +27,7 @@ internal class RecurringActions(
     val skip: () -> Unit,
     val add: (() -> Unit)? = null,
     val open: ((RecurringRuleId) -> Unit)? = null,
-    val editRule: ((RecurringRuleId) -> Unit)? = null,
+    val editRule: ((RuleEditTarget) -> Unit)? = null,
     val back: (() -> Unit)? = null,
 )
 
@@ -37,11 +38,11 @@ internal class RecurringActions(
  * @property back pops to where the list was opened from (More, or Home's "See all").
  * @property add opens the create form.
  * @property open opens a rule's detail.
- * @property editRule opens a rule's edit form.
+ * @property editRule opens a rule's editor: the rule form, or the loan form for an EMI rule.
  */
 internal class RecurringNavigation(
     val back: () -> Unit,
     val add: () -> Unit,
     val open: (RecurringRuleId) -> Unit,
-    val editRule: (RecurringRuleId) -> Unit,
+    val editRule: (RuleEditTarget) -> Unit,
 )

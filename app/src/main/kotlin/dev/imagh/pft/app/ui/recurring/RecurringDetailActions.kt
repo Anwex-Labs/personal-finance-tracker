@@ -1,7 +1,9 @@
 package dev.imagh.pft.app.ui.recurring
 
+import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.RecurringRuleId
 import dev.imagh.pft.ledger.ids.TransactionId
+import dev.imagh.pft.recurring.RecurringRule
 import java.time.LocalDate
 
 /**
@@ -31,6 +33,8 @@ internal class RecurringDetailActions(
  *
  * @property back pops to where the detail was opened from.
  * @property edit opens the edit form of a rule.
+ * @property editLoan opens the loan form of an EMI rule's loan: an EMI rule is edited only through its loan (slice F,
+ *   plan FD9, §12 Q5), so [openEditor] sends it here instead of to [edit].
  * @property openTransaction opens a transaction's detail.
  * @property notFound pops back because the rule does not exist (unknown, deleted, or a malformed id): the screen
  *   underneath says so.
@@ -39,7 +43,14 @@ internal class RecurringDetailActions(
 internal class RecurringDetailNavigation(
     val back: () -> Unit,
     val edit: (RecurringRuleId) -> Unit,
+    val editLoan: (LoanId) -> Unit,
     val openTransaction: (TransactionId) -> Unit,
     val notFound: () -> Unit,
     val deleted: (RecurringRuleId) -> Unit,
-)
+) {
+    /** Opens where [rule] is edited: the loan form for an EMI rule, the rule form for any other. */
+    fun openEditor(rule: RecurringRule) {
+        val loan = rule.loanId
+        if (loan != null) editLoan(loan) else edit(rule.meta.id)
+    }
+}

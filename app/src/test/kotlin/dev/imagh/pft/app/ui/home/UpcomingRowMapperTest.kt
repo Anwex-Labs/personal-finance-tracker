@@ -47,7 +47,7 @@ class UpcomingRowMapperTest {
                 StatusWords(
                     overdue = "Overdue",
                     today = "Today",
-                    subscription = "Subscription",
+                    kind = RecurringFixtures::kindBadge,
                     pausedSince = { "Paused since $it" },
                     cancelled = "Cancelled",
                     couldntAdd = "Couldn't add automatically",

@@ -1,6 +1,7 @@
 package dev.imagh.pft.app.ui.recurring
 
 import dev.imagh.pft.app.ui.common.FieldState
+import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.RecurringRuleId
 import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.recurring.ProblemState
@@ -35,6 +36,8 @@ internal data class BlockedReason(
  * @property reasons the references of the rule that can no longer be used; when there are any the sheet shows
  *   "Couldn't add automatically: ..." and **Edit rule** in place of Confirm (Skip stays).
  * @property working a confirm or skip is in flight: the sheet disables both buttons.
+ * @property loanId the loan of an EMI rule (null for any other rule): "Edit rule" opens the loan form for it, because
+ *   an EMI rule is edited only through its loan (slice F, plan FD9).
  */
 internal data class ConfirmSheetState(
     val ruleId: RecurringRuleId,
@@ -45,7 +48,11 @@ internal data class ConfirmSheetState(
     val occurredOn: LocalDate,
     val reasons: Set<BlockedReason> = emptySet(),
     val working: Boolean = false,
+    val loanId: LoanId? = null,
 ) {
+    /** What "Edit rule" opens: this rule, and its loan when it is an EMI rule. */
+    val editTarget: RuleEditTarget get() = RuleEditTarget(ruleId, loanId)
+
     /** Whether the sheet offers Confirm: false while the rule's references are unusable. */
     val canConfirm: Boolean get() = reasons.isEmpty()
 }
@@ -69,3 +76,15 @@ internal fun ConfirmSheetState.with(change: SheetChange): ConfirmSheetState =
         is SheetChange.Amount -> copy(amount = amount.edit(change.text))
         is SheetChange.Day -> copy(occurredOn = change.date)
     }
+
+/**
+ * A rule a screen is asked to open for editing, with its loan when it is an EMI rule: the navigation host chooses the
+ * loan form or the rule form from it (one place, `ruleEditorRoute`), so no caller repeats the choice.
+ *
+ * @property ruleId the rule.
+ * @property loanId its loan, or null for a rule that is edited as itself.
+ */
+internal data class RuleEditTarget(
+    val ruleId: RecurringRuleId,
+    val loanId: LoanId?,
+)

@@ -56,7 +56,7 @@ class RecurringDetailMapperTest {
                 StatusWords(
                     overdue = "Overdue",
                     today = "Today",
-                    subscription = "Subscription",
+                    kind = RecurringFixtures::kindBadge,
                     pausedSince = { "Paused since $it" },
                     cancelled = "Cancelled",
                     couldntAdd = "Couldn't add automatically",
@@ -182,6 +182,13 @@ class RecurringDetailMapperTest {
 
         model(read(paused, nextDue = null)).subtitle shouldBe "Paused since 3 Nov"
         model(read(cancelled, nextDue = null)).subtitle shouldBe "Stopped since 3 Nov"
+    }
+
+    @Test
+    fun `an EMI rule has an EMI chip before its status`() {
+        val neutral = { label: String -> RowBadge(label, MoneyTone.Neutral) }
+
+        model(read(rule(kind = RuleKind.EMI))).chips shouldBe listOf(neutral("EMI"), neutral("Active"))
     }
 
     @Test

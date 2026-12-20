@@ -1,6 +1,7 @@
 package dev.imagh.pft.app.ui.nav
 
 import android.net.Uri
+import dev.imagh.pft.app.ui.recurring.RuleEditTarget
 import dev.imagh.pft.ledger.category.CategoryKind
 import dev.imagh.pft.ledger.transaction.TransactionType
 
@@ -221,6 +222,13 @@ object Routes {
  * [Routes], whose function count is at detekt's limit.
  */
 internal fun loanDetail(id: String): String = "$LOAN_DETAIL_BASE?${Routes.ARG_ID}=${Uri.encode(id)}"
+
+/**
+ * Where "Edit rule" goes for [target]: the loan form for an EMI rule (its loan owns it, plan FD9), else the rule form.
+ * The one place the choice is made for the Recurring list and Home.
+ */
+internal fun ruleEditorRoute(target: RuleEditTarget): String =
+    target.loanId?.let { loanEdit(it.value) } ?: Routes.recurringEdit(target.ruleId.value)
 
 /**
  * The route that opens the loan form: for a new loan when [id] is null, else for loan [id]; with [schedule] the

@@ -54,7 +54,7 @@ class RecurringRowMapperTest {
                 StatusWords(
                     overdue = "Overdue",
                     today = "Today",
-                    subscription = "Subscription",
+                    kind = RecurringFixtures::kindBadge,
                     pausedSince = { "Paused since $it" },
                     cancelled = "Cancelled",
                     couldntAdd = "Couldn't add automatically",
@@ -178,7 +178,22 @@ class RecurringRowMapperTest {
         active(RuleSummary(rule(), today)).badge shouldBe null
     }
 
+    @Test
+    fun `an EMI rule carries an EMI badge, a subscription its own, and a repeating rule none`() {
+        val kinds = RuleKind.entries.associateWith { active(RuleSummary(rule(kind = it), today)).badge?.label }
+
+        kinds shouldBe mapOf(RuleKind.RECURRING to null, RuleKind.SUBSCRIPTION to "Subscription", RuleKind.EMI to "EMI")
+    }
+
     // ---- Paused and cancelled ----
+
+    @Test
+    fun `a paused EMI rule says EMI in words where the status takes the badge`() {
+        val emi = rule("Home loan", kind = RuleKind.EMI, status = RuleStatus.PAUSED, since = LocalDate.of(2026, 11, 3))
+
+        inactive(RuleSummary(emi, null)).supporting shouldBe "Every 1 MONTHLY · EMI"
+        inactive(RuleSummary(emi, null)).badge!!.label shouldBe "Paused since 3 Nov"
+    }
 
     @Test
     fun `a paused rule says since when, and a cancelled rule says Cancelled`() {

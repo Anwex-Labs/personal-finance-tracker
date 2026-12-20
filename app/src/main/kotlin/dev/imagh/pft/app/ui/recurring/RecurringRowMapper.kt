@@ -15,7 +15,6 @@ import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.recurring.DueItem
 import dev.imagh.pft.recurring.ProblemState
 import dev.imagh.pft.recurring.RecurringRule
-import dev.imagh.pft.recurring.RuleKind
 import dev.imagh.pft.recurring.RuleStatus
 import dev.imagh.pft.recurring.RuleSummary
 import dev.imagh.pft.recurring.TemplateRecord
@@ -95,17 +94,13 @@ internal object RecurringRowMapper {
             glyph = glyph(rule, category),
             onClick = onClick,
             trailing = amount(rule),
-            badge =
-                RowBadge(
-                    texts.status.subscription,
-                    MoneyTone.Neutral,
-                ).takeIf { rule.kind == RuleKind.SUBSCRIPTION },
+            badge = texts.status.kind(rule.kind)?.let { RowBadge(it, MoneyTone.Neutral) },
         )
     }
 
     /**
-     * A paused or cancelled rule (the collapsed section): "Every month" (and "Subscription" in words, because the
-     * chip slot is taken by the status), a "Paused since 3 Nov" or "Cancelled" chip, and the rule's amount.
+     * A paused or cancelled rule (the collapsed section): "Every month" (and "Subscription" or "EMI" in words,
+     * because the chip slot is taken by the status), a "Paused since 3 Nov" or "Cancelled" chip, and the rule's amount.
      *
      * @param onClick opens the rule's detail.
      */
@@ -117,7 +112,7 @@ internal object RecurringRowMapper {
         onClick: (() -> Unit)?,
     ): EntityRow {
         val rule = summary.rule
-        val kind = if (rule.kind == RuleKind.SUBSCRIPTION) texts.status.subscription else null
+        val kind = texts.status.kind(rule.kind)
         return EntityRow(
             key = RULE_KEY + rule.meta.id.value,
             title = rule.name,

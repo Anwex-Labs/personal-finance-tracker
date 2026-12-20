@@ -30,6 +30,7 @@ import dev.imagh.pft.app.ui.theme.ThemePrefs
 import dev.imagh.pft.ledger.audit.AuditAction
 import dev.imagh.pft.ledger.audit.AuditEntry
 import dev.imagh.pft.ledger.audit.AuditLog
+import dev.imagh.pft.ledger.loan.LoanDraft
 import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.ledger.transaction.TxnSource
 import dev.imagh.pft.ledger.transaction.TxnState
@@ -39,6 +40,7 @@ import dev.imagh.pft.recurring.RecurringRule
 import dev.imagh.pft.recurring.RecurringRuleDraft
 import dev.imagh.pft.recurring.RuleKind
 import dev.imagh.pft.recurring.RuleMode
+import dev.imagh.pft.recurring.loan.EmiSchedule
 import dev.imagh.pft.recurring.schedule.Frequency
 import dev.imagh.pft.recurring.schedule.RecurrenceSchedule
 import io.kotest.matchers.shouldBe
@@ -115,6 +117,35 @@ class RecurringFlowTest {
                 today,
             )
         }
+
+    /** A home loan with an EMI schedule (asks first, from [start]); returns its EMI rule, named as the loan is. */
+    private fun emiRule(
+        start: LocalDate = LocalDate.of(2026, 12, 1),
+        mode: RuleMode = RuleMode.CONFIRM,
+    ): RecurringRule =
+        blocking {
+            kit.categories.seedDefaults()
+            val loan =
+                kit.loanSchedules.create(
+                    LoanDraft(
+                        lender = "HDFC Bank",
+                        name = "Home loan",
+                        accountFragment = null,
+                        emiAmount = Paise(2_500_000),
+                        firstEmiDate = start,
+                        tenureMonths = 240,
+                        emisBeforeTracking = 0,
+                        principal = null,
+                        interestRateBps = null,
+                    ),
+                    EmiSchedule(world.bank.meta.id, mode),
+                    convertedPurchase = null,
+                    today = today,
+                )
+            checkNotNull(kit.loanSchedules.scheduleOf(loan.meta.id))
+        }
+
+    private fun route() = navController!!.currentDestination?.route
 
     private fun catchUp() = blocking { kit.recurringCatchUp.catchUp(today, zone) }
 
@@ -281,6 +312,71 @@ class RecurringFlowTest {
             listOf(AuditAction.CREATE, AuditAction.UPDATE)
     }
 
+    // --- an EMI rule
+
+    @Test
+    fun `an EMI rule lists under Active with an EMI badge, and Confirm adds its EMI as a recurring transaction`() {
+        start()
+        val emi = emiRule()
+        catchUp()
+        show()
+        openRecurring("1 active")
+
+        // The Active row carries the badge; the Needs you row has its Overdue chip in the one slot.
+        compose.onAllNodesWithText("EMI").assertCountEquals(1)
+        tapWaiting(emi.name)
+        awaitText("Confirm")
+        tap("Confirm")
+        awaitGone("Due Dec 1")
+
+        val done = occurrenceOf(emi)
+        done.state shouldBe OccurrenceState.CREATED
+        blocking { kit.transactionRepository.get(done.transactionId!!) }!!.source shouldBe TxnSource.RECURRING
+    }
+
+    @Test
+    fun `Skip works on a waiting EMI date and writes no transaction`() {
+        start()
+        val emi = emiRule()
+        catchUp()
+        show()
+        openRecurring("1 active")
+
+        tapWaiting(emi.name)
+        awaitText("Skip")
+        tap("Skip")
+        awaitGone("Due Dec 1")
+
+        occurrenceOf(emi).state shouldBe OccurrenceState.SKIPPED
+        database.rowCount("ledger_transaction") shouldBe 0L
+    }
+
+    @Test
+    fun `an EMI rule's detail offers no Delete, and its Edit opens the loan form`() {
+        start()
+        val emi = emiRule(start = LocalDate.of(2027, 1, 5))
+        show()
+        openRecurring("1 active")
+
+        tap(emi.name)
+        awaitText("Edit")
+        compose.onAllNodesWithText("EMI").assertCountEquals(1)
+        compose.onNodeWithContentDescription("More options").performClick()
+        compose.onNodeWithText("Cancel rule").assertIsDisplayed()
+        has("Delete rule") shouldBe false
+        compose.onNodeWithContentDescription("More options").performClick()
+        tap("Edit")
+
+        awaitMain {
+            compose.waitForIdle()
+            route() == Routes.LOAN_EDIT
+        }
+        navController!!
+            .currentBackStackEntry!!
+            .arguments!!
+            .getString(Routes.ARG_ID) shouldBe emi.loanId!!.value
+    }
+
     // --- Active, and paused
 
     @Test
@@ -336,6 +432,48 @@ class RecurringFlowTest {
         has("Confirm") shouldBe false
         compose.onNodeWithText("Skip").assertIsDisplayed()
         database.rowCount("ledger_transaction") shouldBe 0L
+    }
+
+    @Test
+    fun `Edit rule on a blocked EMI date opens the loan form`() {
+        start()
+        val emi = emiRule(mode = RuleMode.AUTO)
+        blocking { kit.accounts.archive(world.bank.meta.id) }
+        catchUp()
+        show()
+        openRecurring("1 active")
+
+        tapWaiting(emi.name)
+        awaitText("Edit rule")
+        tap("Edit rule")
+
+        awaitMain {
+            compose.waitForIdle()
+            route() == Routes.LOAN_EDIT
+        }
+        navController!!
+            .currentBackStackEntry!!
+            .arguments!!
+            .getString(Routes.ARG_ID) shouldBe emi.loanId!!.value
+    }
+
+    @Test
+    fun `Edit rule on a blocked ordinary rule still opens the rule form`() {
+        start()
+        rule("Netflix", mode = RuleMode.AUTO, kind = RuleKind.SUBSCRIPTION, rupees = 649)
+        blocking { kit.accounts.archive(world.bank.meta.id) }
+        catchUp()
+        show()
+        openRecurring("1 active")
+
+        tapWaiting("Netflix")
+        awaitText("Edit rule")
+        tap("Edit rule")
+
+        awaitMain {
+            compose.waitForIdle()
+            route() == Routes.RECURRING_EDIT
+        }
     }
 
     // --- a write that fails

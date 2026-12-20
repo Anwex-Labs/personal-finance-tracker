@@ -54,7 +54,7 @@ internal fun NavGraphBuilder.homeTabRoot(
                 upcoming =
                     UpcomingNavigation(
                         onOpenRecurring = { navController.navigate(Routes.RECURRING) },
-                        onEditRule = { navController.navigate(Routes.recurringEdit(it.value)) },
+                        onEditRule = { navController.navigate(ruleEditorRoute(it)) },
                     ),
             ),
             Returned(

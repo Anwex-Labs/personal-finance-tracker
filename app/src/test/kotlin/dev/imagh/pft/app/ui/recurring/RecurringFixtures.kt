@@ -8,6 +8,7 @@ import dev.imagh.pft.ledger.entity.EntityMeta
 import dev.imagh.pft.ledger.ids.AccountId
 import dev.imagh.pft.ledger.ids.CategoryId
 import dev.imagh.pft.ledger.ids.DeviceId
+import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.RecurringRuleId
 import dev.imagh.pft.ledger.ids.UserId
 import dev.imagh.pft.ledger.transaction.TransactionType
@@ -59,7 +60,16 @@ internal object RecurringFixtures {
             mode = mode,
             status = status,
             statusSince = since,
+            loanId = if (kind == RuleKind.EMI) LoanId("loan-1") else null,
         )
+
+    /** The kind words standing in for the string resources: "Subscription", "EMI", and none for a repeating rule. */
+    fun kindBadge(kind: RuleKind): String? =
+        when (kind) {
+            RuleKind.SUBSCRIPTION -> "Subscription"
+            RuleKind.EMI -> "EMI"
+            RuleKind.RECURRING -> null
+        }
 
     /** A category with a stored icon key, so its glyph is the category's own. */
     fun category(

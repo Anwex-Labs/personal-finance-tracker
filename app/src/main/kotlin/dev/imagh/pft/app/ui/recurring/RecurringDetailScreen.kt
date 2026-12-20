@@ -72,7 +72,7 @@ internal fun RecurringDetailScreen(
         style = HeaderStyle.Dashboard,
         subtitle = model?.subtitle,
         hero = model?.let { { MoneyText(it.amount.amount, it.amount.semantic, size = MoneySize.Hero) } },
-        actions = { HeaderActions(status, state.working, actions) },
+        actions = { HeaderActions(status, read?.detail?.rule?.loanId != null, state.working, actions) },
         bottomBar = status?.let { { DetailBottomBar(it, state.working, actions) } },
         snackbarHost = { SnackbarHost(snackbars) },
     ) {
@@ -81,16 +81,22 @@ internal fun RecurringDetailScreen(
     state.sheet?.let { ConfirmOccurrenceSheet(it, today, actions.sheet, failure = sheetFailure) }
 }
 
-/** Back at the start, and for a rule that was found the overflow with Cancel (not when cancelled) and Delete. */
+/**
+ * Back at the start, and for a rule that was found the overflow with Cancel (not when cancelled) and Delete. An EMI
+ * rule ([managedByLoan]) has no Delete, since only its loan deletes it, and no overflow at all once cancelled.
+ */
 @Composable
 private fun RowScope.HeaderActions(
     status: RuleStatus?,
+    managedByLoan: Boolean,
     working: Boolean,
     actions: RecurringDetailActions,
 ) {
     HeaderIconButton(PftSymbol.BACK, stringResource(R.string.form_back), actions.onBack)
     if (status == null) return
     Spacer(Modifier.weight(1f))
+    val canCancel = status != RuleStatus.CANCELLED
+    if (managedByLoan && !canCancel) return
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     Box {
         HeaderIconButton(
@@ -100,7 +106,7 @@ private fun RowScope.HeaderActions(
             enabled = !working,
         )
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            if (status != RuleStatus.CANCELLED) {
+            if (canCancel) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.recurring_action_cancel)) },
                     onClick = {
@@ -109,13 +115,15 @@ private fun RowScope.HeaderActions(
                     },
                 )
             }
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.recurring_action_delete)) },
-                onClick = {
-                    menuOpen = false
-                    actions.onAction(DetailAction.Delete)
-                },
-            )
+            if (!managedByLoan) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.recurring_action_delete)) },
+                    onClick = {
+                        menuOpen = false
+                        actions.onAction(DetailAction.Delete)
+                    },
+                )
+            }
         }
     }
 }

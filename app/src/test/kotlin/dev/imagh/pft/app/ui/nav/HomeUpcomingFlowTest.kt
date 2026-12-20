@@ -28,6 +28,7 @@ import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.app.ui.theme.ThemePrefs
 import dev.imagh.pft.ledger.audit.AuditEntry
 import dev.imagh.pft.ledger.audit.AuditLog
+import dev.imagh.pft.ledger.loan.LoanDraft
 import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.ledger.transaction.TxnSource
 import dev.imagh.pft.ledger.transaction.TxnState
@@ -37,6 +38,7 @@ import dev.imagh.pft.recurring.RecurringRule
 import dev.imagh.pft.recurring.RecurringRuleDraft
 import dev.imagh.pft.recurring.RuleKind
 import dev.imagh.pft.recurring.RuleMode
+import dev.imagh.pft.recurring.loan.EmiSchedule
 import dev.imagh.pft.recurring.schedule.Frequency
 import dev.imagh.pft.recurring.schedule.RecurrenceSchedule
 import io.kotest.matchers.shouldBe
@@ -323,6 +325,44 @@ class HomeUpcomingFlowTest {
         compose.onNodeWithText("Upcoming").assertIsDisplayed()
         has("Skip") shouldBe false
         has("Edit rule") shouldBe false
+    }
+
+    @Test
+    fun `Edit rule on a blocked EMI date opens the loan form`() {
+        start()
+        val emi =
+            blocking {
+                kit.categories.seedDefaults()
+                val loan =
+                    kit.loanSchedules.create(
+                        LoanDraft(
+                            lender = "HDFC Bank",
+                            emiAmount = Paise(2_500_000),
+                            firstEmiDate = LocalDate.of(2026, 12, 1),
+                            tenureMonths = 240,
+                        ),
+                        EmiSchedule(world.bank.meta.id, RuleMode.AUTO),
+                        convertedPurchase = null,
+                        today = today,
+                    )
+                checkNotNull(kit.loanSchedules.scheduleOf(loan.meta.id))
+            }
+        blocking { kit.accounts.archive(world.bank.meta.id) }
+        catchUp()
+        show()
+
+        tap(emi.name)
+        awaitText("Edit rule")
+        tap("Edit rule")
+
+        awaitMain {
+            compose.waitForIdle()
+            navController!!.currentDestination?.route == Routes.LOAN_EDIT
+        }
+        navController!!
+            .currentBackStackEntry!!
+            .arguments!!
+            .getString(Routes.ARG_ID) shouldBe emi.loanId!!.value
     }
 
     // --- See all
