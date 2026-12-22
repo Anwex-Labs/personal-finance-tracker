@@ -175,7 +175,7 @@ Room DB `pft.db`, starting at v1. Each slice adds tables through its own migrati
 | v8 (E3) | `recurring_rule`, `recurring_occurrence` (**amended 2026-12-07:** plus `recurring_rule_tag`; kind is RECURRING/SUBSCRIPTION only, no `provider` (the name is the provider) and no `loan_id`, both of which slice F adds; `ledger_transaction` gets no `recurring_rule_id`; see the slice E plan §4) | rule: kind (RECURRING/SUBSCRIPTION/EMI), template fields (type, amount, account_id, to_account_id NULL, category_id, title, tag ids via `recurring_rule_tag`), frequency (DAILY/WEEKLY/MONTHLY/YEARLY), interval, start_date, end_date NULL, max_count NULL, mode (AUTO/CONFIRM), status (ACTIVE/PAUSED/CANCELLED), provider NULL, loan_id NULL; occurrence: (rule_id, due_date) **UNIQUE**, state (PENDING/CREATED/SKIPPED), transaction_id NULL |
 | v9 (F2) | `loan`; ALTER `ledger_transaction` ADD `loan_id`, `neutralised_by_loan_id` | loan: lender, account_fragment NULL, emi_amount, start_date, principal NULL, interest_rate_bps NULL (integer basis points, no float), tenure_months NULL, status (**amended 2026-12-14:** `closed_on` date, null while open, instead of `status`; plus the opening checkpoint columns; and ALTER `recurring_rule` ADD `loan_id`: see the slice F plan §4) |
 | v10 (F5d) | ALTER `recurring_rule` ADD `anchor_day` (EMI anchor day; added 2026-12-17, see the slice F anchor-day plan) | anchor_day INTEGER NULL (29..31) |
-| v11 (G1) | `goal`; ALTER `ledger_transaction` ADD `goal_id` | goal: name, target_amount, target_date NULL, archived |
+| v11 (G1) | `goal`; ALTER `ledger_transaction` ADD `goal_id` | goal: name, target_amount, target_date NULL, archived (**amended 2026-12-22:** archived through `archived_at`, plus `saved_before_tracking`: see the slice G plan §4) |
 
 Canonical schema (§3.3): the core models are the canonical shape. Room entities in `app` are persistence DTOs mapped one-to-one, and core never sees them.
 
@@ -427,6 +427,8 @@ Adds `:core:recurring`.
 
 ### Slice G — Goals (`feat/m1a-goals`)
 
+> **Superseded (2026-12-22):** the G1 and G2 outline below was written before slices C to F existed. The reviewed, approved plan is [`2026-12-22-m1a-slice-g-goals.md`](2026-12-22-m1a-slice-g-goals.md) §6 (steps G0..G-final); where they conflict, that plan wins (its §2.2 lists every change).
+
 **G1 — Core + Room (v11)**
 - **Amendment (2026-12-20, F-final):** slice F took v9 (F2) and v10 (F5d), so G1's migration is `MIGRATION_10_11` (v11) and the exported `11.json`.
 - **Red:** `GoalServiceTest`: create (target > 0, optional date) is audited; `linkContribution(txn, goal)` (for a transfer, only the IN leg carries the link, so it counts once); progress = Σ linked live amounts, percentage in bps, and complete when ≥ target; unlinking and transaction deletion reduce progress. Room integration and `migrate10To11`.
@@ -487,7 +489,7 @@ Added 2026-11-01: the owner un-deferred PRD D-1 (decision 32, roadmap R-2). This
 | D1, D2a, D2b, D2c, D3, D3b, D4a..D4h | period maths; spending read; model and service; calculator and progress; Room v7; assigning transactions; UI (amended 2026-11-30, see [`2026-11-30-m1a-slice-d-budgets.md`](2026-11-30-m1a-slice-d-budgets.md) §6) | `feat/m1a-budgets` | C-final | |
 | E1a, E1b, E2a..E2d, E3, E4a..E4f | shared date maths; engine; ledger ids; models; catch-up; lifecycle and reads; Room v8; trigger; UI (amended 2026-12-07, see [`2026-12-07-m1a-slice-e-recurring.md`](2026-12-07-m1a-slice-e-recurring.md) §6) | `feat/m1a-recurring` | D-final | |
 | F1, F2, F3 | loan core (+schedule via recurring); Room; UI | `feat/m1a-loans` | E-final | needs recurring for LN-4. **Replaced 2026-12-14** by the PR table in the slice F plan §6 (F0..F-final) |
-| G1, G2 | goals core+Room; UI | `feat/m1a-goals` | C-final | |
+| G1, G2 | goals core+Room; UI | `feat/m1a-goals` | C-final | **Replaced 2026-12-22** by the PR table in the slice G plan §6 (G0..G-final) |
 | I0, I1, I2… | Cashew format spike (docs); ledger import; per-entity import | `feat/m1a-cashew-import` | I0: none; I1: C-final; later PRs: each of D–G | one import concern each (PRD D-1) |
 | H1, H2, H3 | app lock; diagnostics; release signing + acceptance | `feat/m1a-hardening` | all above | |
 | each X-final | slice → `main` | `main` | its slice PRs | one coherent capability |
