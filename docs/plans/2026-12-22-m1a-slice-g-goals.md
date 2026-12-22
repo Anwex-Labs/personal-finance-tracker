@@ -16,7 +16,7 @@
 
 ## 1. Requirement
 
-**Need.** The household saves towards a few things at once: an emergency fund, a trip, a down payment. Today the money moves (a transfer to a savings account, an RD or SIP debit, a gift) but nothing says which goal it was for or how far each goal has got, so the owner keeps that in his head or in Cashew. Slice G makes a goal a first-class record and lets any transaction count towards one, with progress always derived from the linked transactions (PRD G-1, G-2, INT-6).
+**Need.** The household saves towards a few things at once: an emergency fund, a trip, a down payment. Today the money moves (a transfer to a savings account, an RD or SIP debit, a gift) but nothing says which goal it was for or how far each goal has got, so the owner keeps that in their head or in Cashew. Slice G makes a goal a first-class record and lets any transaction count towards one, with progress always derived from the linked transactions (PRD G-1, G-2, INT-6).
 
 **Done means:**
 1. **Goal (G-1).** The user creates a goal with a name, a target amount, an optional target date and an optional amount already saved before tracking. Goals are edited, archived, unarchived, deleted and restored; every change is audited.
