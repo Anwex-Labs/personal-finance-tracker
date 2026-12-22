@@ -1212,3 +1212,9 @@ each entry short: what we learned, why it matters, and how to apply it next time
 - **Not verified:** TalkBack; colour (chip tones, amounts) is not in the accessibility tree.
 - **Decisions beyond the plan:** none.
 - **Counts at F-final:** see the PR description (a full `check --no-build-cache` on this branch, tests cleared first).
+
+### 2026-12-22 — G0: the slice G (goals) plan (docs only)
+- **Learning:** slice G was specified only as an outline, written before slices C to F. Reviewing it against the code changed it in six ways (plan §2.2): a goal needs an "already saved" amount, as a loan needs its EMIs paid before; links need their own writer (`GoalLinks`), not another `GoalService` method; a purchase converted to EMI is outside every ledger sum, so it can never be a contribution; a core field with an audited key lands with its column; and the transaction detail is at three detekt limits, so its link plumbing is reshaped before goal actions are added.
+- **Why:** an outline written ahead of the code cannot see the rules and limits that later slices add.
+- **How to apply:** brief slice G from [`2026-12-22-m1a-slice-g-goals.md`](../plans/2026-12-22-m1a-slice-g-goals.md) §6 by step, not from the M1a plan's G1/G2.
+- **Decisions beyond the plan:** none. The owner accepted all nine §12 defaults; withdrawals are roadmap R-18 and the add-form field is in R-17.

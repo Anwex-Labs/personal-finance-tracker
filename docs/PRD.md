@@ -106,7 +106,8 @@ Items the owner has asked to keep, with where each one lands. A plan that defers
 | R-14 | **Spreadsheet mailbox** (Cashew "Transaction Mailbox": periodically import and export transactions through a shared Google Sheet). Needs the Sheets or Drive file scope, which is outside the allowed scopes (`gmail.readonly`, `drive.appdata`), and a sheet is not encrypted. Manual CSV and JSON export (D-2) and the encrypted sync (M1c) already cover the need; keep this only if the owner wants a readable sheet. | Unscheduled; needs an owner decision on scopes | Proposed (Cashew features, 2026-12-14) |
 | R-15 | **Feedback entry in More** (a link or share-a-report row, as in Cashew's Experimental Features screen). Must not include financial content or leave the device unasked. | Unscheduled | Proposed (Cashew features, 2026-12-14) |
 | R-16 | **Experimental-features screen**: opt-in switches for R-10, R-11 and R-12 with a plain warning, so unfinished capture paths stay off by default. | With the first of R-10..R-12 that is built | Proposed (Cashew features, 2026-12-14) |
-| R-17 | **Loan chip in the add form and the transaction filter** (slice F links EMIs and conversions from the transaction detail only; Q6, 2026-12-14). | After slice F, if wanted | Deferred (slice F plan Q6) |
+| R-17 | **Loan chip and goal field in the add form and the transaction filter** (slices F and G link EMIs, conversions and goal contributions from the transaction detail only; slice F Q6, 2026-12-14; slice G Q3, 2026-12-22). | After slices F and G, if wanted | Deferred (slice F plan Q6, slice G plan Q3) |
+| R-18 | **Goal withdrawals**: a transaction that takes money out of a goal and reduces its progress. In slice G every contribution adds; a withdrawal needs its own per-link sign. | Unscheduled; needs its own plan | Deferred (slice G plan Q1, 2026-12-22) |
 
 ---
 
