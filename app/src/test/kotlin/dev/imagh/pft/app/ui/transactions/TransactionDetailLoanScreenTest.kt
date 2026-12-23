@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.imagh.pft.app.ui.HostedComposeRule
+import dev.imagh.pft.app.ui.loans.LoanPick
 import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.app.ui.theme.ThemePrefs
 import dev.imagh.pft.ledger.ids.LoanId
@@ -55,8 +56,15 @@ class TransactionDetailLoanScreenTest {
             loans =
                 DetailLoanActions(
                     onOpenLoan = { opened += it },
-                    onLink = { linked += it },
-                    onConvert = { converted += it },
+                    onLink = { link ->
+                        when (link) {
+                            is DetailLink.Loan ->
+                                when (link.pick) {
+                                    LoanPick.Link -> linked += link.id
+                                    LoanPick.Convert -> converted += link.id
+                                }
+                        }
+                    },
                     onUnlink = { unlinks++ },
                     onNewLoan = { newLoans++ },
                 ),
@@ -241,7 +249,7 @@ class TransactionDetailLoanScreenTest {
     }
 
     @Test
-    fun `Converted to EMI opens the picker with a new loan row, and a pick hands the id to onConvert`() {
+    fun `Converted to EMI opens the picker with a new loan row, and a pick is handed on as a convert link`() {
         show(unlinked)
         openMenu()
 

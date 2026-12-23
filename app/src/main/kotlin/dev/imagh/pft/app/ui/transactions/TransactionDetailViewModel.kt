@@ -11,7 +11,6 @@ import dev.imagh.pft.app.log.EntityAction
 import dev.imagh.pft.app.log.EntityKind
 import dev.imagh.pft.app.log.LogEvent
 import dev.imagh.pft.app.log.SafeLog
-import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.TransactionId
 import dev.imagh.pft.ledger.validation.LedgerError
 import kotlinx.coroutines.CancellationException
@@ -75,9 +74,10 @@ internal data class TransactionDetailUiState(
  *   the screen can leave; it is audited by core. A transaction already gone ends in not-found.
  * - **Mark verified** is offered only for an unverified expense or income ([TransactionDetail.canVerify]); anywhere
  *   else it does nothing. It is audited by core.
- * - **Loan actions (F7a).** [linkToLoan], [convertToEmi] and [unlinkFromLoan] go through `LoanLinks` (the only writer
- *   of a transaction's loan fields), each one audited update, and only when [TransactionDetail.loanActions] offers it
- *   (an income, a transfer leg or an already linked expense is ignored; Unlink of an unlinked one is core's no-op).
+ * - **Loan actions (F7a).** [link] (a [DetailLink.Loan]: Link or Convert) and [unlink] ([LinkKind.LOAN]) go through
+ *   `LoanLinks` (the only writer of a transaction's loan fields), each one audited update. A link is made only when
+ *   [TransactionDetail.loanActions] offers its action (an income, a transfer leg or an already linked expense is
+ *   ignored); Unlink of an unlinked one is core's no-op.
  *   The loan id is the picker's choice but is still untrusted text: core judges it. What core refuses because the
  *   screen is stale is **an answer, not a failure**: nothing is logged, and [TransactionDetailUiState.refusal] holds
  *   its fixed message (the loan is gone, "Unlink it from its loan first", "Only an expense can be linked to a loan");
@@ -132,32 +132,23 @@ internal class TransactionDetailViewModel(
         }
 
     /**
-     * Makes the expense an EMI of loan [loanId] (untrusted text, judged by core), if it offers
-     * [EntityAction.LINK_LOAN]; otherwise nothing happens. Main thread only.
+     * Makes the link [target] describes (its id is untrusted text, judged by core), if the transaction offers its
+     * action; otherwise nothing happens. Main thread only.
      */
-    fun linkToLoan(loanId: String) =
-        perform(EntityAction.LINK_LOAN, { EntityAction.LINK_LOAN in it.loanActions }) { id ->
-            store.link(id, LoanId(loanId))
+    fun link(target: DetailLink) =
+        perform(target.action, { target.action in it.loanActions }) { id ->
+            store.link(id, target)
             refresh()
         }
 
     /**
-     * Marks the expense as converted into loan [loanId] (untrusted text, judged by core), if it offers
-     * [EntityAction.CONVERT]; otherwise nothing happens. Main thread only.
+     * Clears the transaction's link of [kind] (for a loan, an EMI's or a conversion's). Not gated by
+     * [TransactionDetail.loanActions]: core's unlink of a transaction with no link writes nothing, so a stale or stray
+     * call is harmless. Main thread only.
      */
-    fun convertToEmi(loanId: String) =
-        perform(EntityAction.CONVERT, { EntityAction.CONVERT in it.loanActions }) { id ->
-            store.convert(id, LoanId(loanId))
-            refresh()
-        }
-
-    /**
-     * Clears the transaction's loan link, an EMI's or a conversion's. Not gated by [TransactionDetail.loanActions]:
-     * core's unlink of a transaction with no link writes nothing, so a stale or stray call is harmless.
-     */
-    fun unlinkFromLoan() =
-        perform(EntityAction.UNLINK_LOAN) { id ->
-            store.unlink(id)
+    fun unlink(kind: LinkKind) =
+        perform(kind.action) { id ->
+            store.unlink(id, kind)
             refresh()
         }
 
@@ -266,7 +257,7 @@ internal class TransactionDetailViewModel(
                                 services.recordNames,
                                 services.budgetNames,
                             ),
-                            DetailLoans(services.loanLinks, services.loans, services.loanOverview),
+                            DetailLinks(DetailLoans(services.loanLinks, services.loans, services.loanOverview)),
                         )
                     TransactionDetailViewModel(store, clock, rawId)
                 }

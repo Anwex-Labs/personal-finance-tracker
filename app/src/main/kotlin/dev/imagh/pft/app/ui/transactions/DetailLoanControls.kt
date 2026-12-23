@@ -24,21 +24,17 @@ import dev.imagh.pft.app.ui.theme.PftSymbol
  * The overflow at the end of the detail's header with the loan actions the transaction offers (slice F7a, plan
  * FD13), in the order [offered] lists them: Link to a loan, Converted to EMI (an unlinked expense) or Unlink from loan
  * (a linked one). Nothing is drawn when [offered] is empty (an income, a transfer): a control that cannot act is never
- * shown. Choosing an item closes the menu first.
+ * shown. Choosing an item closes the menu first. An action the menu has no words for is not listed.
  *
  * @param offered the actions the transaction offers ([TransactionDetail.loanActions]).
  * @param enabled false while an action is under way: the button dims and cannot open the menu.
- * @param onLink opens the picker to link the expense as an EMI.
- * @param onConvert opens the picker to convert the purchase.
- * @param onUnlink clears the link.
+ * @param onAction does what the chosen action means (the screen opens a picker or clears the link).
  */
 @Composable
-internal fun RowScope.DetailLoanMenu(
+internal fun RowScope.DetailLinkMenu(
     offered: List<EntityAction>,
     enabled: Boolean,
-    onLink: () -> Unit,
-    onConvert: () -> Unit,
-    onUnlink: () -> Unit,
+    onAction: (EntityAction) -> Unit,
 ) {
     if (offered.isEmpty()) return
     Spacer(Modifier.weight(1f))
@@ -52,18 +48,18 @@ internal fun RowScope.DetailLoanMenu(
         )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             offered.forEach { action ->
-                val (label, choose) =
+                val label =
                     when (action) {
-                        EntityAction.LINK_LOAN -> R.string.transaction_loan_link to onLink
-                        EntityAction.CONVERT -> R.string.transaction_loan_convert to onConvert
-                        EntityAction.UNLINK_LOAN -> R.string.transaction_loan_unlink to onUnlink
+                        EntityAction.LINK_LOAN -> R.string.transaction_loan_link
+                        EntityAction.CONVERT -> R.string.transaction_loan_convert
+                        EntityAction.UNLINK_LOAN -> R.string.transaction_loan_unlink
                         else -> return@forEach
                     }
                 DropdownMenuItem(
                     text = { Text(stringResource(label)) },
                     onClick = {
                         open = false
-                        choose()
+                        onAction(action)
                     },
                 )
             }
@@ -75,7 +71,7 @@ internal fun RowScope.DetailLoanMenu(
  * The picker for [picking], drawn only while the transaction still offers its action (a picker for Link left open
  * over an expense that was linked meanwhile goes away instead of offering what core would refuse).
  *
- * - A pick hands the loan's id to [DetailLoanActions.onLink] or [DetailLoanActions.onConvert], by what is being picked.
+ * - A pick hands [DetailLoanActions.onLink] a [DetailLink.Loan]: what is being picked and the loan's id.
  * - "New loan from this purchase" takes the picker away **at once** (so it is not restored when the user comes back
  *   from the form) and asks for the form.
  *
@@ -93,11 +89,11 @@ internal fun LoanPickerHost(
     actions: DetailLoanActions,
     onPicking: (LoanPick?) -> Unit,
 ) {
-    val open = picking?.takeIf { it.action() in offered } ?: return
+    val open = picking?.takeIf { it.action in offered } ?: return
     LoanPickerSheet(
         pick = open,
         choices = choices,
-        onPick = { id -> if (open == LoanPick.Link) actions.onLink(id) else actions.onConvert(id) },
+        onPick = { id -> actions.onLink(DetailLink.Loan(open, id)) },
         onNewLoan = {
             onPicking(null)
             actions.onNewLoan()
@@ -105,10 +101,3 @@ internal fun LoanPickerHost(
         onDismiss = { onPicking(null) },
     )
 }
-
-/** The loan action a picker is for. */
-private fun LoanPick.action(): EntityAction =
-    when (this) {
-        LoanPick.Link -> EntityAction.LINK_LOAN
-        LoanPick.Convert -> EntityAction.CONVERT
-    }

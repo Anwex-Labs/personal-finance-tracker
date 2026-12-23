@@ -39,9 +39,8 @@ internal data class LoanChoice(
 
 /**
  * The detail screen's way to loans (slice F7a): what the "Loan" fact names, which open loans the picker offers, and
- * the three writes, all through `LoanLinks`, the only writer of a transaction's loan fields. One class so
- * [DetailStore] stays within the constructor-size limit. It adds no rule of its own (core validates each write), and
- * nothing here logs.
+ * the three writes, all through `LoanLinks`, the only writer of a transaction's loan fields. [DetailStore] reaches it
+ * through [DetailLinks]. It adds no rule of its own (core validates each write), and nothing here logs.
  *
  * @param links links an expense to a loan as an EMI or as a converted purchase, and unlinks it.
  * @param loans reads a live loan, to name the one a transaction points at.
