@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import dev.imagh.pft.R
+import dev.imagh.pft.app.log.EntityAction
 import dev.imagh.pft.app.ui.common.BottomActionBar
 import dev.imagh.pft.app.ui.common.BottomBarAction
 import dev.imagh.pft.app.ui.common.CollapsingHeaderScaffold
@@ -86,13 +87,14 @@ internal fun TransactionDetailScreen(
         style = HeaderStyle.Standard,
         actions = {
             HeaderIconButton(PftSymbol.BACK, backLabel, actions.onBack)
-            DetailLoanMenu(
-                offered,
-                enabled = !state.busy,
-                onLink = { picking = LoanPick.Link },
-                onConvert = { picking = LoanPick.Convert },
-                onUnlink = actions.loans.onUnlink,
-            )
+            DetailLinkMenu(offered, enabled = !state.busy) { action ->
+                when (action) {
+                    EntityAction.LINK_LOAN -> picking = LoanPick.Link
+                    EntityAction.CONVERT -> picking = LoanPick.Convert
+                    EntityAction.UNLINK_LOAN -> actions.loans.onUnlink()
+                    else -> Unit
+                }
+            }
         },
         bottomBar =
             detail?.let {

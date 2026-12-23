@@ -8,7 +8,6 @@ import dev.imagh.pft.ledger.audit.AuditEntry
 import dev.imagh.pft.ledger.audit.AuditQueries
 import dev.imagh.pft.ledger.identity.IdentityService
 import dev.imagh.pft.ledger.ids.BudgetId
-import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.TransactionId
 import dev.imagh.pft.ledger.query.RecordNames
 import dev.imagh.pft.ledger.transaction.LedgerTransaction
@@ -141,7 +140,7 @@ internal class HistorySource(
  * @param runner makes one read one snapshot: the transaction, its history and the names agree.
  * @param names reads every account, category and tag a row can point at, archived ones included.
  * @param history reads the audit trail.
- * @param loans names the loan a transaction points at, lists the loans to pick from and writes the links.
+ * @param links names what a transaction is linked to, lists what it can be linked to and writes the links.
  */
 internal class DetailStore(
     private val transactions: TransactionService,
@@ -149,7 +148,7 @@ internal class DetailStore(
     private val runner: TransactionRunner,
     private val names: suspend () -> NameLookups,
     private val history: HistorySource,
-    private val loans: DetailLoans,
+    private val links: DetailLinks,
 ) {
     /**
      * The transaction [raw] (**untrusted text**) with its history and names, or null when there is nothing to show:
@@ -163,12 +162,12 @@ internal class DetailStore(
             val detail = found?.let { detailOf(it.transaction, it.lines) }
             detail?.let {
                 val budgets = history.budgetNames(it.transaction.budgetIds)
-                val choices = if (EntityAction.LINK_LOAN in it.loanActions) loans.openLoans() else emptyList()
+                val choices = if (EntityAction.LINK_LOAN in it.loanActions) links.loans.openLoans() else emptyList()
                 DetailRead(
                     it,
                     names().copy(budgets = budgets),
                     history.read(it),
-                    loans.factOf(it.transaction),
+                    links.loans.factOf(it.transaction),
                     choices,
                 )
             }
@@ -197,18 +196,15 @@ internal class DetailStore(
         transactions.markVerified(id)
     }
 
-    /** Makes [id] an EMI of [loan] (audited). */
+    /** Links [id] as [target] says (audited). */
     suspend fun link(
         id: TransactionId,
-        loan: LoanId,
-    ) = loans.link(id, loan)
+        target: DetailLink,
+    ) = links.link(id, target)
 
-    /** Marks [id] as converted into [loan] (audited). */
-    suspend fun convert(
+    /** Clears [id]'s link of [kind] (audited). */
+    suspend fun unlink(
         id: TransactionId,
-        loan: LoanId,
-    ) = loans.convert(id, loan)
-
-    /** Clears [id]'s loan link (audited). */
-    suspend fun unlink(id: TransactionId) = loans.unlink(id)
+        kind: LinkKind,
+    ) = links.unlink(id, kind)
 }

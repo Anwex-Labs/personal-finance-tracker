@@ -25,20 +25,19 @@ internal class DetailActions(
  * text to the ViewModel, which hands them to core.
  *
  * @property onOpenLoan opens the detail of the loan a transaction is linked to (the fact's tap).
- * @property onLink makes the expense an EMI of the loan the picker chose.
- * @property onConvert marks the purchase as converted into the loan the picker chose.
+ * @property onLink links the expense to the loan the picker chose, as an EMI of it or as the purchase converted into
+ *   it ([DetailLink.Loan]).
  * @property onUnlink clears the loan link.
  * @property onNewLoan opens the loan form, filled in from this purchase.
  */
 internal class DetailLoanActions(
     val onOpenLoan: (String) -> Unit,
-    val onLink: (String) -> Unit,
-    val onConvert: (String) -> Unit,
+    val onLink: (DetailLink) -> Unit,
     val onUnlink: () -> Unit,
     val onNewLoan: () -> Unit,
 ) {
     companion object {
         /** Every action does nothing. */
-        val NONE = DetailLoanActions({}, {}, {}, {}, {})
+        val NONE = DetailLoanActions({}, {}, {}, {})
     }
 }

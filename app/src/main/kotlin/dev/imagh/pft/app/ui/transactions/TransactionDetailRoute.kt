@@ -121,9 +121,8 @@ private fun detailActions(
         loans =
             DetailLoanActions(
                 onOpenLoan = { navigation().loans.onOpenLoan(it) },
-                onLink = viewModel::linkToLoan,
-                onConvert = viewModel::convertToEmi,
-                onUnlink = viewModel::unlinkFromLoan,
+                onLink = viewModel::link,
+                onUnlink = { viewModel.unlink(LinkKind.LOAN) },
                 onNewLoan = { openWith { navigation().loans.onNewLoan(it) } },
             ),
     )

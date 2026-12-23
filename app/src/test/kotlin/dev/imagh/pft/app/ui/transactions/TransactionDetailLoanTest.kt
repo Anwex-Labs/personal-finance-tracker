@@ -7,6 +7,7 @@ import dev.imagh.pft.app.log.EntityAction
 import dev.imagh.pft.app.log.SafeLog
 import dev.imagh.pft.app.testing.awaitMain
 import dev.imagh.pft.app.testing.awaitSettled
+import dev.imagh.pft.app.ui.loans.LoanPick
 import dev.imagh.pft.ledger.audit.AuditAction
 import dev.imagh.pft.ledger.ids.TransactionId
 import dev.imagh.pft.ledger.loan.Loan
@@ -56,7 +57,7 @@ class TransactionDetailLoanTest {
                 h.kit.runner,
                 { NameLookups.read(h.kit.accounts, h.kit.categories, h.kit.tags) },
                 HistorySource(h.kit.auditQueries, h.kit.identity, h.kit.recordNames, h.kit.budgetNames),
-                DetailLoans(h.kit.loanLinks, h.kit.loans, h.kit.loanOverview),
+                DetailLinks(DetailLoans(h.kit.loanLinks, h.kit.loans, h.kit.loanOverview)),
             )
         return TransactionDetailViewModel(store, { h.now }, raw).also { awaitMain { it.state.value.loaded } }
     }
@@ -211,7 +212,7 @@ class TransactionDetailLoanTest {
         val vm = open(id)
         ShadowLog.clear()
 
-        vm.linkToLoan(home.meta.id.value)
+        vm.link(DetailLink.Loan(LoanPick.Link, home.meta.id.value))
         awaitMain { vm.state.value.loanFact != null }
 
         stored(id).loanId shouldBe home.meta.id
@@ -236,7 +237,7 @@ class TransactionDetailLoanTest {
         val id = expense()
         val vm = open(id)
 
-        vm.convertToEmi(phone.meta.id.value)
+        vm.link(DetailLink.Loan(LoanPick.Convert, phone.meta.id.value))
         awaitMain { vm.state.value.loanFact != null }
 
         stored(id).neutralisedByLoanId shouldBe phone.meta.id
@@ -260,7 +261,7 @@ class TransactionDetailLoanTest {
         listOf(emi to "loan_id", purchase to "neutralised_by_loan_id").forEach { (id, column) ->
             val vm = open(id)
 
-            vm.unlinkFromLoan()
+            vm.unlink(LinkKind.LOAN)
             awaitMain { vm.state.value.loanFact == null }
 
             stored(id).loanId shouldBe null
@@ -281,7 +282,7 @@ class TransactionDetailLoanTest {
         }
         val vm = open(id)
 
-        vm.unlinkFromLoan()
+        vm.unlink(LinkKind.LOAN)
         awaitMain { vm.state.value.loanFact == null }
 
         stored(id).loanId shouldBe null
@@ -302,11 +303,11 @@ class TransactionDetailLoanTest {
         // Were one not ignored, core would refuse it (LoanLinked, NotLinkable) and the screen would show that.
         val ignored =
             listOf(
-                open(linked).also { it.linkToLoan(loanId) },
-                open(linked).also { it.convertToEmi(loanId) },
-                open(income).also { it.linkToLoan(loanId) },
-                open(income).also { it.convertToEmi(loanId) },
-                open(plain).also { it.unlinkFromLoan() },
+                open(linked).also { it.link(DetailLink.Loan(LoanPick.Link, loanId)) },
+                open(linked).also { it.link(DetailLink.Loan(LoanPick.Convert, loanId)) },
+                open(income).also { it.link(DetailLink.Loan(LoanPick.Link, loanId)) },
+                open(income).also { it.link(DetailLink.Loan(LoanPick.Convert, loanId)) },
+                open(plain).also { it.unlink(LinkKind.LOAN) },
             )
         awaitMain { true }
         h.database.awaitSettled()
@@ -330,7 +331,7 @@ class TransactionDetailLoanTest {
         val before = h.auditRows()
         ShadowLog.clear()
 
-        vm.linkToLoan(home.meta.id.value)
+        vm.link(DetailLink.Loan(LoanPick.Link, home.meta.id.value))
         // The refusal is shown at once and the screen then reads again, which drops the deleted loan from the picker.
         awaitMain {
             vm.state.value.refusal != null &&
@@ -352,7 +353,7 @@ class TransactionDetailLoanTest {
         val id = expense()
         val vm = open(id)
 
-        vm.convertToEmi("not-a-loan")
+        vm.link(DetailLink.Loan(LoanPick.Convert, "not-a-loan"))
         awaitMain { vm.state.value.refusal != null }
 
         vm.state.value.refusal shouldBe R.string.transaction_loan_gone
@@ -375,8 +376,8 @@ class TransactionDetailLoanTest {
         }
         ShadowLog.clear()
 
-        staleConverted.linkToLoan(home.meta.id.value)
-        staleIncome.linkToLoan(home.meta.id.value)
+        staleConverted.link(DetailLink.Loan(LoanPick.Link, home.meta.id.value))
+        staleIncome.link(DetailLink.Loan(LoanPick.Link, home.meta.id.value))
         awaitMain { staleConverted.state.value.refusal != null && staleIncome.state.value.refusal != null }
 
         staleConverted.state.value.refusal shouldBe R.string.error_loan_linked
@@ -397,7 +398,7 @@ class TransactionDetailLoanTest {
         h.blocking { h.kit.transactions.delete(TransactionId(id)) }
         ShadowLog.clear()
 
-        vm.linkToLoan(home.meta.id.value)
+        vm.link(DetailLink.Loan(LoanPick.Link, home.meta.id.value))
         awaitMain { vm.state.value.notFound }
 
         vm.state.value.failedAction shouldBe null
@@ -417,11 +418,11 @@ class TransactionDetailLoanTest {
         val before = h.auditRows()
         ShadowLog.clear()
 
-        plainVm.linkToLoan(home.meta.id.value)
+        plainVm.link(DetailLink.Loan(LoanPick.Link, home.meta.id.value))
         awaitMain { plainVm.state.value.failedAction == EntityAction.LINK_LOAN }
-        plainVm.convertToEmi(home.meta.id.value)
+        plainVm.link(DetailLink.Loan(LoanPick.Convert, home.meta.id.value))
         awaitMain { plainVm.state.value.failedAction == EntityAction.CONVERT }
-        linkedVm.unlinkFromLoan()
+        linkedVm.unlink(LinkKind.LOAN)
         awaitMain { linkedVm.state.value.failedAction == EntityAction.UNLINK_LOAN }
 
         stored(plain).loanId shouldBe null
@@ -443,11 +444,11 @@ class TransactionDetailLoanTest {
         val car = loan("Car loan")
         val id = expense()
         val vm = open(id)
-        vm.linkToLoan(home.meta.id.value)
+        vm.link(DetailLink.Loan(LoanPick.Link, home.meta.id.value))
         awaitMain { vm.state.value.loanFact != null }
         val updates = trail(id).count { it.action == AuditAction.UPDATE }
 
-        vm.linkToLoan(car.meta.id.value)
+        vm.link(DetailLink.Loan(LoanPick.Link, car.meta.id.value))
         awaitMain { true }
         h.database.awaitSettled()
 
