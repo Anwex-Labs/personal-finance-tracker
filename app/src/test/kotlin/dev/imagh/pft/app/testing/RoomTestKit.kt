@@ -70,6 +70,9 @@ class RoomTestKit(
     /** Loans. */
     val loanRepository = services.loanRepository
 
+    /** Goals. */
+    val goalRepository = services.goalRepository
+
     /** Transactions. */
     val transactionRepository = services.transactionRepository
 
@@ -111,6 +114,9 @@ class RoomTestKit(
 
     /** Loans: create, edit, close, reopen, delete, restore and read one. */
     val loans = services.loans
+
+    /** Goals: create, edit, archive, unarchive, delete, restore and read one. */
+    val goals = services.goals
 
     /** Links a transaction to a loan as an EMI or as the purchase converted into it, and unlinks it. */
     val loanLinks = services.loanLinks

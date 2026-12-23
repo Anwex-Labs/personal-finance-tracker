@@ -66,6 +66,7 @@ class MigrationTest {
         columnsOf(db, "recurring_rule_tag").isNotEmpty() shouldBe true
         columnsOf(db, "recurring_occurrence").isNotEmpty() shouldBe true
         columnsOf(db, "loan").isNotEmpty() shouldBe true
+        columnsOf(db, "goal").isNotEmpty() shouldBe true
     }
 
     @Test
@@ -76,9 +77,9 @@ class MigrationTest {
     }
 
     @Test
-    fun `the migrations so far are 1 to 2, 2 to 3, 3 to 4, 4 to 5, 5 to 6, 6 to 7, 7 to 8, 8 to 9 and 9 to 10`() {
+    fun `the migrations so far are one step at a time from 1 to 11`() {
         Migrations.ALL.map { it.startVersion to it.endVersion } shouldBe
-            listOf(1 to 2, 2 to 3, 3 to 4, 4 to 5, 5 to 6, 6 to 7, 7 to 8, 8 to 9, 9 to 10)
+            listOf(1 to 2, 2 to 3, 3 to 4, 4 to 5, 5 to 6, 6 to 7, 7 to 8, 8 to 9, 9 to 10, 10 to 11)
     }
 
     @Test
@@ -985,6 +986,134 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun `migrate10To11 creates the goal table empty and adds goal_id, null on every old row`() {
+        var before: List<Map<String, String?>> = emptyList()
+        support.createAt(10) {
+            seedV10(it)
+            before = transactionRowsWithout(it, "goal_id")
+        }
+
+        val db = support.migrateTo(11, Migrations.MIGRATION_10_11)
+
+        db.version shouldBe 11
+        // Room lists the embedded meta columns last; the order is not part of the contract, the set is.
+        columnsOf(db, "goal").toSet() shouldBe metaColumns + goalColumns
+        columnsOf(db, "ledger_transaction").toSet() shouldBe
+            metaColumns + transactionColumns + loanLinkColumns + goalLinkColumn
+        db.query("SELECT COUNT(*) FROM goal").use {
+            it.moveToFirst() shouldBe true
+            it.getInt(0) shouldBe 0
+        }
+        db.query("SELECT COUNT(*), COUNT(goal_id) FROM ledger_transaction").use {
+            it.moveToFirst() shouldBe true
+            listOf(it.getInt(0), it.getInt(1)) shouldBe listOf(2, 0)
+        }
+        // Every other column of both old transactions, the rowid the search index joins on included, is as it was.
+        before.map { it["id"] to it["loan_id"] } shouldBe listOf("x1" to null, "x2" to "l1")
+        transactionRowsWithout(db, "goal_id") shouldBe before
+        db.query("SELECT COUNT(*) FROM recurring_rule").use {
+            it.moveToFirst() shouldBe true
+            it.getInt(0) shouldBe 2
+        }
+        support.auditRowCount(db) shouldBe 1
+    }
+
+    @Test
+    fun `the migrated goal table and goal_id have the index and keys the entities declare`() {
+        support.createAt(10, seed = ::seedV10)
+
+        val db = support.migrateTo(11, Migrations.MIGRATION_10_11)
+
+        indexesOf(db, "ledger_transaction") shouldBe
+            setOf(
+                "index_ledger_transaction_occurred_at",
+                "index_ledger_transaction_account_id_occurred_at",
+                "index_ledger_transaction_transfer_group_id",
+                "index_ledger_transaction_loan_id",
+                "index_ledger_transaction_neutralised_by_loan_id",
+                "index_ledger_transaction_goal_id",
+            )
+        indexColumns(db, "index_ledger_transaction_goal_id") shouldBe listOf("goal_id")
+        uniqueIndexesOf(db, "ledger_transaction") shouldBe emptySet()
+        foreignKeysOf(db, "ledger_transaction") shouldBe
+            setOf(
+                Triple("account_id", "account", "id"),
+                Triple("loan_id", "loan", "id"),
+                Triple("neutralised_by_loan_id", "loan", "id"),
+                Triple("goal_id", "goal", "id"),
+            )
+        indexesOf(db, "goal") shouldBe emptySet()
+        foreignKeysOf(db, "goal") shouldBe emptySet()
+    }
+
+    @Test
+    fun `the migrated goal_id refuses a goal that does not exist and accepts one that does`() {
+        support.createAt(10, seed = ::seedV10)
+        val db = support.migrateTo(11, Migrations.MIGRATION_10_11)
+        db.execSQL("PRAGMA foreign_keys = ON")
+
+        fun link(goalId: String) =
+            db.execSQL("UPDATE ledger_transaction SET goal_id = ? WHERE id = 'x1'", arrayOf(goalId))
+
+        shouldThrow<SQLiteConstraintException> { link("missing") }
+        db.execSQL(
+            "INSERT INTO goal (id, created_at, updated_at, created_by_user_id, created_on_device_id, name, " +
+                "target_amount, saved_before_tracking) VALUES ('g1', 1, 1, 'u1', 'd1', 'Trip', 100000, 0)",
+        )
+        link("g1")
+        // The goal is referenced: it cannot be removed (rows are tombstoned, never deleted).
+        shouldThrow<SQLiteConstraintException> { db.execSQL("DELETE FROM goal WHERE id = 'g1'") }
+    }
+
+    @Test
+    fun `migrate10To11 leaves the full-text content-sync triggers in place and they fire on the altered table`() {
+        support.createAt(10, seed = ::seedV10)
+
+        val db = support.migrateTo(11, Migrations.MIGRATION_10_11)
+
+        // The eight triggers seeded at v10 are not dropped by 10 to 11, and the old titles are still indexed.
+        ftsTriggerNames(db) shouldBe AuditedTables.ftsSyncTriggers
+        matches(db, "transaction_fts", "\"swi*\"") shouldBe setOf("x1")
+        assertTriggersMaintainTheIndex(db)
+    }
+
+    @Test
+    fun `a v10 file database opens through PftDatabase at the current version and its search still works`() {
+        support.createAt(10, seed = ::seedV10)
+
+        // The production path: Room drops its content-sync triggers before the migration and recreates them after.
+        val pft =
+            PftDatabase.create(ApplicationProvider.getApplicationContext(), name = MigrationTestSupport.NAME)
+        try {
+            val db = pft.openHelper.writableDatabase
+
+            db.version shouldBe PftDatabase.VERSION
+            ftsTriggerNames(db) shouldBe AuditedTables.ftsSyncTriggers
+            auditTriggerNames(db) shouldBe AuditTriggers.TRIGGER_NAMES.toSet()
+            matches(db, "transaction_fts", "\"swi*\"") shouldBe setOf("x1")
+            db.query("SELECT COUNT(*), COUNT(goal_id), COUNT(loan_id) FROM ledger_transaction").use {
+                it.moveToFirst() shouldBe true
+                listOf(it.getInt(0), it.getInt(1), it.getInt(2)) shouldBe listOf(2, 0, 1)
+            }
+            assertTriggersMaintainTheIndex(db)
+        } finally {
+            pft.close()
+        }
+    }
+
+    /** Every `ledger_transaction` row by id, with its rowid, as column name to text, without the column [skip]. */
+    private fun transactionRowsWithout(
+        db: SupportSQLiteDatabase,
+        skip: String,
+    ): List<Map<String, String?>> = rowsWithout(db, "SELECT rowid, * FROM ledger_transaction ORDER BY id", skip)
+
+    /** The v10 shape: the v9 rows, with the rent transaction `x2` linked to the loan as an EMI. */
+    private fun seedV10(db: SupportSQLiteDatabase) {
+        seedV9(db)
+        db.execSQL("UPDATE ledger_transaction SET loan_id = 'l1' WHERE id = 'x2'")
+    }
+
     /** A new, an edited and a deleted transaction each reach the index: the sync triggers fired. */
     private fun assertTriggersMaintainTheIndex(db: SupportSQLiteDatabase) {
         db.execSQL(
@@ -1033,8 +1162,15 @@ class MigrationTest {
     private fun ruleRowsWithout(
         db: SupportSQLiteDatabase,
         skip: String,
+    ): List<Map<String, String?>> = rowsWithout(db, "SELECT * FROM recurring_rule ORDER BY id", skip)
+
+    /** The rows of [sql], each as column name to its text, without the column [skip]. */
+    private fun rowsWithout(
+        db: SupportSQLiteDatabase,
+        sql: String,
+        skip: String,
     ): List<Map<String, String?>> =
-        db.query("SELECT * FROM recurring_rule ORDER BY id").use { cursor ->
+        db.query(sql).use { cursor ->
             val names = cursor.columnNames.filter { it != skip }
             generateSequence { if (cursor.moveToNext()) cursor else null }
                 .map { row -> names.associateWith { row.getString(row.getColumnIndexOrThrow(it)) } }
@@ -1137,6 +1273,16 @@ class MigrationTest {
     private val ruleLoanColumn = setOf("loan_id" to "TEXT")
 
     private val ruleAnchorColumn = setOf("anchor_day" to "INTEGER")
+
+    private val goalLinkColumn = setOf("goal_id" to "TEXT")
+
+    private val goalColumns =
+        setOf(
+            "name" to "TEXT",
+            "target_amount" to "INTEGER",
+            "target_date" to "TEXT",
+            "saved_before_tracking" to "INTEGER",
+        )
 
     private val occurrenceColumns =
         setOf(

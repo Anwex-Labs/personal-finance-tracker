@@ -4,6 +4,7 @@ import dev.imagh.pft.ledger.entity.EntityMeta
 import dev.imagh.pft.ledger.ids.AccountId
 import dev.imagh.pft.ledger.ids.BudgetId
 import dev.imagh.pft.ledger.ids.DeviceId
+import dev.imagh.pft.ledger.ids.GoalId
 import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.TransactionId
 import dev.imagh.pft.ledger.ids.UserId
@@ -61,6 +62,7 @@ class LedgerTransactionTest :
                     "budget_ids" to "b-1,b-10,b-2",
                     "loan_id" to null,
                     "neutralised_by_loan_id" to null,
+                    "goal_id" to null,
                 )
         }
 
@@ -128,6 +130,50 @@ class LedgerTransactionTest :
                     )
                 }
                 shouldThrow<IllegalArgumentException> { populated().copy(neutralisedByLoanId = LoanId("loan-1")) }
+            }
+        }
+
+        context("goal link (slice G, GD4 and GD5)") {
+            fun expense() = populated().copy(type = TransactionType.EXPENSE, direction = Direction.OUT)
+
+            fun income() = populated().copy(type = TransactionType.INCOME, direction = Direction.IN)
+
+            fun outLeg() = populated().copy(direction = Direction.OUT)
+
+            test("no goal is the default on a populated transaction") {
+                populated().goalId shouldBe null
+            }
+
+            test("an expense, an income and an incoming transfer leg each audit their goal as goal_id") {
+                listOf(expense(), income(), populated()).forEach {
+                    val linked = it.copy(goalId = GoalId("goal-7"))
+
+                    linked.shouldHaveCompleteAuditFields()
+                    linked.auditFields()["goal_id"] shouldBe "goal-7"
+                }
+            }
+
+            test("a goal on an outgoing transfer leg is refused, with a fixed message") {
+                val error =
+                    shouldThrow<IllegalArgumentException> { outLeg().copy(goalId = GoalId("goal-secret-1")) }
+
+                error.message shouldBe "A goal on a transfer belongs to its incoming leg"
+            }
+
+            test("a goal on a converted purchase is refused, with a fixed message") {
+                val converted = expense().copy(neutralisedByLoanId = LoanId("loan-secret-1"))
+
+                val error = shouldThrow<IllegalArgumentException> { converted.copy(goalId = GoalId("goal-secret-1")) }
+
+                error.message shouldBe "A converted purchase is not a goal contribution"
+            }
+
+            test("a loan EMI may also be a goal contribution, and audits both links") {
+                val both = expense().copy(loanId = LoanId("loan-7"), goalId = GoalId("goal-7"))
+
+                both.shouldHaveCompleteAuditFields()
+                both.auditFields()["loan_id"] shouldBe "loan-7"
+                both.auditFields()["goal_id"] shouldBe "goal-7"
             }
         }
 
