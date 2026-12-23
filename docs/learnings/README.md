@@ -1218,3 +1218,9 @@ each entry short: what we learned, why it matters, and how to apply it next time
 - **Why:** an outline written ahead of the code cannot see the rules and limits that later slices add.
 - **How to apply:** brief slice G from [`2026-12-22-m1a-slice-g-goals.md`](../plans/2026-12-22-m1a-slice-g-goals.md) §6 by step, not from the M1a plan's G1/G2.
 - **Decisions beyond the plan:** none. The owner accepted all nine §12 defaults; withdrawals are roadmap R-18 and the add-form field is in R-17.
+
+### 2026-12-22 — G1: the goal entity, lifecycle and progress (`core/ledger/goal`, core only)
+- **Learning:** flooring the two parts of one progress bar separately can lose a basis point, so the second part is `share(total) - share(first)`, never its own floored share.
+- **Learning:** "the name check and the write share one transaction" is testable: give a recording `TransactionRunner` to the service only (the writer keeps the store), and wrap the repository to log whether that scope is open at each call (`GoalServiceTest`).
+- **For G5b:** `LedgerError.AmountTooLarge` does not say whether the target or the amount saved before tracking was refused.
+- **Decisions beyond the plan:** none.
