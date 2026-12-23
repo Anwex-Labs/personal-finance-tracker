@@ -58,6 +58,8 @@ Part of the digest (`docs/learnings/DIGEST.md` is the index). Each bullet ends w
 - A nested sealed sub-interface (`FieldError.LoanFieldError`) lets the exhaustive `FieldError.message()` delegate one branch and stay under detekt's complexity limit as feature errors grow [2026-12-18]
 - Anything added after the fact (an EMI schedule on a loan that already has EMIs) is positioned by **counting** what is there (`paid = emisBeforeTracking + LoanLinks.emiCount`), never by the latest date, in one function the writer and the form's preview share (`emiRecurrence`); all paid is `InvalidRange`. A stored value that depends on creation-time state (a rule's count) is re-derived from the stored thing in a later write (`EmiRuleWriter.sync` reads the offset off the rule's own start), or a later edit re-breaks it [2026-12-18]
 - A check that another layer already enforces (core's `RecurringRule` refuses count < 1) survives its own mutation: delete the copy rather than keep an unkillable test [2026-12-18]
+- Two floored shares of one bar lose a basis point: derive the second as `share(total) - share(first)` (`GoalProgress.unverifiedBps`) [2026-12-22]
+- A "name is free" rule is `Validation.requireNameFree(live, name, except, what, nameOf)` (budgets, goals), called with the records that are not deleted, inside the write's transaction [2026-12-22]
 
 ## Logging and privacy
 - Log only through `SafeLog.event` with a sealed `LogEvent` subclass of numbers, enums or durations; never a `String` field or overload; add its sample to `LogEventShapeTest`; the event is added by the PR that first emits it (`EntitySaveFailed` came with B2b, not B2a) [2026-11-01, 2026-11-14]
