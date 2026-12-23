@@ -1229,3 +1229,10 @@ each entry short: what we learned, why it matters, and how to apply it next time
 - **Learning:** a new link action has two gates that both read only `TransactionDetail.loanActions`: `TransactionDetailViewModel.link` and the `offered` list in `TransactionDetailScreen` (which `DetailLinkMenu` and `LoanPickerHost` take). The screen's `when` over the chosen action ends in `else -> Unit`, and the menu skips an action it has no label for, so a half-added action is silently missing or does nothing, with no compile error.
 - **Why:** `EntityAction` is wider than the link actions, so the compiler cannot check either `when`.
 - **How to apply:** G6b adds the goal actions to the `link` gate, the screen's `offered` list and `when`, and the menu's labels, with a test that taps each new item.
+
+### 2026-12-23 — G2: schema v11, the `goal` table and `ledger_transaction.goal_id` (`app/data/goal`, `Migrations`, `core/ledger`)
+- **Learning:** (1) the services' edit, delete and restore keep a new `LedgerTransaction` field by themselves because they `copy` the stored row, but the Room mapper builds the model field by field, and a field with a default compiles when the mapper leaves it out. (2) The `AuditedTables` sample for `ledger_transaction` sets every optional field, so to set `goal_id` it had to become an incoming leg (a goal on an outgoing leg is refused). (3) A mutant that swaps a migration statement for `execSQL("SELECT 1")` fails on the `SELECT` itself (`execSQL` refuses a query), which proves nothing. (4) `runner.py start` with `--tests` cannot also run `ktlintCheck`.
+- **Why:** (1) a dropped field reads back as null with no compile error; (3) a kill for the wrong reason looks like evidence.
+- **How to apply:** give a defaulted field a round-trip test on every read path (`RoomGoalLinkReadTest`); when mutating SQL, substitute harmless DDL and read the failing assertion; run lint as its own runner call.
+- **Decisions beyond the plan:** none.
+- **Counts:** see the PR description.
