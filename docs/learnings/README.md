@@ -1218,3 +1218,8 @@ each entry short: what we learned, why it matters, and how to apply it next time
 - **Why:** an outline written ahead of the code cannot see the rules and limits that later slices add.
 - **How to apply:** brief slice G from [`2026-12-22-m1a-slice-g-goals.md`](../plans/2026-12-22-m1a-slice-g-goals.md) §6 by step, not from the M1a plan's G1/G2.
 - **Decisions beyond the plan:** none. The owner accepted all nine §12 defaults; withdrawals are roadmap R-18 and the add-form field is in R-17.
+
+### 2026-12-22 — G6a: the transaction detail's link plumbing, reshaped before goals (`ui/transactions`)
+- **Learning:** a new link action has two gates that both read only `TransactionDetail.loanActions`: `TransactionDetailViewModel.link` and the `offered` list in `TransactionDetailScreen` (which `DetailLinkMenu` and `LoanPickerHost` take). The screen's `when` over the chosen action ends in `else -> Unit`, and the menu skips an action it has no label for, so a half-added action is silently missing or does nothing, with no compile error.
+- **Why:** `EntityAction` is wider than the link actions, so the compiler cannot check either `when`.
+- **How to apply:** G6b adds the goal actions to the `link` gate, the screen's `offered` list and `when`, and the menu's labels, with a test that taps each new item.
