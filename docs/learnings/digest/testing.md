@@ -65,6 +65,7 @@ Part of the digest (`docs/learnings/DIGEST.md` is the index). Each bullet ends w
 - A `heightIn(48.dp)` guard on a 48dp switch row survived mutation (the row's own content was already 48dp) and was deleted: assert the drawn height instead, which kills the padding that actually sets it [2026-12-18]
 - 47 clicks of "previous month" is an acceptable way to reach a past date in a flow test through the real date picker (no timing, no clock tricks) [2026-12-18]
 - A form that depends on the seeded Loan EMI category (any loan with a schedule) needs `kit.categories.seedDefaults()` in its test setup, or the save fails with a missing category [2026-12-18]
+- "Check and write share one transaction" is testable in core: give a recording `TransactionRunner` to the service only and wrap the repository to log whether that scope is open (`GoalServiceTest`) [2026-12-22]
 
 ## Goldens (Roborazzi)
 - Native graphics only; `roborazzi.test.verify=true` makes `check` verify; record with `./gradlew :app:recordRoborazziDebug` (add `--tests '*FooScreenshotTest'` to record one class). Release and debug unit-test variants must render identically [2026-10-29, 2026-11-14]
