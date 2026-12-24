@@ -8,6 +8,7 @@ import dev.imagh.pft.app.data.audit.RoomAuditQueries
 import dev.imagh.pft.app.data.budget.RoomBudgetRepository
 import dev.imagh.pft.app.data.budget.RoomBudgetRevisionRepository
 import dev.imagh.pft.app.data.category.RoomCategoryRepository
+import dev.imagh.pft.app.data.goal.RoomGoalRepository
 import dev.imagh.pft.app.data.identity.RoomIdentityRepository
 import dev.imagh.pft.app.data.loan.RoomLoanRepository
 import dev.imagh.pft.app.data.recurring.RoomOccurrenceRepository
@@ -28,6 +29,7 @@ import dev.imagh.pft.ledger.audit.AuditLog
 import dev.imagh.pft.ledger.audit.AuditRecorder
 import dev.imagh.pft.ledger.audit.AuditedWriter
 import dev.imagh.pft.ledger.category.CategoryService
+import dev.imagh.pft.ledger.goal.GoalService
 import dev.imagh.pft.ledger.identity.IdentityService
 import dev.imagh.pft.ledger.ids.Uuid7
 import dev.imagh.pft.ledger.loan.LoanLinks
@@ -111,6 +113,9 @@ class AppServices(
     /** Loans (slice F). */
     val loanRepository = RoomLoanRepository(database.loanDao())
 
+    /** Goals (slice G). */
+    val goalRepository = RoomGoalRepository(database.goalDao())
+
     /** Transactions (payment facts). */
     val transactionRepository = RoomTransactionRepository(database.transactionDao(), runner)
 
@@ -147,6 +152,12 @@ class AppServices(
      * the loan's EMI schedule in step; calling close or delete here would leave the schedule running.
      */
     val loans = LoanService(writer, loanRepository, ids)
+
+    /**
+     * Goals: create, edit, archive, unarchive, delete, restore and read one (slice G1). None of them touches a
+     * linked transaction.
+     */
+    val goals = GoalService(runner, writer, goalRepository, ids)
 
     /**
      * Ties a transaction to a loan as an EMI or as the purchase converted into it, and unlinks it (slice F3a): the

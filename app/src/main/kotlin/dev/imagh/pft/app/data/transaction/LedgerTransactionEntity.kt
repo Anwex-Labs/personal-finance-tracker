@@ -7,6 +7,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import dev.imagh.pft.app.data.account.AccountEntity
 import dev.imagh.pft.app.data.common.MetaColumns
+import dev.imagh.pft.app.data.goal.GoalEntity
 import dev.imagh.pft.app.data.loan.LoanEntity
 
 /**
@@ -29,6 +30,10 @@ import dev.imagh.pft.app.data.loan.LoanEntity
  *   nullable and refer to `loan(id)` with no `onDelete` action. At most one is set, and only on an expense;
  *   [LedgerTransactionMapper] fails closed otherwise (no `CHECK`, as above). They were added by
  *   `ALTER TABLE ... ADD COLUMN` (this table is the full-text content table, so it is never rebuilt).
+ * - `goal_id` (schema v11, slice G plan §4) makes a transaction a contribution to a goal. It is nullable, refers
+ *   to `goal(id)` with no `onDelete` action, and was added the same way. An expense, an income, an EMI or the
+ *   incoming leg of a transfer can hold one; [LedgerTransactionMapper] refuses it on an outgoing leg or on a
+ *   converted purchase.
  *
  * The meta columns are embedded, and [Entity.primaryKeys] names `id` because Room does not count a
  * key inside an embedded class.
@@ -44,6 +49,7 @@ import dev.imagh.pft.app.data.loan.LoanEntity
         ),
         ForeignKey(entity = LoanEntity::class, parentColumns = ["id"], childColumns = ["loan_id"]),
         ForeignKey(entity = LoanEntity::class, parentColumns = ["id"], childColumns = ["neutralised_by_loan_id"]),
+        ForeignKey(entity = GoalEntity::class, parentColumns = ["id"], childColumns = ["goal_id"]),
     ],
     indices = [
         Index(value = ["occurred_at"]),
@@ -51,6 +57,7 @@ import dev.imagh.pft.app.data.loan.LoanEntity
         Index(value = ["transfer_group_id"]),
         Index(value = ["loan_id"]),
         Index(value = ["neutralised_by_loan_id"]),
+        Index(value = ["goal_id"]),
     ],
 )
 data class LedgerTransactionEntity(
@@ -78,4 +85,6 @@ data class LedgerTransactionEntity(
     @ColumnInfo(name = "loan_id") val loanId: String?,
     /** The loan this purchase was converted into, or null. */
     @ColumnInfo(name = "neutralised_by_loan_id") val neutralisedByLoanId: String?,
+    /** The goal this transaction is a contribution to, or null. */
+    @ColumnInfo(name = "goal_id") val goalId: String?,
 )

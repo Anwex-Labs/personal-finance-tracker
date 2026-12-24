@@ -10,7 +10,8 @@ below. **Accounts** are the first entity built on them (slice B1b, package `acco
 the second (slice B3a, package `category`, with first-run seeding in `setup`) and **tags** the third
 (slice B5a, package `tag`). **Transactions** and their lines (items) are the fourth (slices C1a and
 C1b, package `transaction`). **Loans** (slice F, package `loan`) followed, and **goals** (slice G, package
-`goal`) are being built: G1 is the goal, its lifecycle and its progress, with no storage, links or screens yet.
+`goal`) are being built: G1 is the goal, its lifecycle and its progress, and G2 adds `LedgerTransaction.goalId` (`app`
+stores both); there is no linking service or screen yet.
 Pure Kotlin/JVM, no
 Android imports, no third-party runtime dependency (only `:core:money`).
 
@@ -504,7 +505,9 @@ not a column but the rows of the `transaction_line_tag` join table (a non-entity
 
 **Loan links on `LedgerTransaction` (F2, plan FD4).** `loanId` (the loan this expense is an EMI of, audited `loan_id`) and `neutralisedByLoanId` (the loan this purchase was converted into, audited `neutralised_by_loan_id`), both null by default. `init` fails closed (`IllegalArgumentException`, fixed message, no loan id) when both are set, or when either is set on anything but an expense; a stored row is rebuilt through the constructor, so the Room mapper inherits both rules. `TransactionService` never changes them (`LoanLinks` is the only writer, F3a; an edit keeps them, see the `LoanLinks` row). `LedgerError.ManagedByLoan` ("This is managed from its loan", names nothing) is the refusal for an EMI rule changed outside its loan; `:core:recurring` throws it.
 
-Goals (slice G) are defined here since G1 and have **no Room table yet** (`app` persists them from G2). The audit type is `"goal"`; its fields are `name`, `target_amount`, `target_date` and `saved_before_tracking`. What has been saved is never stored.
+**Goal link on `LedgerTransaction` (G2, plan GD4 and GD5).** `goalId` (the goal this transaction contributes to, audited `goal_id`), null by default. An expense, an income or the incoming leg of a transfer may be a contribution, an EMI included (`goalId` with `loanId` is allowed). `init` fails closed (`IllegalArgumentException`, fixed message, no id) on two cases: a transfer leg that is not `IN` (so a transfer counts once), and a converted purchase (`neutralisedByLoanId`); a stored row is rebuilt through the constructor, so the Room mapper inherits both. `TransactionService` edit, delete and restore keep the link. Its only writer will be `GoalLinks` (G3); nothing in production writes it yet.
+
+Goals (slice G) are defined here since G1 and persisted by `app` since G2 (table `goal`, schema v11). The audit type is `"goal"`; its fields are `name`, `target_amount`, `target_date` and `saved_before_tracking`. What has been saved is never stored.
 
 Entity tables added by later slices share the `EntityMeta` columns (`id`, `created_at`,
 `updated_at`, `created_by_user_id`, `created_on_device_id`, `deleted_at`, plus archive state).

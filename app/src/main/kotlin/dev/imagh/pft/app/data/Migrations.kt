@@ -486,6 +486,41 @@ object Migrations {
             }
         }
 
+    /**
+     * v10 to v11 (slice G, G2): adds `goal` and the goal link (slice G plan §4). The SQL is copied from the
+     * exported `11.json`: the `CREATE TABLE` for `GoalEntity` with the embedded meta columns last,
+     * `ledger_transaction.goal_id` (nullable, with Room's own `REFERENCES` clause) and its index.
+     *
+     * **`ALTER TABLE ... ADD COLUMN`, never a rebuild**, as in [MIGRATION_8_9]: `ledger_transaction` is the
+     * content table of the `transaction_fts` full-text index, which joins on its implicit `rowid`. Every row and
+     * rowid is kept, and SQLite allows a `REFERENCES` column with a NULL default with foreign keys on. The
+     * migration writes no content row, so it needs no FTS `rebuild`.
+     *
+     * No `CHECK` constraint and no `ON DELETE` action (rows are tombstoned, never removed): the rules live in core
+     * and in the mappers, which fail closed. Nothing is seeded and no old row changes: `goal_id` is null on every
+     * existing row.
+     */
+    val MIGRATION_10_11: Migration =
+        object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `goal` (`name` TEXT NOT NULL, `target_amount` INTEGER NOT NULL, " +
+                        "`target_date` TEXT, `saved_before_tracking` INTEGER NOT NULL, `id` TEXT NOT NULL, " +
+                        "`created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, " +
+                        "`created_by_user_id` TEXT NOT NULL, `created_on_device_id` TEXT NOT NULL, " +
+                        "`deleted_at` INTEGER, `archived_at` INTEGER, PRIMARY KEY(`id`))",
+                )
+                db.execSQL(
+                    "ALTER TABLE `ledger_transaction` ADD COLUMN `goal_id` TEXT REFERENCES `goal`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE NO ACTION",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_ledger_transaction_goal_id` ON `ledger_transaction` " +
+                        "(`goal_id`)",
+                )
+            }
+        }
+
     /** All migrations for `Room.databaseBuilder(...).addMigrations(*Migrations.ALL.toTypedArray())`. */
     val ALL: List<Migration> =
         listOf(
@@ -498,5 +533,6 @@ object Migrations {
             MIGRATION_7_8,
             MIGRATION_8_9,
             MIGRATION_9_10,
+            MIGRATION_10_11,
         )
 }

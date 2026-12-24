@@ -4,6 +4,7 @@ import dev.imagh.pft.ledger.entity.EntityMeta
 import dev.imagh.pft.ledger.entity.LedgerEntity
 import dev.imagh.pft.ledger.ids.AccountId
 import dev.imagh.pft.ledger.ids.BudgetId
+import dev.imagh.pft.ledger.ids.GoalId
 import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.TransactionId
 import dev.imagh.pft.money.Paise
@@ -18,10 +19,11 @@ import java.time.Instant
  * [TransferService] are the only writers of the payment facts and the lines, and both write lines through
  * [TransactionLines], which checks the sum before anything is committed ([Breakdown], then a re-read). The loan
  * links ([loanId], [neutralisedByLoanId]) are written by `dev.imagh.pft.ledger.loan.LoanLinks` alone, as an
- * audited UPDATE that changes those two fields and nothing else (so the sum cannot be affected).
+ * audited UPDATE that changes those two fields and nothing else (so the sum cannot be affected). Likewise the
+ * goal link ([goalId]) will be written by `GoalLinks` (G3) alone, changing that field and nothing else.
  *
- * Built only by [TransactionService] and [TransferService], which validate and trim the values (a link is set
- * afterwards, by copying a stored one).
+ * Built only by [TransactionService] and [TransferService], which validate and trim the values (a loan or goal
+ * link is set afterwards, by copying a stored one).
  *
  * @param type expense, income or a transfer leg.
  * @param direction [Direction.OUT] for an expense, [Direction.IN] for an income; a transfer leg stores
@@ -49,10 +51,15 @@ import java.time.Instant
  *   then left out of totals, budgets and balances because the loan's EMIs stand for it. Only an expense can be
  *   converted. Audited as `neutralised_by_loan_id`. An EMI is never itself converted, so at most one of the two
  *   links is set.
+ * @param goalId the goal this transaction is a contribution to (slice G, plan GD4), or null. An expense, an
+ *   income or the incoming leg of a transfer can be one (never the outgoing leg, so a transfer counts once), and
+ *   so can an EMI; a converted purchase cannot (GD5). Audited as `goal_id`. To be written only by `GoalLinks` (G3);
+ *   [TransactionService] and [TransferService] keep it.
  *
- * Construction **fails closed** with `IllegalArgumentException` (a fixed message that names no loan) when both
- * links are set, or when either is set on anything but an expense; a stored row is rebuilt through this
- * constructor, so the Room mapper inherits the rule.
+ * Construction **fails closed** with `IllegalArgumentException` (a fixed message that names no loan or goal):
+ * when both loan links are set; when either is set on anything but an expense; when a goal is set on a transfer
+ * leg that is not [Direction.IN]; or when a goal is set on a converted purchase. A stored row is rebuilt through
+ * this constructor, so the Room mapper inherits the rules.
  */
 data class LedgerTransaction(
     override val meta: EntityMeta<TransactionId>,
@@ -72,12 +79,17 @@ data class LedgerTransaction(
     val budgetIds: Set<BudgetId> = emptySet(),
     val loanId: LoanId? = null,
     val neutralisedByLoanId: LoanId? = null,
+    val goalId: GoalId? = null,
 ) : LedgerEntity<TransactionId, LedgerTransaction> {
     init {
         require(loanId == null || neutralisedByLoanId == null) { "An EMI is not also a converted purchase" }
         require((loanId == null && neutralisedByLoanId == null) || type == TransactionType.EXPENSE) {
             "Only an expense can be linked to a loan"
         }
+        require(goalId == null || type != TransactionType.TRANSFER || direction == Direction.IN) {
+            "A goal on a transfer belongs to its incoming leg"
+        }
+        require(goalId == null || neutralisedByLoanId == null) { "A converted purchase is not a goal contribution" }
     }
 
     override val auditType = "ledger_transaction"
@@ -105,6 +117,7 @@ data class LedgerTransaction(
                     .ifEmpty { null },
             "loan_id" to loanId?.value,
             "neutralised_by_loan_id" to neutralisedByLoanId?.value,
+            "goal_id" to goalId?.value,
         )
 
     override fun withMeta(meta: EntityMeta<TransactionId>) = copy(meta = meta)

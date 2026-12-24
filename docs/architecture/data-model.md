@@ -1,7 +1,7 @@
 # Data model
 
-The Room database `pft.db`: tables, conventions and the version table. Status: **schema v10 (plan
-slice F5d)**. Each later slice adds its tables through its own migration and a migration test and
+The Room database `pft.db`: tables, conventions and the version table. Status: **schema v11 (plan
+slice G, G2)**. Each later slice adds its tables through its own migration and a migration test and
 updates this file in the same PR. The full table plan is in
 `docs/plans/2026-10-28-m1a-core-ledger.md` §4; the encryption layer (SQLCipher, Keystore key) is
 A4b and is described in [persistence-and-security.md](persistence-and-security.md).
@@ -48,7 +48,7 @@ after any schema change with `python3 tools/erdiagram/erdiagram.py` (the push ho
 
 <!-- BEGIN GENERATED: er-diagram (tools/erdiagram) -->
 
-_Generated from `10.json` (schema v10) by `tools/erdiagram`. Do not edit by hand — run `python3 tools/erdiagram/erdiagram.py` after a schema change._
+_Generated from `11.json` (schema v11) by `tools/erdiagram`. Do not edit by hand — run `python3 tools/erdiagram/erdiagram.py` after a schema change._
 
 ```mermaid
 erDiagram
@@ -134,6 +134,7 @@ erDiagram
         TEXT transfer_group_id "nullable"
         TEXT loan_id FK "nullable"
         TEXT neutralised_by_loan_id FK "nullable"
+        TEXT goal_id FK "nullable"
         TEXT id PK
         INTEGER created_at
         INTEGER updated_at
@@ -269,12 +270,26 @@ erDiagram
         INTEGER deleted_at "nullable"
         INTEGER archived_at "nullable"
     }
+    goal {
+        TEXT name
+        INTEGER target_amount
+        TEXT target_date "nullable"
+        INTEGER saved_before_tracking
+        TEXT id PK
+        INTEGER created_at
+        INTEGER updated_at
+        TEXT created_by_user_id
+        TEXT created_on_device_id
+        INTEGER deleted_at "nullable"
+        INTEGER archived_at "nullable"
+    }
 
     user_profile ||--o{ device : "user_id"
     category ||--o{ category : "parent_id"
     account ||--o{ ledger_transaction : "account_id"
     loan ||--o{ ledger_transaction : "loan_id"
     loan ||--o{ ledger_transaction : "neutralised_by_loan_id"
+    goal ||--o{ ledger_transaction : "goal_id"
     ledger_transaction ||--o{ transaction_line : "transaction_id"
     category ||--o{ transaction_line : "category_id"
     transaction_line ||--o{ transaction_line_tag : "line_id"
@@ -597,6 +612,26 @@ them.
   back-dated or auto-skipped. `MigrationTest.migrate9To10` checks the column, the surviving rows, the FTS triggers and the
   audit triggers; a v9 file database opened through `PftDatabase.create` keeps its rules' catch-up dates.
 
+## Version 11 (G2)
+
+| Table | Columns | Notes |
+|---|---|---|
+| `goal` | `MetaColumns` (incl. `archived_at`); `name` (TEXT); `target_amount` (INTEGER, positive paise); `target_date` (ISO date, null); `saved_before_tracking` (INTEGER paise, zero or more) | An amount being saved towards. Primary key `id`; no other index, no `CHECK`, no foreign key. Audit type `goal`; every column is audited |
+| `ledger_transaction` (added column) | `goal_id` (TEXT, null, FK `goal(id)`, indexed) | The goal this transaction contributes to. Audited as `goal_id` |
+
+- **Name uniqueness is in core** (`GoalService`, among goals that are not deleted); the table has no unique index.
+  What has been saved is never stored.
+- **The link rules.** A transfer counts once, on its incoming leg, and a converted purchase is never a contribution,
+  so `goal_id` is refused on a transfer leg that is not incoming and beside `neutralised_by_loan_id`. `goal_id`
+  with `loan_id` is allowed (an EMI can be a contribution). Core's `LedgerTransaction.init` enforces both.
+- **Mappers fail closed** (`IllegalStateException` naming the column, never the value): `GoalMapper` on an amount
+  outside its range (`target_amount` `1..MAX_AMOUNT`, `saved_before_tracking` `0..MAX_AMOUNT`) and on an
+  unparsable `target_date`; `LedgerTransactionMapper` on the two link rules above.
+- **Migration `10 -> 11`** is one `CREATE TABLE`, one `ALTER TABLE ledger_transaction ADD COLUMN goal_id TEXT
+  REFERENCES goal(id)` and its index, copied from the exported `schemas/.../11.json`. As in `8 -> 9`, the content
+  table of `transaction_fts` is never rebuilt, and no content row is written, so there is no FTS `rebuild`. Nothing
+  is seeded or back-filled: `goal_id` is null on every existing row.
+
 ## Version table
 
 | Version | Slice | Adds |
@@ -611,6 +646,6 @@ them.
 | 8 | E3 | `recurring_rule`, `recurring_rule_tag`, `recurring_occurrence` (built; `ledger_transaction` unchanged) |
 | 9 | F2 | `loan`; `ledger_transaction.loan_id`, `neutralised_by_loan_id`; `recurring_rule.loan_id` (built) |
 | 10 | F5d | `recurring_rule.anchor_day` (built) |
-| 11 | G1 | `goal`; `ledger_transaction.goal_id` |
+| 11 | G2 | `goal`; `ledger_transaction.goal_id` (built) |
 
-`tag` has its own migration (v4, slice B5a; plan 2026-11-10 D3), so every later slice is one version higher than the M1a plan first numbered it (C1 is v5 … G1 is v11: F5d took v10 for the EMI anchor day); the M1a plan and the itemised-transactions plan were renumbered to match in the B-final PR. Only the rows up to the EMI anchor day (v10) are built; the rest are planned (M1a plan §4). Versions 5 and 6 follow the itemised-transactions amendment (`docs/plans/2026-11-10-itemised-transactions.md` §4): category and tags live on transaction lines, whose amounts always sum to the transaction amount. Those plans still write `CHECK (amount > 0)` and `CHECK (position > 0)` for the new tables: per the rule above, C1 enforces them in core and the mappers instead (version 5 above).
+`tag` has its own migration (v4, slice B5a; plan 2026-11-10 D3), so every later slice is one version higher than the M1a plan first numbered it (C1 is v5 … G2 is v11: F5d took v10 for the EMI anchor day); the M1a plan and the itemised-transactions plan were renumbered to match in the B-final PR. Every row in the table is built; the next free version is v12. Versions 5 and 6 follow the itemised-transactions amendment (`docs/plans/2026-11-10-itemised-transactions.md` §4): category and tags live on transaction lines, whose amounts always sum to the transaction amount. Those plans still write `CHECK (amount > 0)` and `CHECK (position > 0)` for the new tables: per the rule above, C1 enforces them in core and the mappers instead (version 5 above).
