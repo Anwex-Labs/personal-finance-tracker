@@ -2,7 +2,6 @@ package dev.imagh.pft.app.data.transaction
 
 import dev.imagh.pft.app.data.budget.BudgetTransactionEntity
 import dev.imagh.pft.ledger.ids.AccountId
-import dev.imagh.pft.ledger.ids.BudgetId
 import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.TransactionId
 import dev.imagh.pft.ledger.transaction.LedgerTransaction
@@ -64,7 +63,10 @@ class RoomTransactionRepository(
     override suspend fun linkedToLoan(id: LoanId): List<LedgerTransaction> =
         // One snapshot for the rows and their budget rows, both by the same bound predicate.
         runner.inTransaction {
-            toModels(transactionDao.linkedToLoan(id.value), transactionDao.budgetLinksLinkedToLoan(id.value))
+            LedgerTransactionMapper.toModels(
+                transactionDao.linkedToLoan(id.value),
+                transactionDao.budgetLinksLinkedToLoan(id.value),
+            )
         }
 
     private suspend fun insertBudgets(transaction: LedgerTransaction) {
@@ -75,15 +77,8 @@ class RoomTransactionRepository(
     }
 
     /** [rows] as transactions, each with its budgets from one query (never one per row). */
-    private suspend fun withBudgets(rows: List<LedgerTransactionEntity>): List<LedgerTransaction> =
-        if (rows.isEmpty()) emptyList() else toModels(rows, transactionDao.budgetLinksOf(rows.map { it.meta.id }))
-
-    /** [rows] as transactions, each with the budgets named by its entries in [links]. */
-    private fun toModels(
-        rows: List<LedgerTransactionEntity>,
-        links: List<BudgetTransactionEntity>,
-    ): List<LedgerTransaction> {
-        val budgetsOf = links.groupBy({ it.transactionId }, { BudgetId(it.budgetId) })
-        return rows.map { LedgerTransactionMapper.toModel(it, budgetsOf[it.meta.id].orEmpty().toSet()) }
+    private suspend fun withBudgets(rows: List<LedgerTransactionEntity>): List<LedgerTransaction> {
+        if (rows.isEmpty()) return emptyList()
+        return LedgerTransactionMapper.toModels(rows, transactionDao.budgetLinksOf(rows.map { it.meta.id }))
     }
 }

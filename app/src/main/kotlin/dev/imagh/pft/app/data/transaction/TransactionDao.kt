@@ -58,7 +58,7 @@ interface TransactionDao : BaseDao<LedgerTransactionEntity> {
      * The budget rows of exactly the transactions [linkedToLoan] returns, joined to the same predicate rather than
      * passed back as a list of ids (a loan with no tenure has no bound on its EMIs, so no `IN (:ids)`).
      * The `deleted_at` test is redundant with [linkedToLoan]: a budget row of a row that read left out is dropped
-     * by `RoomTransactionRepository.toModels` anyway, as it matches no returned transaction.
+     * by `LedgerTransactionMapper.toModels` anyway, as it matches no returned transaction.
      */
     @Query(
         "SELECT bt.* FROM budget_transaction bt JOIN ledger_transaction t ON t.id = bt.transaction_id " +
