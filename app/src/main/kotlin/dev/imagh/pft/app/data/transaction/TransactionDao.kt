@@ -65,4 +65,23 @@ interface TransactionDao : BaseDao<LedgerTransactionEntity> {
             "WHERE t.deleted_at IS NULL AND (t.loan_id = :loanId OR t.neutralised_by_loan_id = :loanId)",
     )
     suspend fun budgetLinksLinkedToLoan(loanId: String): List<BudgetTransactionEntity>
+
+    /**
+     * The live transactions that are contributions to goal [goalId] (`goal_id`, indexed; for a transfer, the
+     * incoming leg), tombstones left out, order unspecified. Bound parameter only. The budget rows come from
+     * [budgetLinksLinkedToGoal].
+     */
+    @Query("SELECT * FROM ledger_transaction WHERE deleted_at IS NULL AND goal_id = :goalId")
+    suspend fun linkedToGoal(goalId: String): List<LedgerTransactionEntity>
+
+    /**
+     * The budget rows of exactly the transactions [linkedToGoal] returns, joined to the same predicate rather than
+     * passed back as a list of ids (a goal has no bound on its contributions, so no `IN (:ids)`). The `deleted_at`
+     * test is redundant here as in [budgetLinksLinkedToLoan].
+     */
+    @Query(
+        "SELECT bt.* FROM budget_transaction bt JOIN ledger_transaction t ON t.id = bt.transaction_id " +
+            "WHERE t.deleted_at IS NULL AND t.goal_id = :goalId",
+    )
+    suspend fun budgetLinksLinkedToGoal(goalId: String): List<BudgetTransactionEntity>
 }
