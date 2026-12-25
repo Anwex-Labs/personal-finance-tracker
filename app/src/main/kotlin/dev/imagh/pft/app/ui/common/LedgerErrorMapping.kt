@@ -67,6 +67,9 @@ fun LedgerError.toFieldError(): FieldError? =
         // An income offered to a loan as an EMI or a converted purchase: the detail offers the loan actions on an
         // expense only, so this is a stale screen, never a field; its text is [formMessageRes]'s.
         is LedgerError.NotLinkable,
+        // A goal contribution offered to a loan as a converted purchase (slice G, GD5): a stale screen, never a
+        // field. Its fixed text arrives with the first screen that can show it (G6b).
+        is LedgerError.GoalLinked,
         -> null
     }
 

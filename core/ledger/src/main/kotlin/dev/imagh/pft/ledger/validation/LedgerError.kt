@@ -176,6 +176,13 @@ sealed class LedgerError(
     class LoanLinked : LedgerError("Unlink it from its loan first")
 
     /**
+     * A transaction is a goal contribution and was offered to a loan as the purchase converted into it (slice G,
+     * GD5): a converted purchase has left every ledger sum, so it can never count towards a goal. Remove it from
+     * the goal first. The message names no goal and no transaction.
+     */
+    class GoalLinked : LedgerError("Remove it from its goal first")
+
+    /**
      * Something other than an expense was offered to a loan as an EMI or as a converted purchase (slice F, FD5).
      * A transfer leg is [IsTransfer], not this. The message names no transaction.
      */

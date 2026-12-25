@@ -340,7 +340,7 @@ class GoalServiceTest :
     })
 
 /** The kit's runner, noting whether a call is inside a transaction the **service** opened. */
-private class ScopeRecorder(
+internal class ScopeRecorder(
     private val real: TransactionRunner,
 ) : TransactionRunner {
     var depth = 0

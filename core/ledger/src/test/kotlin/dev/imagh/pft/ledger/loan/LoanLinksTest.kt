@@ -3,6 +3,7 @@ package dev.imagh.pft.ledger.loan
 import dev.imagh.pft.ledger.audit.AuditAction
 import dev.imagh.pft.ledger.audit.AuditSource
 import dev.imagh.pft.ledger.audit.FieldChange
+import dev.imagh.pft.ledger.goal.aGoalDraft
 import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.TransactionId
 import dev.imagh.pft.ledger.matchers.shouldHaveAudited
@@ -311,6 +312,50 @@ class LoanLinksTest :
                 f.shouldRefuse<LedgerError.LoanLinked> { f.kit.loanLinks.markConverted(expense.id(), loan.meta.id) }
                 f.shouldRefuse<LedgerError.LoanLinked> { f.kit.loanLinks.markConverted(expense.id(), other.meta.id) }
                 f.storedTransactions() shouldBe listOf(emi)
+            }
+
+            test("a goal contribution is GoalLinked and is not converted") {
+                val (f, expense, loan) = started()
+                val goal = f.kit.goals.create(aGoalDraft())
+                f.kit.goalLinks.link(expense.id(), goal.meta.id)
+
+                val refusal =
+                    f.shouldRefuse<LedgerError.GoalLinked> {
+                        f.kit.loanLinks.markConverted(expense.id(), loan.meta.id)
+                    }
+
+                refusal.message shouldBe "Remove it from its goal first"
+            }
+
+            test("a goal contribution can still be an EMI, keeping its goal") {
+                val (f, expense, loan) = started()
+                val goal = f.kit.goals.create(aGoalDraft())
+                f.kit.goalLinks.link(expense.id(), goal.meta.id)
+
+                val emi = f.kit.loanLinks.linkEmi(expense.id(), loan.meta.id)
+
+                emi.loanId shouldBe loan.meta.id
+                emi.goalId shouldBe goal.meta.id
+            }
+
+            test("an EMI that is also a goal contribution is LoanLinked, the EMI check coming first") {
+                val (f, expense, loan) = started()
+                val goal = f.kit.goals.create(aGoalDraft())
+                f.kit.goalLinks.link(expense.id(), goal.meta.id)
+                f.kit.loanLinks.linkEmi(expense.id(), loan.meta.id)
+
+                f.shouldRefuse<LedgerError.LoanLinked> { f.kit.loanLinks.markConverted(expense.id(), loan.meta.id) }
+            }
+
+            test("an expense removed from its goal can be converted") {
+                val (f, expense, loan) = started()
+                val goal = f.kit.goals.create(aGoalDraft())
+                f.kit.goalLinks.link(expense.id(), goal.meta.id)
+                f.kit.goalLinks.unlink(expense.id())
+
+                f.kit.loanLinks
+                    .markConverted(expense.id(), loan.meta.id)
+                    .neutralisedByLoanId shouldBe loan.meta.id
             }
         }
 

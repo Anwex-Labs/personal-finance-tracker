@@ -5,6 +5,7 @@ import dev.imagh.pft.ledger.audit.AuditLog
 import dev.imagh.pft.ledger.audit.AuditRecorder
 import dev.imagh.pft.ledger.audit.AuditedWriter
 import dev.imagh.pft.ledger.category.CategoryService
+import dev.imagh.pft.ledger.goal.GoalLinks
 import dev.imagh.pft.ledger.goal.GoalService
 import dev.imagh.pft.ledger.identity.Identity
 import dev.imagh.pft.ledger.identity.IdentityService
@@ -92,6 +93,9 @@ class LedgerTestKit {
 
     /** Goals: create, edit, archive, unarchive, delete, restore and get. */
     val goals = GoalService(store, writer, goalRepository, ids)
+
+    /** Links a transaction to a goal as a contribution, and unlinks it. */
+    val goalLinks = GoalLinks(store, writer, transactionRepository, goalRepository)
 
     /** Categories: create, edit, reorder, archive, delete, restore, the picker list and the defaults. */
     val categories = CategoryService(store, writer, categoryRepository, transactionLineRepository, ids)

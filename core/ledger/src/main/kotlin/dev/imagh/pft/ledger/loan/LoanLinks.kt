@@ -30,6 +30,8 @@ import dev.imagh.pft.ledger.validation.Validation
  *   a last EMI recorded late;
  * - an EMI cannot also be a converted purchase: [markConverted] on an EMI and [linkEmi] on a converted purchase are
  *   [LedgerError.LoanLinked];
+ * - a goal contribution cannot be a converted purchase ([markConverted] is [LedgerError.GoalLinked]); it can be an
+ *   EMI;
  * - the same link again is a no-op; linking to another loan **moves** the link; [unlink] of an unlinked
  *   transaction is a no-op.
  *
@@ -79,6 +81,8 @@ class LoanLinks(
      * @throws LedgerError.NotFound / [LedgerError.Deleted] for an unknown or deleted transaction or loan.
      * @throws LedgerError.IsTransfer for a transfer leg, [LedgerError.NotLinkable] for an income.
      * @throws LedgerError.LoanLinked if it is an EMI.
+     * @throws LedgerError.GoalLinked if it is a goal contribution (a converted purchase is never counted towards a
+     *   goal, slice G GD5); remove it from the goal first.
      */
     suspend fun markConverted(
         transactionId: TransactionId,
@@ -87,6 +91,7 @@ class LoanLinks(
         writer.update(transactions, transactionId) { old ->
             requireLinkable(old, loanId)
             if (old.loanId != null) throw LedgerError.LoanLinked()
+            if (old.goalId != null) throw LedgerError.GoalLinked()
             old.copy(neutralisedByLoanId = loanId)
         }
 

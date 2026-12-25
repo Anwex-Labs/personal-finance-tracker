@@ -20,7 +20,8 @@ import java.time.Instant
  * [TransactionLines], which checks the sum before anything is committed ([Breakdown], then a re-read). The loan
  * links ([loanId], [neutralisedByLoanId]) are written by `dev.imagh.pft.ledger.loan.LoanLinks` alone, as an
  * audited UPDATE that changes those two fields and nothing else (so the sum cannot be affected). Likewise the
- * goal link ([goalId]) will be written by `GoalLinks` (G3) alone, changing that field and nothing else.
+ * goal link ([goalId]) is written by `dev.imagh.pft.ledger.goal.GoalLinks` alone, as an audited UPDATE that
+ * changes that field and nothing else.
  *
  * Built only by [TransactionService] and [TransferService], which validate and trim the values (a loan or goal
  * link is set afterwards, by copying a stored one).
@@ -53,7 +54,7 @@ import java.time.Instant
  *   links is set.
  * @param goalId the goal this transaction is a contribution to (slice G, plan GD4), or null. An expense, an
  *   income or the incoming leg of a transfer can be one (never the outgoing leg, so a transfer counts once), and
- *   so can an EMI; a converted purchase cannot (GD5). Audited as `goal_id`. To be written only by `GoalLinks` (G3);
+ *   so can an EMI; a converted purchase cannot (GD5). Audited as `goal_id`. Written only by `GoalLinks`;
  *   [TransactionService] and [TransferService] keep it.
  *
  * Construction **fails closed** with `IllegalArgumentException` (a fixed message that names no loan or goal):

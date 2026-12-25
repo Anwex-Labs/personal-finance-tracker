@@ -60,7 +60,8 @@ class LoanScheduleService(
      *
      * @param today the date the schedule's "start at most 366 days back" limit is measured from.
      * @throws LedgerError for any refusal of [LoanService.create], [EmiRuleWriter.create] or
-     *   [LoanLinks.markConverted] (a purchase that is unknown, deleted, an income, a transfer leg or an EMI).
+     *   [LoanLinks.markConverted] (a purchase that is unknown, deleted, an income, a transfer leg, an EMI or a
+     *   goal contribution (`GoalLinked`)).
      * @throws IllegalStateException if a schedule is asked for and the Loan EMI category is missing.
      */
     suspend fun create(

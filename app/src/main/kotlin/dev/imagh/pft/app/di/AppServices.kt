@@ -29,6 +29,7 @@ import dev.imagh.pft.ledger.audit.AuditLog
 import dev.imagh.pft.ledger.audit.AuditRecorder
 import dev.imagh.pft.ledger.audit.AuditedWriter
 import dev.imagh.pft.ledger.category.CategoryService
+import dev.imagh.pft.ledger.goal.GoalLinks
 import dev.imagh.pft.ledger.goal.GoalService
 import dev.imagh.pft.ledger.identity.IdentityService
 import dev.imagh.pft.ledger.ids.Uuid7
@@ -158,6 +159,12 @@ class AppServices(
      * linked transaction.
      */
     val goals = GoalService(runner, writer, goalRepository, ids)
+
+    /**
+     * Makes a transaction a contribution to a goal and unlinks it (slice G3): the only writer of its goal link.
+     * No screen calls it yet; the transaction detail's goal actions will.
+     */
+    val goalLinks = GoalLinks(runner, writer, transactionRepository, goalRepository)
 
     /**
      * Ties a transaction to a loan as an EMI or as the purchase converted into it, and unlinks it (slice F3a): the
