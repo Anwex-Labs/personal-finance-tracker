@@ -30,6 +30,7 @@ import dev.imagh.pft.ledger.audit.AuditRecorder
 import dev.imagh.pft.ledger.audit.AuditedWriter
 import dev.imagh.pft.ledger.category.CategoryService
 import dev.imagh.pft.ledger.goal.GoalLinks
+import dev.imagh.pft.ledger.goal.GoalOverview
 import dev.imagh.pft.ledger.goal.GoalService
 import dev.imagh.pft.ledger.identity.IdentityService
 import dev.imagh.pft.ledger.ids.Uuid7
@@ -165,6 +166,13 @@ class AppServices(
      * No screen calls it yet; the transaction detail's goal actions will.
      */
     val goalLinks = GoalLinks(runner, writer, transactionRepository, goalRepository)
+
+    /**
+     * The Goals list and a goal's detail with its progress (slice G4): reads only, each in one transaction. Progress
+     * is counted from the live linked transactions at read time, never stored. No screen reads it yet; the goal
+     * screens will.
+     */
+    val goalOverview = GoalOverview(runner, goalRepository, transactionRepository)
 
     /**
      * Ties a transaction to a loan as an EMI or as the purchase converted into it, and unlinks it (slice F3a): the

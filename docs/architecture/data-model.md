@@ -626,7 +626,8 @@ them.
   with `loan_id` is allowed (an EMI can be a contribution). Core's `LedgerTransaction.init` enforces both.
   Only core's `GoalLinks` writes `goal_id` (G3); it also refuses an archived or deleted goal, and
   `LoanLinks.markConverted` refuses a row that has one (`GoalLinked`). Contributions are read by `linkedToGoal`
-  (live rows, budget ids filled).
+  (live rows, budget ids filled); core's
+  `GoalOverview` (G4) reads them for the goal lists and detail, and progress is computed there, never stored.
 - **Mappers fail closed** (`IllegalStateException` naming the column, never the value): `GoalMapper` on an amount
   outside its range (`target_amount` `1..MAX_AMOUNT`, `saved_before_tracking` `0..MAX_AMOUNT`) and on an
   unparsable `target_date`; `LedgerTransactionMapper` on the two link rules above.
