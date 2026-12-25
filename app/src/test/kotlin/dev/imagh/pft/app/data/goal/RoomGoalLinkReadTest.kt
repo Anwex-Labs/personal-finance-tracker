@@ -137,6 +137,7 @@ class RoomGoalLinkReadTest {
             goalsOf(repo.legsOfGroup(s.group)) shouldContainExactly mapOf(s.outLeg to null, s.inLeg to s.goal)
             val loan = repo.get(s.expense)!!.loanId!!
             goalsOf(repo.linkedToLoan(loan)) shouldContainExactly mapOf(s.expense to s.goal)
+            goalsOf(repo.linkedToGoal(s.goal)) shouldContainExactly s.expected.filterValues { it != null }
         }
 
     @Test

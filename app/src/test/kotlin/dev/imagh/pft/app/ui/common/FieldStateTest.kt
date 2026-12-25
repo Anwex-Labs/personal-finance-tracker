@@ -126,6 +126,7 @@ class FieldStateTest {
             LedgerError.ManagedByLoan(),
             LedgerError.LoanLinked(),
             LedgerError.NotLinkable(),
+            LedgerError.GoalLinked(),
         )
 
     @Test

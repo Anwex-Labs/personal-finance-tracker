@@ -1,5 +1,6 @@
 package dev.imagh.pft.app.data.transaction
 
+import dev.imagh.pft.app.data.budget.BudgetTransactionEntity
 import dev.imagh.pft.app.data.common.EpochMillis
 import dev.imagh.pft.app.data.common.MetaMapper
 import dev.imagh.pft.ledger.ids.AccountId
@@ -93,6 +94,20 @@ object LedgerTransactionMapper {
             neutralisedByLoanId = row.neutralisedByLoanId?.let(::LoanId),
             goalId = row.goalId?.let(::GoalId),
         )
+    }
+
+    /**
+     * [rows] as transactions, in the same order, each with the budgets named by its entries in [links]. A link
+     * whose transaction is not among [rows] is dropped.
+     *
+     * @throws IllegalStateException as [toModel] does, for the first row it refuses.
+     */
+    fun toModels(
+        rows: List<LedgerTransactionEntity>,
+        links: List<BudgetTransactionEntity>,
+    ): List<LedgerTransaction> {
+        val budgetsOf = links.groupBy({ it.transactionId }, { BudgetId(it.budgetId) })
+        return rows.map { toModel(it, budgetsOf[it.meta.id].orEmpty().toSet()) }
     }
 
     /**
