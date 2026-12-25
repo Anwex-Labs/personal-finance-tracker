@@ -77,6 +77,12 @@ object Routes {
      */
     const val LOANS = "loans"
 
+    /**
+     * The goals list (slice G5a, plan GD12). A direct child of [MAIN] beside [LOANS]; it is not a tab, so the tab bar
+     * is hidden on it. It takes no argument.
+     */
+    const val GOALS = "goals"
+
     /** The argument name of an entity's id in the edit routes. */
     const val ARG_ID = "id"
 

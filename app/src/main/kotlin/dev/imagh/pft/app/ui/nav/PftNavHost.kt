@@ -96,6 +96,8 @@ import java.time.Clock
  * - **More to Loans** is a push (see [loanRoutes]) to a direct child of `MAIN`, so the bar is hidden on it and Back
  *   returns to More.
  *
+ * - **More to Goals** is a push (see [goalRoutes]) of the same shape.
+ *
  * - **Transactions to search** is a push (see [transactionsTabRoot], [searchRoute]) from the tab's Search action; the
  *   bar is hidden on it. A result's row tap pushes the detail, Back from the detail returns to the search with its
  *   text and results, and Back again to the Transactions tab. A delete from the detail pops back here with Undo.
@@ -198,6 +200,7 @@ private fun PftNavGraph(
                         onOpenTags = { navController.navigate(Routes.TAGS) },
                         onOpenRecurring = { navController.navigate(Routes.RECURRING) },
                         onOpenLoans = { navController.navigate(Routes.LOANS) },
+                        onOpenGoals = { navController.navigate(Routes.GOALS) },
                     )
                 }
                 categoryRoutes(navController, services)
@@ -208,6 +211,7 @@ private fun PftNavGraph(
             searchRoute(navController, services, clock)
             recurringRoutes(navController, services, clock, catchUpRuns)
             loanRoutes(navController, services, clock)
+            goalRoutes(navController, services, clock)
         }
     }
 }
