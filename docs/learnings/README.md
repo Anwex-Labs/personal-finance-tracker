@@ -1243,3 +1243,10 @@ each entry short: what we learned, why it matters, and how to apply it next time
 - **How to apply:** G6b does the list under its step in the slice G plan in the same PR that offers "Add to goal".
 - **Decisions beyond the plan:** none.
 - **Counts:** see the PR description.
+
+### 2026-12-25 — G4: goal reads (`core/ledger/goal`, `GoalOverview`)
+- **Learning:** to prove "one transaction per read, with every read inside it", give the class a logging runner and logging repositories and assert the exact sequence (`open`, `goals`, `linked`, `linked`, `close`).
+- **Why:** over the fakes the results are the same with or without the transaction; the sequence assertion kills the `inTransaction` to `run` mutant.
+- **How to apply:** use it for every new multi-query read; the rule is in `digest/testing.md`.
+- **Decisions beyond the plan:** none.
+- **Counts:** 19 new core tests.
