@@ -1236,3 +1236,10 @@ each entry short: what we learned, why it matters, and how to apply it next time
 - **How to apply:** give a defaulted field a round-trip test on every read path (`RoomGoalLinkReadTest`); when mutating SQL, substitute harmless DDL and read the failing assertion; run lint as its own runner call.
 - **Decisions beyond the plan:** none.
 - **Counts:** see the PR description.
+
+### 2026-12-24 — G3: goal links (`core/ledger/goal`, `linkedToGoal`, `GoalLinked`)
+- **Learning:** (1) a new refusal from a writer reaches every caller of that writer, including screens that do not offer the case yet: `GoalLinked` comes out of `LoanLinks.markConverted`, which the loan form and the transaction detail call, and until G6b it has no string and their `LoanLinked` branches do not name it. (2) `RoomTransactionRepository` was at detekt's function limit, so `toModels` (pure) moved to `LedgerTransactionMapper` before `linkedToGoal` was added; it is at ten again. (3) When a call accepts either row of a pair but writes only one, check both are live: the write's own tombstone check covers just the row it writes (`GoalLinks` accepted a transfer whose outgoing leg alone was deleted, which `TransferService.get` refuses).
+- **Why:** (1) nothing can set `goal_id` from the UI yet, so the gap is unreachable now and becomes reachable with the first goal action; (2) the next read on that repository needs another function moved out first.
+- **How to apply:** G6b does the list under its step in the slice G plan in the same PR that offers "Add to goal".
+- **Decisions beyond the plan:** none.
+- **Counts:** see the PR description.

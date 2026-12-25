@@ -61,7 +61,7 @@ Part of the digest (`docs/learnings/DIGEST.md` is the index). Each bullet ends w
 - A check that another layer already enforces (core's `RecurringRule` refuses count < 1) survives its own mutation: delete the copy rather than keep an unkillable test [2026-12-18]
 - Two floored shares of one bar lose a basis point: derive the second as `share(total) - share(first)` (`GoalProgress.unverifiedBps`) [2026-12-22]
 - A "name is free" rule is `Validation.requireNameFree(live, name, except, what, nameOf)` (budgets, goals), called with the records that are not deleted, inside the write's transaction [2026-12-22]
-- `ledger_transaction.goal_id` is written by `GoalLinks` only (G3); a transfer's goal is on its incoming leg and a converted purchase is never a contribution (`LedgerTransaction.init` and the mapper refuse both) [2026-12-23]
+- `ledger_transaction.goal_id` is written by `GoalLinks` only; a transfer's goal is on its incoming leg and a converted purchase is never a contribution (`LedgerTransaction.init` and the mapper refuse both); `linkedToGoal` mirrors `linkedToLoan`, and `RoomTransactionRepository` is back at the function limit (ten) [2026-12-24]
 
 ## Logging and privacy
 - Log only through `SafeLog.event` with a sealed `LogEvent` subclass of numbers, enums or durations; never a `String` field or overload; add its sample to `LogEventShapeTest`; the event is added by the PR that first emits it (`EntitySaveFailed` came with B2b, not B2a) [2026-11-01, 2026-11-14]

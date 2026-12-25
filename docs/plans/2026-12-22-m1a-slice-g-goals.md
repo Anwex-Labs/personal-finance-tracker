@@ -249,6 +249,7 @@
   - `TransactionHistoryMapperTest`: "Added to goal Emergency fund", "Removed from goal", a move reads as added to the new goal; an unknown goal id reads "unknown".
 - **Green:** `TransactionDetail.goalId` (IN leg first) and `goalActions`; `loanActions` drops `CONVERT` when `goalId` is set; `DetailGoals(links, goals, overview)`; `DetailRead`/`UiState` `goalFact`, `goalChoices`; `ui/goals/GoalPickerSheet.kt`; `DetailLinkMenu` items; `TransactionHistoryMapper` `goal_id`; `RecordNames.goals` + `goal(id)` (`AppServices.recordNames`); `HistoryNames`/`HistoryRefs` `goals`; `EntityAction.LINK_GOAL`, `UNLINK_GOAL`; `GoalLinked` string.
 - **Phases:** state and history mapper; fact, menu and sheet; goldens; docs.
+- **Left by G3, also do here:** add `GoalLinked` and its string to `formMessageRes()`; add it to the `purchaseRefused` branch in `ui/loans/LoanEditRules.refusedBy`; stop offering Convert to EMI on a goal-linked expense; add `it.goalId == null` to `ConvertRequest.purchase()` in `ui/loans/LoanConvert.kt`; handle `GoalLinked` in `DetailLoans.convert`; update the `AppServices.goalLinks` KDoc ("No screen calls it yet").
 
 ### Step G-final — Integrate
 - `docs/features/goals.md` checked against the emulator (§11); "As built (G)" in M1a; root README status and schema v11; graph refreshed; then `feat/m1a-goals` → `main`.
