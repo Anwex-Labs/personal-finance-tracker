@@ -143,6 +143,9 @@ enum class EntityKind {
 
     /** A loan (slice F, first emitted by the loan form's failed save). */
     LOAN,
+
+    /** A savings goal (slice G, first emitted by the goal form's failed save). */
+    GOAL,
 }
 
 /**

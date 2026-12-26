@@ -755,6 +755,17 @@
     <string name="goals_active_count">%1$d active</string>
     <string name="goals_none_yet">None yet</string>
     <string name="goals_title">Goals</string>
+    <string name="goals_add">Add goal</string>
+    <string name="goals_not_found">That goal no longer exists</string>
+    <string name="goal_new_title">New goal</string>
+    <string name="goal_edit_title">Edit goal</string>
+    <string name="goal_name_label">Name</string>
+    <string name="goal_target_label">Target amount</string>
+    <string name="goal_date_label">Target date (optional)</string>
+    <string name="goal_date_not_set">Not set</string>
+    <string name="goal_date_clear">Clear target date</string>
+    <string name="goal_saved_label">Already saved (optional)</string>
+    <string name="goal_saved_hint">Money already set aside before you started tracking</string>
     <string name="goals_empty">No goals yet</string>
     <string name="goals_empty_detail">Set a savings target, then add transactions to it from their detail.</string>
 

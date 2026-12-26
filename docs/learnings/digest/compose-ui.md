@@ -38,3 +38,4 @@ Part of the digest (`docs/learnings/DIGEST.md` is the index). Each bullet ends w
 - A golden harness `Surface` does not set the content colour: text with no explicit colour is black in dark (the loan form's `TrackSwitch` label got an explicit `onSurface`). `FactLine`'s value text has no colour (in the real app the host supplies it); fixing it would re-record the existing `recurring-edit-edit-light.png`, left for the owner [2026-12-18]
 - At font scale 2.0 the shared `SegmentedChoice` wraps "Add automatically" mid-word and the error under a field sits tight above the next label: observed in the `loan-edit-*-large-text` goldens, not fixed (shared component) [2026-12-18]
 - A new header overflow on a screen moves every existing golden of that screen (only the icon changes): plan the re-record and have the owner view `_compare.png` [2026-12-19]
+- Tint every `Icon` in an `IconButton`: with no tint it drew black in the dark goldens [2026-12-25]

@@ -121,6 +121,9 @@ class RoomTestKit(
     /** Makes a transaction a goal contribution, and unlinks it. */
     val goalLinks = services.goalLinks
 
+    /** The Goals list and a goal's detail with progress: reads only. */
+    val goalOverview = services.goalOverview
+
     /** Links a transaction to a loan as an EMI or as the purchase converted into it, and unlinks it. */
     val loanLinks = services.loanLinks
 

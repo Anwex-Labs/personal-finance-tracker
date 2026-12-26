@@ -130,6 +130,12 @@ object Routes {
      */
     const val LOAN_EDIT = "$LOAN_EDIT_BASE?$ARG_ID={$ARG_ID}&$ARG_SCHEDULE={$ARG_SCHEDULE}&$ARG_CONVERT={$ARG_CONVERT}"
 
+    /**
+     * The goal form (slice G5b, plan GD12): creates a goal without an `id`, edits goal `id` with one. The argument is
+     * untrusted text, judged by the ViewModel. Build it with [goalEdit].
+     */
+    const val GOAL_EDIT = "$GOAL_EDIT_BASE?$ARG_ID={$ARG_ID}"
+
     /** The account form: create when no id is given, edit when `id` is an account's id. Build it with [accountEdit]. */
     const val ACCOUNT_EDIT = "$ACCOUNT_EDIT_BASE?$ARG_ID={$ARG_ID}"
 
@@ -229,6 +235,10 @@ object Routes {
  */
 internal fun loanDetail(id: String): String = "$LOAN_DETAIL_BASE?${Routes.ARG_ID}=${Uri.encode(id)}"
 
+/** The route that opens the goal form: for a new goal when [id] is null, else for goal [id] (encoded). */
+internal fun goalEdit(id: String? = null): String =
+    if (id == null) GOAL_EDIT_BASE else "$GOAL_EDIT_BASE?${Routes.ARG_ID}=${Uri.encode(id)}"
+
 /**
  * Where "Edit rule" goes for [target]: the loan form for an EMI rule (its loan owns it, plan FD9), else the rule form.
  * The one place the choice is made for the Recurring list and Home.
@@ -271,6 +281,9 @@ private const val LOAN_DETAIL_BASE = "loans/detail"
 
 /** The loan form's path without its arguments; the one place it is written. */
 private const val LOAN_EDIT_BASE = "loans/edit"
+
+/** The goal form's path without its argument; the one place it is written. */
+private const val GOAL_EDIT_BASE = "goals/edit"
 
 /** The only value of [Routes.ARG_SCHEDULE] that turns schedule mode on. */
 internal const val SCHEDULE_ON = "1"
