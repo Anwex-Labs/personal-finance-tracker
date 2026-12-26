@@ -1218,3 +1218,9 @@ each entry short: what we learned, why it matters, and how to apply it next time
 - **Why:** an outline written ahead of the code cannot see the rules and limits that later slices add.
 - **How to apply:** brief slice G from [`2026-12-22-m1a-slice-g-goals.md`](../plans/2026-12-22-m1a-slice-g-goals.md) §6 by step, not from the M1a plan's G1/G2.
 - **Decisions beyond the plan:** none. The owner accepted all nine §12 defaults; withdrawals are roadmap R-18 and the add-form field is in R-17.
+
+### 2026-12-25 — P0: improvement phases on the roadmap (docs only)
+- **Learning:** the owner asked to add phases for observability, security, optimisation and analytics and to plan them later, so they are recorded as tracking rows (PRD §6.3, P-1..P-4) that name the slice H and roadmap items they build on. "Analytics" is read as measuring the app against PRD §10; spending insights stay roadmap R-5.
+- **Why:** §6.2 holds single deferred items; these are multi-PR phases that will collect items.
+- **How to apply:** plan a phase with its own architect plan, link it from its §6.3 row, and mark (not delete) any §6.2 item that moves into it.
+- **Decisions beyond the plan:** none. The owner approved the plan with its §12 defaults.
