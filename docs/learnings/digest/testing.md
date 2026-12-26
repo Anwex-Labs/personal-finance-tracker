@@ -33,6 +33,7 @@ Part of the digest (`docs/learnings/DIGEST.md` is the index). Each bullet ends w
 - Any test that builds an `AppContainer` must pass its own no-op `attachCatchUp`: the default registers a real observer on the process-wide `ProcessLifecycleOwner`, which lingers across Robolectric tests in one JVM; `ContainerCatchUpScanTest` fails the build if one forgets [2026-12-08]
 - Drive and prove a main-thread lifecycle observer with `LifecycleRegistry.createUnsafe(owner)`, `observerCount` and `shadowOf(Looper.getMainLooper()).idle()` (the attach is a post); join a Room-backed trigger's work with `job.children.toList().joinAll()` on a test-owned scope [2026-12-08]
 - A transaction row is one `clearAndSetSemantics` node: find it by its words (`nodesSaying`), not by child text; `rememberDateFormatter()` cannot be called inside a `LazyListScope` body; a `PftNavHost` flow test injects a failing audit log through `AppServices(db, clock, auditLog)` to prove a failed action says so and writes nothing [2026-12-18]
+- At 2x text on a 600dp screen, More's lower rows have zero bounds: navigate by route in large-text tests [2026-12-25]
 
 ## Test quality (prove tests bite)
 - Every guard needs a test that fails when the guard is removed; run a mutation check and see red first. A happy-path outcome that is identical with and without the guard proves nothing (two rapid submits vs `saving`) [2026-11-02, 2026-11-16]
@@ -68,6 +69,7 @@ Part of the digest (`docs/learnings/DIGEST.md` is the index). Each bullet ends w
 - A form that depends on the seeded Loan EMI category (any loan with a schedule) needs `kit.categories.seedDefaults()` in its test setup, or the save fails with a missing category [2026-12-18]
 - "Check and write share one transaction" is testable in core: give a recording `TransactionRunner` to the service only and wrap the repository to log whether that scope is open (`GoalServiceTest`) [2026-12-22]
 - "One transaction per read, with every read inside it": give the class a logging runner and logging repositories and assert the exact sequence, e.g. open, goals, linked, linked, close; it kills the `inTransaction` to `run` mutant (`GoalOverviewTest`) [2026-12-25]
+- A double-tap test must change the name between the taps, or core's `DuplicateName` hides a missing `saving` guard; a guard reachable only through a state change that already clears the state is untestable, so delete it [2026-12-25]
 
 ## Goldens (Roborazzi)
 - Native graphics only; `roborazzi.test.verify=true` makes `check` verify; record with `./gradlew :app:recordRoborazziDebug` (add `--tests '*FooScreenshotTest'` to record one class). Release and debug unit-test variants must render identically [2026-10-29, 2026-11-14]
