@@ -53,7 +53,8 @@ private val ROW_ICON_SIZE = 24.dp
  * [RowAction]s do. There is no generic list ViewModel or base class on purpose.
  *
  * - **Rows.** Each row is an M3 `ListItem` with an optional leading badge ([RowGlyph]), a title, an
- *   optional supporting line, an optional money figure ([EntityRow.trailing], the accounts' balance) and, when
+ *   optional supporting line, an optional money figure ([EntityRow.trailing], the accounts' balance) or short text
+ *   that is not money ([EntityRow.trailingText], a goal's percentage, placed and stacked as the figure is) and, when
  *   it has [EntityRow.actions], a trailing overflow button that opens a menu of exactly those actions. The figure
  *   ends the title's line, and from a font scale of `STACK_FONT_SCALE` (1.5) sits under the supporting line, so a
  *   large amount never squeezes the title away. An optional [EntityRow.progress] meter is the last thing in the text
@@ -175,7 +176,7 @@ private fun EntityRowContent(entity: EntityRow) {
     val inset = if (entity.indent) PftTheme.spacing.xl else 0.dp
     // Beside the title the figure takes width the text needs: from STACK_FONT_SCALE it goes under it.
     val stacked = LocalDensity.current.fontScale >= STACK_FONT_SCALE
-    val figureBelow = stacked && entity.trailing != null
+    val figureBelow = stacked && (entity.trailing != null || entity.trailingText != null)
     ListItem(
         headlineContent = { RowHeadline(entity, showFigure = !figureBelow) },
         modifier = Modifier.padding(start = inset),
@@ -198,9 +199,9 @@ private fun EntityRow.hasSupportingContent(figureBelow: Boolean): Boolean =
 
 /**
  * The title with its status pill ([TitleWithBadge]: beside it when both fit, under it when not) and, when
- * [showFigure], the row's money figure at the end of the same line. The figure is a [MoneyText], one merged node that
- * speaks the direction and the amount once; the row's own text does not repeat it. The title takes the rest of the
- * line and wraps, so neither the pill nor the figure is ever squeezed into it.
+ * [showFigure], the row's money figure or [EntityRow.trailingText] at the end of the same line. The figure is a
+ * [MoneyText], one merged node that speaks the direction and the amount once; the row's own text does not repeat it.
+ * The title takes the rest of the line and wraps, so neither the pill nor the figure is ever squeezed into it.
  */
 @Composable
 private fun RowHeadline(
@@ -208,8 +209,9 @@ private fun RowHeadline(
     showFigure: Boolean,
 ) {
     val figure = entity.trailing.takeIf { showFigure }
+    val words = entity.trailingText.takeIf { showFigure }
     val badge = entity.badge
-    if (figure == null && badge == null) {
+    if (figure == null && words == null && badge == null) {
         Text(entity.title)
         return
     }
@@ -220,13 +222,14 @@ private fun RowHeadline(
         val titleModifier = Modifier.weight(1f)
         if (badge == null) Text(entity.title, titleModifier) else TitleWithBadge(entity.title, badge, titleModifier)
         if (figure != null) RowFigure(figure, Alignment.End)
+        words?.let { RowTrailingText(it) }
     }
 }
 
 /**
- * The supporting line, then, when [figureBelow], the money figure under it, then the row's [ProgressMeter] and the
- * [EntityRow.progressNote] under it (the last things in the column, so they sit under everything else the row says in
- * words).
+ * The supporting line, then, when [figureBelow], the money figure or trailing text under it, then the row's
+ * [ProgressMeter] and the [EntityRow.progressNote] under it (the last things in the column, so they sit under
+ * everything else the row says in words).
  */
 @Composable
 private fun RowSupporting(
@@ -236,7 +239,10 @@ private fun RowSupporting(
     val spacing = PftTheme.spacing
     Column {
         entity.supporting?.let { Text(it) }
-        if (figureBelow) entity.trailing?.let { RowFigure(it, Alignment.Start) }
+        if (figureBelow) {
+            entity.trailing?.let { RowFigure(it, Alignment.Start) }
+            entity.trailingText?.let { RowTrailingText(it) }
+        }
         entity.progress?.let { ProgressMeter(it, Modifier.padding(top = spacing.xs)) }
         entity.progressNote?.let {
             Text(
@@ -248,6 +254,15 @@ private fun RowSupporting(
         }
     }
 }
+
+/**
+ * [EntityRow.trailingText] in the row amount's style and the strong text colour, so it matches the money figures of
+ * other lists. The colour is stated because, stacked at large text, it would otherwise take the muted colour of the
+ * supporting slot.
+ */
+@Composable
+private fun RowTrailingText(words: String) =
+    Text(words, color = MaterialTheme.colorScheme.onSurface, style = PftTheme.type.amountRow)
 
 /** The overflow button of [entity] and the menu of exactly its actions. */
 @Composable

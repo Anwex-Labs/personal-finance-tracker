@@ -240,4 +240,61 @@ class EntityRowTrailingTest {
         figure.assertShownInFull()
         nodesSaying("₹1,25,00,000.00") shouldBe 1
     }
+
+    // ---- a figure that is not money (slice G5a) ----
+
+    private fun percent(
+        title: String,
+        badge: RowBadge? = null,
+    ) = row(title).copy(trailingText = "55%", badge = badge)
+
+    private fun drawn(text: String) = compose.onNodeWithText(text, useUnmergedTree = true).bounds()
+
+    @Test
+    fun `a trailing text ends the title's line, with no badge or money on the row, and is said once`() {
+        show(percent("Emergency fund"))
+
+        val title = drawn("Emergency fund")
+        val figure = drawn("55%")
+        val supporting = drawn("Bank · ••1234")
+        assertTrue("the text starts at ${figure.left}, before the title's ${title.right}", figure.left >= title.right)
+        assertTrue("the text (top ${figure.top}) is not on the title's line", figure.top < title.bottom)
+        assertTrue("the text ends at ${figure.bottom}, under the supporting line", figure.bottom <= supporting.top)
+        nodesSaying("55%") shouldBe 1
+    }
+
+    @Test
+    fun `a trailing text follows the badge at the end of the title line`() {
+        show(percent("Goa trip", RowBadge("Reached", MoneyTone.Positive)))
+
+        val badge = drawn("Reached")
+        val figure = drawn("55%")
+        assertTrue("the text starts at ${figure.left}, before the badge's ${badge.right}", figure.left >= badge.right)
+        assertTrue("the text (top ${figure.top}) is not on the badge's line", figure.top < badge.bottom)
+        nodesSaying("55%") shouldBe 1
+        nodesSaying("Reached") shouldBe 1
+    }
+
+    @Test
+    fun `at 200 percent the trailing text goes under the supporting line, in full and said once`() {
+        show(percent("Emergency fund"), fontScale = 2f)
+
+        val supporting = drawn("Bank · ••1234")
+        val figure = drawn("55%")
+        assertTrue("text ${figure.top} is above supporting ${supporting.bottom}", figure.top >= supporting.bottom)
+        compose.onNodeWithText("55%", useUnmergedTree = true).layout().assertShownInFull()
+        nodesSaying("55%") shouldBe 1
+    }
+
+    @Test
+    fun `at 200 percent the trailing text keeps the figure's colour, not the supporting line's`() {
+        show(percent("Emergency fund"), fontScale = 2f)
+
+        val colour =
+            compose
+                .onNodeWithText("55%", useUnmergedTree = true)
+                .layout()
+                .layoutInput.style.color
+        assertEquals(positiveColour, colour)
+    }
 }

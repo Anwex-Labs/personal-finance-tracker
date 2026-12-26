@@ -743,4 +743,22 @@
     <!-- More: the Loans row and its second line. -->
     <string name="more_loans">Loans</string>
     <string name="more_loans_supporting">EMIs and what is left to pay</string>
+
+    <!-- Goals (slice G): the words of the Goals screen's rows and subtitle. -->
+    <string name="goals_saved_of">%1$s of %2$s</string>
+    <string name="goals_by">by %1$s</string>
+    <string name="goals_percent">%1$d%%</string>
+    <string name="goals_unverified">%1$s unverified</string>
+    <string name="goals_reached">Reached</string>
+    <string name="goals_meter_label">Progress meter</string>
+    <string name="goals_meter_unverified_label">Progress meter, part of it unverified</string>
+    <string name="goals_active_count">%1$d active</string>
+    <string name="goals_none_yet">None yet</string>
+    <string name="goals_title">Goals</string>
+    <string name="goals_empty">No goals yet</string>
+    <string name="goals_empty_detail">Set a savings target, then add transactions to it from their detail.</string>
+
+    <!-- More: the Goals row and its second line. -->
+    <string name="more_goals">Goals</string>
+    <string name="more_goals_supporting">Savings targets</string>
 </resources>

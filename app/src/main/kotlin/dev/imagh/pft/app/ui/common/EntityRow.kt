@@ -78,6 +78,9 @@ data class RowBadge(
  * @property progressNote an optional line of words drawn under the [progress] meter (a budget's "₹3,600.00
  *   unverified"); null (the default) draws none. It is visible text, spoken with the row, so the meter's own label
  *   must not repeat it.
+ * @property trailingText an optional short figure that is **not money** (a goal's "55%"), at the end of the title's
+ *   line; null (the default) draws none, so every other list and golden is unchanged. It is visible text, spoken with
+ *   the row. No row has both this and [trailing].
  */
 @Immutable
 data class EntityRow(
@@ -92,4 +95,5 @@ data class EntityRow(
     val progress: ProgressMeterModel? = null,
     val badge: RowBadge? = null,
     val progressNote: String? = null,
+    val trailingText: String? = null,
 )

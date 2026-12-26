@@ -169,8 +169,8 @@ class AppServices(
 
     /**
      * The Goals list and a goal's detail with its progress (slice G4): reads only, each in one transaction. Progress
-     * is counted from the live linked transactions at read time, never stored. No screen reads it yet; the goal
-     * screens will.
+     * is counted from the live linked transactions at read time, never stored. The Goals list's ViewModel reads it;
+     * the goal detail will.
      */
     val goalOverview = GoalOverview(runner, goalRepository, transactionRepository)
 

@@ -54,6 +54,7 @@ class MoreScreenTest {
         fontScale: Float = 1f,
         withRecurring: Boolean = false,
         withLoans: Boolean = false,
+        withGoals: Boolean = false,
     ) = compose.setContent {
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
             PftTheme(ThemePrefs(dynamicColor = false)) {
@@ -65,6 +66,7 @@ class MoreScreenTest {
                         onOpenTags = { taps += "tags" },
                         onOpenRecurring = if (withRecurring) ({ taps += "recurring" }) else null,
                         onOpenLoans = if (withLoans) ({ taps += "loans" }) else null,
+                        onOpenGoals = if (withGoals) ({ taps += "goals" }) else null,
                     )
                 }
             }
@@ -135,6 +137,32 @@ class MoreScreenTest {
 
         compose.onAllNodesWithText("Loans").fetchSemanticsNodes().size shouldBe 0
         compose.onAllNodesWithText("EMIs and what is left to pay").fetchSemanticsNodes().size shouldBe 0
+    }
+
+    @Test
+    fun `a Goals row with its words opens the goals screen, below Loans, and is at least 48dp tall`() {
+        show(withRecurring = true, withLoans = true, withGoals = true)
+
+        compose.onNodeWithText("Savings targets").assertIsDisplayed()
+        (top("Goals") > top("Loans")) shouldBe true
+        val height =
+            compose
+                .onNodeWithText("Goals")
+                .fetchSemanticsNode()
+                .size.height
+        assertTrue("the Goals row is $height px tall", height >= 48 * density)
+
+        compose.onNodeWithText("Goals").performClick()
+
+        taps shouldBe listOf("goals")
+    }
+
+    @Test
+    fun `without a place to go there is no Goals row, so no control does nothing`() {
+        show(withRecurring = true, withLoans = true)
+
+        compose.onAllNodesWithText("Goals").fetchSemanticsNodes().size shouldBe 0
+        compose.onAllNodesWithText("Savings targets").fetchSemanticsNodes().size shouldBe 0
     }
 
     @Test

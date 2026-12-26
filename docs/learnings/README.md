@@ -1250,3 +1250,10 @@ each entry short: what we learned, why it matters, and how to apply it next time
 - **How to apply:** use it for every new multi-query read; the rule is in `digest/testing.md`.
 - **Decisions beyond the plan:** none.
 - **Counts:** 19 new core tests.
+
+### 2026-12-25 — G5a: the Goals screen (`ui/goals`, `EntityRow.trailingText`)
+- **Learning:** (1) `EntityRow.trailing` is money only (`MoneyText`), so a percentage needed its own `trailingText`. (2) Text with no explicit colour takes the muted colour when it moves into `ListItem`'s supporting slot at large text, so a figure that stacks must state its colour. (3) A `StatusChip` in a non-clickable row is its own semantics node.
+- **Why:** (2) the same composable looks different by where it is placed, and nothing fails to compile; (3) a test or TalkBack expectation that the row is one node does not hold for such a row.
+- **How to apply:** state the colour of any row text that can change slots; assert a non-clickable row's pill as a separate node. Rules are in `digest/compose-ui.md`.
+- **Decisions beyond the plan:** no add button and no tappable row until the form and detail exist (G5b, G5c), so the plan's "empty state with the add action" arrives with the form; `LogEvent.EntityKind.GOAL` waits for its first emitter (G5b); a failing read is not caught, as in Loans. Owner's mockup decisions (amounts with paise among them) are under Step G5a in the plan.
+- **Counts:** see the PR description.
