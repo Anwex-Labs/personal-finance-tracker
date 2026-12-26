@@ -74,6 +74,8 @@ These drive trade-offs and are testable requirements in section 8.
 | **M2** | Shared entities, serverless P2P sync, balances/outstanding from email, per-user email | Direction |
 | **M3** | Insights (requirements open) | Placeholder |
 
+Cross-cutting improvement phases (observability, security, optimisation, analytics) are tracked in §6.3.
+
 ### 6.1 Phasing inside M1 **[Confirmed]**
 
 M1 is large. Delivering it in three increments gives a usable app early and de-risks the hardest parts one at a time.
@@ -108,6 +110,17 @@ Items the owner has asked to keep, with where each one lands. A plan that defers
 | R-16 | **Experimental-features screen**: opt-in switches for R-10, R-11 and R-12 with a plain warning, so unfinished capture paths stay off by default. | With the first of R-10..R-12 that is built | Proposed (Cashew features, 2026-12-14) |
 | R-17 | **Loan chip and goal field in the add form and the transaction filter** (slices F and G link EMIs, conversions and goal contributions from the transaction detail only; slice F Q6, 2026-12-14; slice G Q3, 2026-12-22). | After slices F and G, if wanted | Deferred (slice F plan Q6, slice G plan Q3) |
 | R-18 | **Goal withdrawals**: a transaction that takes money out of a goal and reduces its progress. In slice G every contribution adds; a withdrawal needs its own per-link sign. | Unscheduled; needs its own plan | Deferred (slice G plan Q1, 2026-12-22) |
+
+### 6.3 Improvement phases
+
+Cross-cutting work the owner asked to track (2026-12-25). Each phase is planned later, with its own architect plan; its row then links that plan, and a §6.2 item that moves into a phase is marked "moved to P-n", not deleted. The phases are unscheduled: the placement is a candidate only, and no M1b work starts before M1a is accepted (§16).
+
+| Phase | Scope sketch | Builds on (not duplicated) | Binding constraints | Candidate placement | Status |
+|---|---|---|---|---|---|
+| **P-1 Observability** | Local structured counters for catch-up runs and migrations, and from M1b/M1c for parser hits and misses and when ingestion and sync last ran. A local crash record with a fixed code and no exception text. The "ingestion last ran" health indicator (§9). Masked export of diagnostics (decision 17). | `SafeLog` and its source scan; the diagnostics screen (M1a slice H2); the launch-failure screen (roadmap R-3) | §9 and SEC-5: nothing is transmitted, and no amounts, payees, message text, account identifiers or tokens. A new log store is a schema change. | After slice H2, growing with M1b and M1c | Future; needs its own plan |
+| **P-2 Security hardening** | A written threat model, kept current. Test-enforced manifest checks (no exported component without justification, `allowBackup` off, only the allowed scopes) and `FLAG_SECURE` coverage. A dependency-update cadence beyond the per-PR scan. Fixes a release review raises without blocking the release. Hardening reviews before M1b and M1c. | SEC-1..SEC-6; app lock and release signing (slices H1 and H3); the per-PR dependency scan; the release gate (REL-1, roadmap R-6) | SEC-1..SEC-6 are never weakened. Crypto and key handling need the owner asked first. | After the roadmap R-6 method exists, before M1b's SMS receiver | Future; needs its own plan |
+| **P-3 Optimisation** | Measure first: seed 50k transactions, time the screens, and confirm or set the §9 target (~200 ms, proposed). Then fix only what fails: queries and indexes, startup time, APK size, background battery use. | The 50k measurement and APK-size follow-up (slice H3); R8 shrinking and its check | No optimisation without a measurement. An index is a migration. A new benchmark or profiling dependency needs justification. | After the slice H3 measurement, if it misses | Future; needs its own plan |
+| **P-4 Analytics** | On-device measurement of the app against §10: share captured automatically, parse accuracy, unresolved duplicates, time to reconcile. | §10 success metrics. Spending statistics and graphs stay roadmap R-5 (M3). | SEC-5: no analytics SDK, nothing leaves the device. Figures are derived when shown, never stored (INT-6). | After M1b, when there is auto-captured data to measure | Future; needs its own plan |
 
 ---
 
