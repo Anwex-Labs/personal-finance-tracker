@@ -22,8 +22,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * The Goals screen drawn from a state (slice G5a): what shows before the first read, when there is nothing, and when
- * every goal is archived, and that it offers no add button while there is no goal form. Rows with real goals are in
- * `GoalsFlowTest`.
+ * every goal is archived, and its add button. Rows with real goals are in `GoalsFlowTest`, and the form it opens in
+ * `GoalEditFlowTest`.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -33,6 +33,7 @@ class GoalsScreenTest {
     val compose = HostedComposeRule()
 
     private var backs = 0
+    private var adds = 0
     private var density = 1f
 
     private val detail = "Set a savings target, then add transactions to it from their detail."
@@ -41,7 +42,7 @@ class GoalsScreenTest {
         compose.setContent {
             PftTheme(ThemePrefs(dynamicColor = false)) {
                 density = androidx.compose.ui.platform.LocalDensity.current.density
-                GoalsScreen(state, back = { backs++ })
+                GoalsScreen(state, back = { backs++ }, add = { adds++ })
             }
         }
         compose.waitForIdle()
@@ -54,24 +55,32 @@ class GoalsScreenTest {
     private fun SemanticsNodeInteraction.touchHeight() = fetchSemanticsNode().touchBoundsInRoot.height
 
     @Test
-    fun `before the first read it shows only the title and Back`() {
+    fun `before the first read it shows the title, Back and the add button, never the empty state`() {
         show(GoalsUiState())
 
         compose.onNodeWithText("Goals").assertIsDisplayed()
         count("No goals yet") shouldBe 0
         count("None yet") shouldBe 0
-        clickables() shouldBe 1
+        count("Add goal") shouldBe 0
+        clickables() shouldBe 2
     }
 
     @Test
-    fun `with no goals it says so and how to start, and offers no add button while there is no form`() {
+    fun `with no goals it says so and how to start, and both add controls add, each at least 48dp`() {
         show(GoalsUiState(loaded = true))
 
         compose.onNodeWithText("None yet").assertIsDisplayed()
         compose.onNodeWithText("No goals yet").assertIsDisplayed()
         compose.onNodeWithText(detail).assertIsDisplayed()
-        // Back alone: no floating button and no empty-state button that would do nothing.
-        clickables() shouldBe 1
+        // Back, the floating button and the empty state's button.
+        clickables() shouldBe 3
+        val floating = compose.onNodeWithContentDescription("Add goal")
+        val button = compose.onNodeWithText("Add goal")
+        for (add in listOf(floating, button)) {
+            assertTrue("Add goal is ${add.touchHeight()} px tall", add.touchHeight() >= 48 * density)
+            add.performClick()
+        }
+        adds shouldBe 2
     }
 
     @Test

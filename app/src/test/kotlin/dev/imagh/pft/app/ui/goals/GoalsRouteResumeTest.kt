@@ -63,7 +63,13 @@ class GoalsRouteResumeTest {
         compose.setContent {
             CompositionLocalProvider(LocalLifecycleOwner provides owner) {
                 PftTheme(ThemePrefs(dynamicColor = false)) {
-                    GoalsRoute(AppServices(database, EpochMillis.clock(), kit.auditLog), { now }, back = {})
+                    GoalsRoute(
+                        AppServices(database, EpochMillis.clock(), kit.auditLog),
+                        { now },
+                        GoalsNavigation(back = {}, add = {}),
+                        notFound = false,
+                        onNotFoundShown = {},
+                    )
                 }
             }
         }

@@ -215,7 +215,7 @@ class GoalsFlowTest {
     }
 
     @Test
-    fun `a goal row is not tappable and there is no add button while there is no detail or form`() {
+    fun `a goal row is not tappable while there is no detail, and the add button is the only other action`() {
         seedGoals()
         show()
         openGoals("3 active")
@@ -224,8 +224,9 @@ class GoalsFlowTest {
             .onAllNodes(hasText("Emergency fund") and (hasClickAction() or hasAnyAncestor(hasClickAction())))
             .fetchSemanticsNodes()
             .size shouldBe 0
-        // Back and the Archived header, nothing else.
-        compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().size shouldBe 2
+        // Back, the add button and the Archived header, nothing else.
+        compose.onNodeWithContentDescription("Add goal").assertIsDisplayed()
+        compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().size shouldBe 3
     }
 
     @Test

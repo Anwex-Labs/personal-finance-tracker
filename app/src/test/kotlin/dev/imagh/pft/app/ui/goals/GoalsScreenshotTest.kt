@@ -28,8 +28,8 @@ import java.time.LocalDate
  * Golden screenshots of the Goals list (slice G5a) on a 393x851dp xxhdpi screen with the committed default scheme
  * (dynamic colour off): four active goals (a plain one, one with a target date and unverified money hatched in its
  * meter, one with a date, and a reached one) over a collapsed Archived section, then the dark list with Archived
- * expanded, the empty state, and the 200% layout of the first. There is no add button yet, and no tab bar (the host
- * draws that). Fake data only.
+ * expanded, the empty state, and the 200% layout of the first. Each has the add button (the empty state its "Add goal"
+ * button too), and no tab bar (the host draws that). Fake data only.
  *
  * Record with `./gradlew :app:recordRoborazziDebug --tests '*GoalsScreenshotTest'`; verify runs as part of `check`.
  * A new class of its own, so recording it touches no other golden.
@@ -77,7 +77,7 @@ class GoalsScreenshotTest {
             PftTheme(ThemePrefs(dynamicColor = false)) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                     Surface(Modifier.fillMaxSize().testTag("screen"), color = PftTheme.surfaces.canvas) {
-                        GoalsScreen(GoalsUiState(loaded = true, lists = shown), back = {})
+                        GoalsScreen(GoalsUiState(loaded = true, lists = shown), back = {}, add = {})
                     }
                 }
             }

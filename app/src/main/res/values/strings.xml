@@ -755,6 +755,8 @@
     <string name="goals_active_count">%1$d active</string>
     <string name="goals_none_yet">None yet</string>
     <string name="goals_title">Goals</string>
+    <string name="goals_add">Add goal</string>
+    <string name="goals_not_found">That goal no longer exists</string>
     <string name="goal_new_title">New goal</string>
     <string name="goal_edit_title">Edit goal</string>
     <string name="goal_name_label">Name</string>
