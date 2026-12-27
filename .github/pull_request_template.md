@@ -4,8 +4,15 @@ sent back. Keep it small and single-purpose (see CLAUDE.md §6 → Commit & PR s
 diff is doing more than one thing, split it before requesting review.
 -->
 
+<!--
+Issue codes (CLAUDE.md §6): title this PR "PFT-<code>: …", use a branch that carries the code in
+lowercase, and never write a bare issue number: "PFT-M1 (#47)", "Closes #47 (PFT-M1)".
+-->
+
 ## Task
 
+- **Code:** <!-- PFT-<slice letter><step> -->
+- **Issues:** <!-- "Closes #47 (PFT-M1)", or "None" -->
 - **What this PR does:** <!-- one line -->
 - **Plan:** <!-- link to docs/plans/YYYY-MM-DD-<slug>.md -->
 - **Acceptance criteria addressed:** <!-- e.g. AC1.3 -->

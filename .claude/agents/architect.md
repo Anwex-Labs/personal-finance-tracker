@@ -49,6 +49,11 @@ Fill every section. In particular:
 - **Steps an agent can be handed alone** — each step names its decisions and conventions by section
   so a brief can cite `§6 Step X` plus `§3 D2, D5` instead of the whole plan (agents read by section).
 
+## Issue codes (CLAUDE.md §6)
+Name every step, PR and branch in the plan by its `PFT-<slice letter><step>` code (letters: `docs/PRD.md`
+§6.4). Take the next free letter or number, and add a new slice's letter to §6.4. Branch names carry the
+code in lowercase. An issue is titled `PFT-…: …`, and is cited as `PFT-M1 (#47)`, never by number alone.
+
 ## Apply the abstraction bar
 Recommend abstraction **only** at genuine swap boundaries (external providers/sources/models).
 Everywhere else prefer the concrete thing; YAGNI. If your plan adds an interface/factory/

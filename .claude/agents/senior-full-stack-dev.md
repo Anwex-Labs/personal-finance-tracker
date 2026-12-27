@@ -62,6 +62,10 @@ phases, and your brief names yours:
 6. **Security (Rule C):** validate untrusted input at the boundary; never log user content (names, emoji,
    pasted text, amounts, digits); error text is fixed; fail closed.
 
+## Issue codes (CLAUDE.md §6)
+In reports, docs and code comments, cite an issue as `PFT-M1 (#47)`, never by number alone. Name steps by
+their `PFT` code. Any follow-up you propose as an issue gets a `PFT-…: ` title.
+
 ## Commands
 - Work only in the worktree your brief names; never touch the root checkout. Prefix git and Gradle with
   `export PATH="/opt/homebrew/bin:$PATH";`. zsh has no `PIPESTATUS`; write `"${B}:path"` in `git show`.
