@@ -18,33 +18,32 @@
         <packageUrl regex="true">^pkg:maven/org\.jetbrains\.kotlin/kotlin-stdlib(-jdk7|-jdk8)?@.*$</packageUrl>
         <cve>CVE-2026-53914</cve>
     </suppress>
-    <suppress until="2026-12-31Z">
+    <suppress until="2027-03-31Z">
         <notes><![CDATA[
-        androidx.sqlite (sqlite, sqlite-android, sqlite-framework, sqlite-framework-android) 2.5.0 is
-        AndroidX's Kotlin/Java wrapper API over SQLite, and "2.5.0" is the wrapper's own version. The
-        scanner matches it to the CPE of the SQLite *engine* (sqlite:sqlite:2.5.0, a release from
-        the early 2000s) and reports that engine's whole CVE history (CVE-2015-3414 ... CVE-2025-6965).
-        None of that code is in these jars. The engine in use is the platform's SQLite (patched by OS
-        updates; minSdk 33) until A4b swaps in SQLCipher 4.7.2, which bundles its own SQLite.
-        A4b result (2026-10-30): the engine in the app is now the one inside libsqlcipher.so of
-        sqlcipher-android 4.7.2, SQLite 3.49.1, which is older than 3.50.2 (CVE-2025-6965). The scanner
-        cannot see inside native libraries, so it reports nothing for it; this suppression still says
-        nothing about the engine. The app only runs its own static, parameterised SQL, so those CVEs
-        (they need crafted SQL) are not reachable today; sqlcipher-android 4.10.0 bundles 3.50.4 and is
-        the way to remove the question (owner decision, see docs/architecture/persistence-and-security.md).
-        Added by the A4a developer; the owner decides whether to accept (docs/TECHNICAL.md section 5).
-        Expires so it comes back for review before the H3 release work.
+        androidx.sqlite (sqlite, sqlite-android, sqlite-framework, sqlite-framework-android) is AndroidX's
+        Kotlin/Java wrapper API over SQLite, and "2.6.2" or "2.5.0" is the wrapper's own version. The
+        scanner matches it to the CPE of the SQLite *engine* (sqlite:sqlite, releases from the early
+        2000s) and reports that engine's CVE history. None of that code is in these jars.
+        2.6.2 is what ships (it comes with sqlcipher-android 4.17.0); 2.5.0 is Room's own requirement and
+        is still resolved by the androidTest compile and Kotlin metadata configurations, which only the
+        report-only -PscanAll run can see.
+        The engine the app runs is the one inside libsqlcipher.so of sqlcipher-android 4.17.0: SQLite
+        3.53.3 (read from the library, 2026-12-27), newer than the fixes for CVE-2025-6965 (3.50.2) and
+        the WAL-reset corruption bug (3.51.3). The scanner cannot see inside native libraries, so this
+        rule and the scan say nothing about that engine or its LibTomCrypt: review them by hand.
+        Renewed in H-pins under the owner's approval of the SQLCipher bump.
         ]]></notes>
-        <packageUrl regex="true">^pkg:maven/androidx\.sqlite/sqlite(-android|-framework(-android)?)?@2\.5\.0$</packageUrl>
+        <packageUrl regex="true">^pkg:maven/androidx\.sqlite/sqlite(-android|-framework(-android)?)?@(2\.5\.0|2\.6\.2)$</packageUrl>
         <cpe>cpe:/a:sqlite:sqlite</cpe>
     </suppress>
-    <suppress until="2026-12-31Z">
+    <suppress until="2027-03-31Z">
         <notes><![CDATA[
         CVE-2020-29582 (JetBrains Kotlin before 1.4.21: insecure temp file creation in the Java API used by
         the standard library). It is fixed in 1.4.21, and the affected artifacts here are
         kotlin-stdlib-jdk7 and -jdk8 1.8.20 (transitive of AndroidX; in these versions the jdk7/jdk8
         artifacts are empty shims that forward to kotlin-stdlib). The scanner's CPE match ignores the
-        fixed-in version. Added by the A4a developer; the owner decides whether to accept.
+        fixed-in version. Added by the A4a developer; renewed in H-pins (2026-12-27), where
+        resolution still selects 1.8.20. Owner to accept in the PR (TECHNICAL.md section 5).
         ]]></notes>
         <packageUrl regex="true">^pkg:maven/org\.jetbrains\.kotlin/kotlin-stdlib-jdk(7|8)@1\.8\.20$</packageUrl>
         <cve>CVE-2020-29582</cve>
