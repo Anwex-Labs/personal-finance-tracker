@@ -4,7 +4,7 @@
 |-------------|-------|
 | Date        | 2026-12-26 |
 | Author      | architect |
-| Status      | Owner answered §12 on 2026-12-26 and added quick add (HD17); Q10 (diagnostics contents) still to be confirmed |
+| Status      | Owner answered §12 on 2026-12-26 and added quick add (HD17); Q10 confirmed the same day |
 | Related ACs | PRD SEC-2 (app lock, biometric or device credential, configurable auto-lock, hidden in recents), SEC-5 (no content in logs or diagnostics), §9 "Observability without leakage" and "Responsiveness", roadmap R-3 (launch-failure screen), REL-1 / roadmap R-6 (release gate), TECHNICAL.md §3 (release signing from env, fail closed), M1a exit criterion (a real month on the phone); CLAUDE.md §3.7, §3.8, Rule C |
 | Plan owner  | akashg (repo owner) |
 
@@ -286,7 +286,7 @@ Its parsing functions have unit tests (`tools/release/test_smoke.py`), run by a 
   - this file, with the owner's §12 answers;
   - a pointer block under M1a §6 "Slice H" (`:458`) naming §6 here as the replacement for H1/H2/H3;
   - the M1a PR row (`:503`);
-  - the PRD: roadmap R-3's status, "planned in slice H2a" (`docs/PRD.md:97`);
+  - the PRD: roadmap R-3's status, "planned in slice H2a" (`docs/PRD.md:97`), and the SEC-2 quick-add exception (`:272`, decision 40);
   - root `README.md:5`: "next are slices H (app lock, diagnostics and the release build) and I";
   - a learnings entry for §2.2.
 - **Tier:** T0.
@@ -647,7 +647,7 @@ There are no `core/*/README.md` changes (core is untouched) and no data-model or
 
 ## 12. Open questions
 
-**Answered by the owner on 2026-12-26:** Q1 upgrade (this is also the CLAUDE.md §8 approval for H-pins); Q5, Q6, Q9 yes; Q7: the phones are a Galaxy S24 and a Pixel 9a, both `arm64-v8a`, so the ABI filter and English-only resources go ahead; Q8 keep. Q2..Q4 were not answered and take their defaults. Q10 is open.
+**Answered by the owner on 2026-12-26:** Q1 upgrade (this is also the CLAUDE.md §8 approval for H-pins); Q5, Q6, Q9 yes; Q7: the phones are a Galaxy S24 and a Pixel 9a, both `arm64-v8a`, so the ABI filter and English-only resources go ahead; Q8 keep. Q2..Q4 were not answered and take their defaults. Q10 confirmed: diagnostics contents as in HD9.
 
 Each question has a recommended default. H0 records the owner's answers; H-pins needs only Q1, and H1b's build waits for Q5's mockup review.
 

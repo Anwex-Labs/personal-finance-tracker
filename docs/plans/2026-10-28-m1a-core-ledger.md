@@ -457,6 +457,8 @@ Added 2026-11-01: the owner un-deferred PRD D-1 (decision 32, roadmap R-2). This
 
 ### Slice H — App lock, diagnostics, release (`feat/m1a-hardening`)
 
+> **Replaced 2026-12-26.** H1, H2 and H3 below are superseded by the steps in §6 of `docs/plans/2026-12-26-m1a-slice-h-hardening.md`, which also adds quick add without unlocking. Brief from that plan.
+
 **H1 — App lock (SEC-2)**
 - **Red:** `AppLockPolicyTest` (JVM, app): locked at cold start; unlocked after success; re-locks when background time ≥ timeout (timeout read from the `app_setting`, default 60 s, audited on change); stays unlocked below the timeout; a device with no secure credential → `Unavailable` (fail closed, the UI shows "Set a screen lock"). `LockGateTest` (Robolectric Compose): content is not composed while locked.
 - **Green:** `app/.../security/{AppLockPolicy,LockGate,BiometricAuthenticator}.kt` (BiometricPrompt `BIOMETRIC_STRONG or DEVICE_CREDENTIAL`), and a settings screen for the timeout. Catch-up (E4) runs only after unlock. (Forward note, 2026-12-07: slice E's E4a starts catch-up on foreground once the database is open and set up; H1 moves that start behind unlock. Slice E plan §2.2 item 12.)
@@ -500,7 +502,7 @@ Added 2026-11-01: the owner un-deferred PRD D-1 (decision 32, roadmap R-2). This
 | F1, F2, F3 | loan core (+schedule via recurring); Room; UI | `feat/m1a-loans` | E-final | needs recurring for LN-4. **Replaced 2026-12-14** by the PR table in the slice F plan §6 (F0..F-final) |
 | G1, G2 | goals core+Room; UI | `feat/m1a-goals` | C-final | **Replaced 2026-12-22** by the PR table in the slice G plan §6 (G0..G-final) |
 | I0, I1, I2… | Cashew format spike (docs); ledger import; per-entity import | `feat/m1a-cashew-import` | I0: none; I1: C-final; later PRs: each of D–G | one import concern each (PRD D-1) |
-| H1, H2, H3 | app lock; diagnostics; release signing + acceptance | `feat/m1a-hardening` | all above | |
+| H1, H2, H3 | app lock; diagnostics; release signing + acceptance | `feat/m1a-hardening` | all above | **Replaced 2026-12-26** by the PR table in the slice H plan §6 (H0..H-final) |
 | each X-final | slice → `main` | `main` | its slice PRs | one coherent capability |
 
 About 32 slice PRs and 8 integration PRs, each sized for one session (TECHNICAL.md §8). Every PR carries its own docs, learnings entry and security-review section, and refreshes the graph (`graphify update .`) when structure changes.
