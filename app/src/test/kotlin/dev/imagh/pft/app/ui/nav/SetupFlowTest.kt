@@ -10,15 +10,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
-import dev.imagh.pft.app.data.DatabaseStartup
 import dev.imagh.pft.app.data.PftDatabase
-import dev.imagh.pft.app.di.AppContainer
 import dev.imagh.pft.app.testing.RoomTestKit
 import dev.imagh.pft.app.testing.TestDatabase
+import dev.imagh.pft.app.testing.UnlockedPftRoot
 import dev.imagh.pft.app.testing.awaitMain
 import dev.imagh.pft.app.testing.closeWhenIdle
 import dev.imagh.pft.app.ui.HostedComposeRule
-import dev.imagh.pft.app.ui.PftRoot
 import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.app.ui.theme.ThemePrefs
 import dev.imagh.pft.ledger.category.SystemCategory
@@ -35,7 +33,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * The M1a acceptance test for first-run setup (PRD L-8): the real [AppContainer] over a real Room
- * database, rendered through [PftRoot] (launch state, navigation host, Setup, Home). It asserts what
+ * database, rendered through `PftRoot` (launch state, navigation host, Setup, Home). It asserts what
  * is persisted and what the user sees, not that anything was called.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -55,7 +53,7 @@ class SetupFlowTest {
         compose.setContent {
             activity = LocalContext.current as ComponentActivity
             PftTheme(ThemePrefs(dynamicColor = false)) {
-                PftRoot(AppContainer({ DatabaseStartup.Ready(database) }, attachCatchUp = {}))
+                UnlockedPftRoot(database)
             }
         }
         awaitMain {

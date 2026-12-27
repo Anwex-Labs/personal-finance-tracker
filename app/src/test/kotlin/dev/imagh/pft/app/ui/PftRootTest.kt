@@ -7,15 +7,16 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.printToString
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import dev.imagh.pft.app.data.DatabaseStartup
 import dev.imagh.pft.app.data.PftDatabase
 import dev.imagh.pft.app.data.QueryWorld
 import dev.imagh.pft.app.di.AppContainer
-import dev.imagh.pft.app.recurring.ForegroundCatchUp
+import dev.imagh.pft.app.security.AppLock
+import dev.imagh.pft.app.security.AuthResult
 import dev.imagh.pft.app.security.DbKeyUnavailable.Reason
+import dev.imagh.pft.app.testing.FakeDeviceAuthenticator
 import dev.imagh.pft.app.testing.RoomTestKit
 import dev.imagh.pft.app.testing.TestDatabase
 import dev.imagh.pft.app.testing.awaitMain
@@ -63,12 +64,21 @@ class PftRootTest {
 
     private val database: PftDatabase = TestDatabase.create()
 
+    /** A phone whose prompt grants at once, unless a test says otherwise. */
+    private val authenticator = FakeDeviceAuthenticator()
+
+    /** A container over [open] whose lock asks [authenticator], with no lifecycle observer of its own. */
+    private fun container(
+        attachLock: (AppLock) -> Unit = {},
+        open: () -> DatabaseStartup = { DatabaseStartup.Ready(database) },
+    ) = AppContainer(open, attachLock = attachLock, availability = { authenticator.deviceAvailability })
+
     @After
     fun closeDatabase() = database.closeWhenIdle()
 
     private fun show(container: AppContainer) =
         compose.setContent {
-            PftTheme(ThemePrefs(dynamicColor = false)) { PftRoot(container) }
+            PftTheme(ThemePrefs(dynamicColor = false)) { PftRoot(container, authenticator) }
         }
 
     // awaitMain, not compose.waitUntil: Home's ViewModel runs on the main dispatcher (A5e learning).
@@ -85,7 +95,7 @@ class PftRootTest {
             kit.settingsRepository.put(AppSetting(SettingKeys.CURRENT_DEVICE_ID, "no-such-device", kit.clock.instant()))
         }
 
-        show(AppContainer({ DatabaseStartup.Ready(database) }, attachCatchUp = {}))
+        show(container())
         waitForText("Code: IDENTITY_CORRUPT")
 
         compose.onNodeWithText("Your data can't be opened").assertIsDisplayed()
@@ -98,7 +108,7 @@ class PftRootTest {
     fun `a ready, initialised database shows Home and no fail-closed screen`() {
         runBlocking { RoomTestKit(database).initialise() }
 
-        show(AppContainer({ DatabaseStartup.Ready(database) }, attachCatchUp = {}))
+        show(container())
         compose.awaitHomeLoaded()
 
         compose.onNodeWithText(HOME_MARKER).assertIsDisplayed()
@@ -109,7 +119,7 @@ class PftRootTest {
 
     @Test
     fun `a ready, fresh database shows Setup and no fail-closed screen`() {
-        show(AppContainer({ DatabaseStartup.Ready(database) }, attachCatchUp = {}))
+        show(container())
         waitForText("Welcome")
 
         compose.onNodeWithText("Set up this phone").assertIsDisplayed()
@@ -118,7 +128,7 @@ class PftRootTest {
 
     @Test
     fun `an unavailable key shows the fail-closed screen with the reason code`() {
-        show(AppContainer({ DatabaseStartup.KeyUnavailable(Reason.KEK_MISSING) }, attachCatchUp = {}))
+        show(container { DatabaseStartup.KeyUnavailable(Reason.KEK_MISSING) })
         waitForText("Code: KEK_MISSING")
 
         compose.onNodeWithText("Your data can't be opened").assertIsDisplayed()
@@ -126,17 +136,27 @@ class PftRootTest {
     }
 
     @Test
+    fun `a lock that is not passed draws the lock screen, and nothing of the app`() {
+        runBlocking { RoomTestKit(database).initialise() }
+        authenticator.result = AuthResult.CANCELLED
+
+        show(container())
+        waitForText("Unlock cancelled.")
+
+        compose.onNodeWithText("App locked").assertIsDisplayed()
+        compose.onAllNodesWithText(HOME_MARKER).fetchSemanticsNodes().size shouldBe 0
+        compose.tabCount() shouldBe 0
+    }
+
+    @Test
     fun `while the database is opening nothing is drawn but the canvas`() {
         val release = java.util.concurrent.CountDownLatch(1)
         try {
             show(
-                AppContainer(
-                    {
-                        release.await(10, java.util.concurrent.TimeUnit.SECONDS)
-                        DatabaseStartup.KeyUnavailable(Reason.KEK_MISSING)
-                    },
-                    attachCatchUp = {},
-                ),
+                container {
+                    release.await(10, java.util.concurrent.TimeUnit.SECONDS)
+                    DatabaseStartup.KeyUnavailable(Reason.KEK_MISSING)
+                },
             )
             compose.waitForIdle()
 
@@ -151,8 +171,8 @@ class PftRootTest {
     fun `the container's foreground run counter reaches the Recurring screen, which reloads when it ticks`() {
         val world = QueryWorld(RoomTestKit(database))
         runBlocking { world.start() }
-        val attached = CopyOnWriteArrayList<ForegroundCatchUp>()
-        show(AppContainer({ DatabaseStartup.Ready(database) }, attachCatchUp = { attached += it }))
+        val attached = CopyOnWriteArrayList<AppLock>()
+        show(container(attachLock = { attached += it }))
         compose.awaitHomeLoaded()
         compose.openMore()
         compose.onNodeWithText("Recurring").performClick()
@@ -178,16 +198,14 @@ class PftRootTest {
         }
         compose.onAllNodesWithText("1 active").fetchSemanticsNodes().size shouldBe 0
 
-        // The app comes to the foreground: the container's trigger catches up and ticks the counter PftRoot passed on.
+        // The gate unlocked with the granting prompt; the app is now told it is in the foreground, so the container's
+        // trigger catches up and ticks the counter PftRoot passed on.
         val owner =
             object : LifecycleOwner {
                 override val lifecycle = LifecycleRegistry.createUnsafe(this)
             }
-        (owner.lifecycle as LifecycleRegistry).apply {
-            addObserver(attached.single())
-            handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
-            handleLifecycleEvent(Lifecycle.Event.ON_START)
-        }
+        authenticator.prompts shouldBe 1
+        compose.runOnUiThread { attached.single().onStart(owner) }
 
         waitForText("1 active")
         // The rule is listed under Needs you and under Active, so more than one node says its name.

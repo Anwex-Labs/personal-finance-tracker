@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * `ForegroundCatchUp` uses `ProcessLifecycleOwner`, so `lifecycle-process` must be a declared dependency (it
+ * The app lock is attached to `ProcessLifecycleOwner`, so `lifecycle-process` must be a declared dependency (it
  * was only a runtime one, reached through the startup provider): the lockfile has to list it on the compile
  * classpaths at the version the rest of the lifecycle family uses (plan ED14). Reads `app/gradle.lockfile`,
  * so it runs from the app module directory like the source-scan tests.

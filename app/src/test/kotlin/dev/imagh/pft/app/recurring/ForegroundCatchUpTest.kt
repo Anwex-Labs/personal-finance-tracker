@@ -1,8 +1,5 @@
 package dev.imagh.pft.app.recurring
 
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.LifecycleRegistry
 import dev.imagh.pft.app.data.QueryWorld
 import dev.imagh.pft.app.log.SafeLog
 import dev.imagh.pft.app.testing.RoomTestKit
@@ -49,9 +46,9 @@ import java.util.concurrent.CancellationException
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * The foreground catch-up trigger (slice E E4a, plan ED14) over the real stack: a real in-memory Room database, the
- * production services and a hand-driven [LifecycleRegistry] standing in for the process lifecycle. Zone
- * `Asia/Kolkata`; the clock is a variable so a test can move it past midnight.
+ * The foreground catch-up trigger (slice E E4a, plan ED14; slice H, plan HD5) over the real stack: a real in-memory
+ * Room database, the production services and direct calls to `start()`, which in the app come from the app lock.
+ * Zone `Asia/Kolkata`; the clock is a variable so a test can move it past midnight.
  *
  * Claims are made on **rows** (how many occurrences exist, on which dates and in which state), on the `runs`
  * counter and on the log lines. Single-flight is the one claim a row cannot show (a second run would write
@@ -73,17 +70,12 @@ class ForegroundCatchUpTest {
 
     private val job = SupervisorJob()
     private val scope = CoroutineScope(job + Dispatchers.Default)
-    private val owner =
-        object : LifecycleOwner {
-            override val lifecycle = LifecycleRegistry.createUnsafe(this)
-        }
-    private val registry = owner.lifecycle as LifecycleRegistry
+
+    /** The trigger the last [observe] built; [start] starts it. */
+    private lateinit var trigger: ForegroundCatchUp
 
     @Before
-    fun clearLog() {
-        ShadowLog.clear()
-        registry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
-    }
+    fun clearLog() = ShadowLog.clear()
 
     @After
     fun closeDatabase() {
@@ -94,11 +86,9 @@ class ForegroundCatchUpTest {
     private fun observe(
         catchUp: RecurringCatchUp = kit.recurringCatchUp,
         identity: dev.imagh.pft.ledger.identity.IdentityService = kit.identity,
-    ): ForegroundCatchUp = ForegroundCatchUp(catchUp, identity, scope, clock).also { registry.addObserver(it) }
+    ): ForegroundCatchUp = ForegroundCatchUp(catchUp, identity, scope, clock).also { trigger = it }
 
-    private fun start() = registry.handleLifecycleEvent(Lifecycle.Event.ON_START)
-
-    private fun stop() = registry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
+    private fun start() = trigger.start()
 
     /** Waits for every run the trigger started, so the database is idle before a test reads or closes it. */
     private suspend fun settle() = withTimeout(WAIT_MS) { job.children.toList().joinAll() }
@@ -196,7 +186,6 @@ class ForegroundCatchUpTest {
             settle()
             occurrencesOf(rule) shouldBe listOf(today to OccurrenceState.PENDING)
 
-            stop()
             start()
             settle()
             occurrencesOf(rule) shouldBe listOf(today to OccurrenceState.PENDING)
@@ -233,7 +222,6 @@ class ForegroundCatchUpTest {
 
             start()
             withTimeout(WAIT_MS) { gated.entered.await() }
-            stop()
             start()
             gated.release.complete(Unit)
             settle()
@@ -257,7 +245,6 @@ class ForegroundCatchUpTest {
 
             start()
             settle()
-            stop()
             start()
             settle()
 
@@ -335,7 +322,6 @@ class ForegroundCatchUpTest {
             settle()
             trigger.runs.value shouldBe 1
 
-            stop()
             start()
             settle()
 
@@ -371,7 +357,6 @@ class ForegroundCatchUpTest {
             occurrencesOf(rule) shouldBe listOf(today to OccurrenceState.PENDING)
 
             now = Instant.parse("2026-12-08T19:00:00Z") // 00:30 IST on 9 Dec, still 8 Dec in UTC
-            stop()
             start()
             settle()
 
@@ -394,7 +379,6 @@ class ForegroundCatchUpTest {
             occurrencesOf(rule).shouldBeEmpty()
             trigger.runs.value shouldBe 0
 
-            stop()
             start()
             settle()
 
@@ -416,7 +400,6 @@ class ForegroundCatchUpTest {
             lines().shouldBeEmpty()
             occurrencesOf(rule).shouldBeEmpty()
 
-            stop()
             start()
             settle()
 

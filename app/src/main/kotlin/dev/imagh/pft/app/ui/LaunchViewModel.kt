@@ -10,6 +10,7 @@ import dev.imagh.pft.app.di.AppServices
 import dev.imagh.pft.app.di.AppStart
 import dev.imagh.pft.app.log.LogEvent
 import dev.imagh.pft.app.log.SafeLog
+import dev.imagh.pft.app.security.AppLock
 import dev.imagh.pft.app.security.DbKeyUnavailable
 import dev.imagh.pft.ledger.validation.LedgerError
 import kotlinx.coroutines.CoroutineDispatcher
@@ -34,12 +35,14 @@ sealed interface LaunchState {
 
     /**
      * The database is open. [hasIdentity] is false only on a fresh install (first-run setup is due);
-     * [catchUpRuns] is the foreground catch-up's run counter, passed on to the navigation host.
+     * [catchUpRuns] is the foreground catch-up's run counter, passed on to the navigation host; [lock] is the
+     * process's app lock.
      */
     data class Ready(
         val services: AppServices,
         val hasIdentity: Boolean,
         val catchUpRuns: StateFlow<Int>,
+        val lock: AppLock,
     ) : LaunchState
 }
 
@@ -81,6 +84,7 @@ class LaunchViewModel(
                 start.services,
                 hasIdentity = start.services.identity.currentIdentity() != null,
                 catchUpRuns = start.catchUpRuns,
+                lock = start.lock,
             )
         } catch (_: LedgerError.IdentityCorrupt) {
             SafeLog.event(LogEvent.IdentityCorrupt)

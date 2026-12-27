@@ -25,8 +25,8 @@ private const val CREDENTIAL_RETURN_GRACE_MILLIS = 30_000L
  * - A new lock is [LockState.Locked].
  * - A return from the background after at least the "Lock after" time locks again; a shorter one stays unlocked.
  * - While a prompt is showing, lifecycle events change nothing: the screen-lock credential screen may be another
- *   activity that stops this app (on API 30+ the platform may show it in a SystemUI dialog instead; H1b verifies on a
- *   device), and would otherwise relock it in a loop.
+ *   activity that stops this app (on API 30+ the platform may show it in a SystemUI dialog instead; which of the two
+ *   happens is not yet verified on a device), and would otherwise relock it in a loop.
  * - A success that arrives while the app is stopped is trusted for a limited time: the start that follows must come
  *   within the longer of the "Lock after" time and the round trip back from a credential screen.
  * - With no secure screen lock on the phone the app is [LockState.Unavailable] and stays closed (fail closed).
@@ -110,8 +110,9 @@ class AppLock(
      * **Contract of the caller:** after [beginAuth] returns true, report exactly once, through this or
      * [authSucceeded], or the lock stays [LockState.Authenticating] and no new prompt can start. That includes a
      * [DeviceAuthenticator.authenticate] that throws (report [AuthResult.FAILED]) and the activity that owns the
-     * prompt being destroyed (cancel the prompt's `CancellationSignal`; the platform's `ERROR_CANCELED` is reported
-     * as [AuthResult.CANCELLED]). Report to the process's lock, never to anything the old activity holds.
+     * prompt being destroyed (cancel the prompt's `CancellationSignal`, report [AuthResult.CANCELLED] at once, and
+     * ignore what the platform says about that prompt afterwards). Report to the process's lock, never to anything
+     * the old activity holds.
      */
     fun authEnded(result: AuthResult) {
         if (current.value != LockState.Authenticating) return

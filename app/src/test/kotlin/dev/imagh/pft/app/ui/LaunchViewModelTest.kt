@@ -43,7 +43,7 @@ class LaunchViewModelTest {
         database.close()
     }
 
-    private fun readyContainer() = AppContainer({ DatabaseStartup.Ready(database) }, attachCatchUp = {})
+    private fun readyContainer() = AppContainer({ DatabaseStartup.Ready(database) }, attachLock = {})
 
     private fun launch(container: AppContainer): LaunchViewModel =
         ViewModelProvider(store, LaunchViewModel.factory(container, Dispatchers.IO))[LaunchViewModel::class.java]
@@ -55,6 +55,8 @@ class LaunchViewModelTest {
 
     private suspend fun AppContainer.runs() = (open() as AppStart.Ready).catchUpRuns
 
+    private suspend fun AppContainer.lock() = (open() as AppStart.Ready).lock
+
     @Test
     fun `it starts in Opening, before the database has answered`() {
         val gate = CountDownLatch(1)
@@ -65,7 +67,7 @@ class LaunchViewModelTest {
                         gate.await(10, TimeUnit.SECONDS)
                         DatabaseStartup.Ready(database)
                     },
-                    attachCatchUp = {},
+                    attachLock = {},
                 ),
             )
 
@@ -83,7 +85,7 @@ class LaunchViewModelTest {
             val vm = launch(container)
 
             vm.settled() shouldBe
-                LaunchState.Ready(container.services(), hasIdentity = false, catchUpRuns = container.runs())
+                LaunchState.Ready(container.services(), false, container.runs(), container.lock())
         }
 
     @Test
@@ -95,7 +97,7 @@ class LaunchViewModelTest {
 
             val state = vm.settled()
 
-            state shouldBe LaunchState.Ready(container.services(), hasIdentity = true, catchUpRuns = container.runs())
+            state shouldBe LaunchState.Ready(container.services(), true, container.runs(), container.lock())
             (state as LaunchState.Ready).services shouldBeSameInstanceAs container.services()
         }
 
@@ -128,7 +130,7 @@ class LaunchViewModelTest {
     @Test
     fun `an unavailable key is KeyUnavailable with its reason`() =
         runSuspending {
-            val vm = launch(AppContainer({ DatabaseStartup.KeyUnavailable(Reason.KEK_MISSING) }, attachCatchUp = {}))
+            val vm = launch(AppContainer({ DatabaseStartup.KeyUnavailable(Reason.KEK_MISSING) }, attachLock = {}))
 
             vm.settled() shouldBe LaunchState.KeyUnavailable(Reason.KEK_MISSING)
         }
