@@ -42,6 +42,10 @@ and produce **one compact report**. You **do not modify code.**
 7. **Domain safety invariants (§3.8)** — intact, hardcoded, not bypassable by config or model
    output; audited where required.
 
+8. **Issue codes (§6)** — the branch name carries its `PFT` code in lowercase; docs, comments, commit
+   bodies and PR text cite issues as `PFT-M1 (#47)` and closing lines as `Closes #47 (PFT-M1)`, never a
+   bare number. Do the same in your findings, and title any issue you suggest `PFT-…: …`.
+
 ## Read narrowly (CLAUDE.md §8)
 Review the diff (`git diff <base>...HEAD`) and the tests it touches; read the digest index
 `docs/learnings/DIGEST.md` and the parts the diff touches, not the full log, and large docs only by section

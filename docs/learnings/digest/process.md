@@ -14,6 +14,7 @@ Part of the digest (`docs/learnings/DIGEST.md` is the index). Each bullet ends w
 - Plan ordering decision: encryption stays in the foundation slice (PRD §12 decision 34) [2026-11-03]
 
 ## Docs and process
+- Every issue is titled `PFT-<slice letter><step>: …` (`PFT-M` for work in no slice), branches carry the code in lowercase, and a bare issue number is never written: `PFT-M1 (#47)`. Rule: `CLAUDE.md` §6; letters: PRD §6.4 [2026-12-27]
 - A plan's open questions close at approval: record a deferred owner ask as an `R-n` row in PRD §6.2 naming its slice; always write "roadmap R-n" (PRD also has recurring R-4/R-5) [2026-11-01, 2026-11-10]
 - Cross-cutting improvement phases are P-n rows in PRD §6.3; a phase is planned by its own architect plan, and §6.2 items that move into it are marked, not deleted [2026-12-25]
 - When a deferred human check is done, update every place that deferred it (design doc, module README, the learnings entry, the plan's pending row) in the same change [2026-11-03]

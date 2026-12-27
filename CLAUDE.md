@@ -206,6 +206,27 @@ and remove the worktree once the branch is pushed. Why: `docs/learnings/README.m
    `gh pr merge` via `.claude/settings.json`; branch protection should require the approval
    server-side too.
 
+### Issue codes (hard rule)
+
+- **Every issue has a code**, `PFT-<slice letter><step>` (for example `PFT-H1a`), given when it is
+  created and leading its title: `PFT-H1a: …`. This covers features, bugs, chores, design and
+  decision issues. No code is used twice.
+- **A slice is a feature**, lettered in build order (the letters are listed in `docs/PRD.md` §6.4).
+  A **step** is one PR-sized unit in it. A trailing letter splits a step (`PFT-A5a`),
+  `PFT-<letter>-final` is the PR that merges the slice's base branch, and a parent issue takes the
+  letter alone (`PFT-C: …`).
+- **Work tied to no slice goes in the maintenance slice, `PFT-M`** (`PFT-M1`, `PFT-M2`, …). Always
+  write the prefix: a bare `M1`, `M2` or `M3` is a milestone.
+- **A new code is the next free one**: check all issue titles (open and closed), the plans and the
+  branches before taking it.
+- **Never write a bare issue number.** Replies, reports, agent briefs, plans, docs, review findings,
+  issue and PR text and commit bodies say `PFT-M1 (#47)`, and closing lines say
+  `Closes #47 (PFT-M1)`. Commands still take the number alone (`gh issue view 47`). A PR number is
+  written `PR #45`, so it is not mistaken for an issue.
+- **Branch names carry the code in lowercase** (`feat/pft-h-hardening`, `feat/pft-h1a-app-lock`,
+  `docs/pft-m2-issue-codes`). This applies to every new branch, including one an earlier plan named
+  differently. Existing branches, old plans and merged PRs are not rewritten.
+
 ### Commit & PR sizing (hard rule)
 
 Small, incremental units are **non-negotiable** — they make review careful instead of
@@ -230,7 +251,7 @@ revertable. This binds both the developer (commits) and whoever opens the PR.
   slice's small PR **into the base feature branch** (not the default branch) — that is where the
   gradual, slice-by-slice review happens. When the feature is complete and green on the base
   branch, raise **one PR from the base feature branch → the default branch**. Topology:
-  `main` ← `feat/<feature>` (base) ← `feat/<feature>/<slice>` (short dev branches). Each PR
+  `main` ← `feat/pft-<letter>-<slug>` (base) ← `feat/pft-<code>-<slug>` (short dev branches). Each PR
   still needs its ≥1 approving human review; agents never merge.
 - **Rule of thumb (not a hard line count):** if you cannot summarise a commit in one line or a
   PR in a few, it is doing too much — split it. Keep each unit independently reviewable and,

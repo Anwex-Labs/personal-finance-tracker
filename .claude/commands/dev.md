@@ -18,4 +18,6 @@ choice wins, and you escalate to Opus if a step is missed twice — say so if yo
 commit, push, or merge unless the user asks; keep commits small and single-purpose (§6). To run a whole
 PR with your own review in place of the reviewer agent, use `/orchestrate-pr` instead.
 
+Name issues, steps and branches by their `PFT` code, and never write a bare issue number (CLAUDE.md §6, *Issue codes*).
+
 $ARGUMENTS

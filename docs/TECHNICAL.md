@@ -139,7 +139,7 @@ No PR is opened until a security review of the branch diff is done and recorded.
 
 **Migrations.** Versioned Room migrations with exported schemas committed, migration tests, and an automatic pre-migration backup.
 
-**Git and PRs.** Small atomic commits, small incremental PRs, one slice per PR. Never force-push or bypass hooks (`--no-verify`). Feature branches only. The owner merges.
+**Git and PRs.** Issues, steps and branches carry a `PFT` code, and a bare issue number is never written (`CLAUDE.md` §6, *Issue codes*). Small atomic commits, small incremental PRs, one slice per PR. Never force-push or bypass hooks (`--no-verify`). Feature branches only. The owner merges.
 
 **Definition of done (per slice).** Tests written first and passing; docs updated; graph refreshed; security review recorded; PR within the size cap.
 

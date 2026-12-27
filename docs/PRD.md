@@ -122,6 +122,26 @@ Cross-cutting work the owner asked to track (2026-12-25). Each phase is planned 
 | **P-3 Optimisation** | Measure first: seed 50k transactions, time the screens, and confirm or set the §9 target (~200 ms, proposed). Then fix only what fails: queries and indexes, startup time, APK size, background battery use. | The 50k measurement and APK-size follow-up (slice H3); R8 shrinking and its check | No optimisation without a measurement. An index is a migration. A new benchmark or profiling dependency needs justification. | After the slice H3 measurement, if it misses | Future; needs its own plan |
 | **P-4 Analytics** | On-device measurement of the app against §10: share captured automatically, parse accuracy, unresolved duplicates, time to reconcile. | §10 success metrics. Spending statistics and graphs stay roadmap R-5 (M3). | SEC-5: no analytics SDK, nothing leaves the device. Figures are derived when shown, never stored (INT-6). | After M1b, when there is auto-captured data to measure | Future; needs its own plan |
 
+### 6.4 Slice letters and issue codes
+
+Issues, steps and branches are named by code, `PFT-<slice letter><step>` (rule: `CLAUDE.md` §6, *Issue codes*).
+
+| Letter | Slice |
+|---|---|
+| PFT-A | Foundation, including the design system |
+| PFT-B | Accounts, categories and tags |
+| PFT-C | Transactions |
+| PFT-D | Budgets |
+| PFT-E | Recurring and subscriptions |
+| PFT-F | Loans and EMIs |
+| PFT-G | Goals |
+| PFT-H | App lock, diagnostics and release. The plan's "H-pins" step (SQLCipher bump) is PFT-H4 |
+| PFT-I | Cashew import (reserved) |
+| PFT-K | Cobalt redesign |
+| PFT-M | Maintenance: work tied to no slice |
+
+The next new slice takes J, then L, then N (M is taken by maintenance). Roadmap items (`R-n`, §6.2) and improvement phases (`P-n`, §6.3) keep their ids; an issue raised for one still gets a `PFT` code.
+
 ---
 
 ## 7. Milestone 1 — Functional requirements

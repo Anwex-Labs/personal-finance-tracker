@@ -13,6 +13,8 @@ A private, offline-first Android app for tracking a household's expenses, budget
 | [docs/guides/collecting-sample-messages.md](docs/guides/collecting-sample-messages.md) | Export and redact sample SMS/email |
 | [docs/research/indian-bank-sms.md](docs/research/indian-bank-sms.md) | Bank SMS format research |
 
+**Issue codes.** Every issue is titled `PFT-<slice letter><step>: …` (for example `PFT-H4: …`); `PFT-M` is maintenance. Branch names carry the code in lowercase. The rule is in [CLAUDE.md](CLAUDE.md) §6 and the letters are in [docs/PRD.md](docs/PRD.md) §6.4.
+
 **Module map:**
 
 | Path | What |

@@ -11,6 +11,10 @@ Your own context is re-sent on every call you make, and in slice E it grew to 18
 PR. So you keep only what needs judgement (the briefs, the review, the owner's decisions) and hand
 mechanical work to fresh agents.
 
+**Issue codes (CLAUDE.md §6).** Name the PR, its steps and its branches by `PFT` code, in briefs,
+reports, commit bodies and PR text. Cite an issue as `PFT-M1 (#47)` and close it with
+`Closes #47 (PFT-M1)`; never write a bare issue number. The argument may be given with or without `PFT-`.
+
 ## 1. Orient (cheaply)
 - `git fetch origin`. Find the plan and its PR table (`grep -n` for the table; read only it, the PR's §6
   step, the decisions that step cites, the conventions paragraph and the §12 owner answers, by section).
@@ -21,7 +25,7 @@ mechanical work to fresh agents.
   wins). For **T0**, do the work yourself and skip to step 4.
 
 ## 2. Delegate the build
-- Create the worktree: `git -C <repo> worktree add -b <base>-<slug> <worktrees>/<slug>/personal-finance-tracker origin/<base>`,
+- Create the worktree: `git -C <repo> worktree add -b feat/pft-<code>-<slug> <worktrees>/<slug>/personal-finance-tracker origin/<base>`,
   then `git branch --unset-upstream` in it. Never commit or check out in the root checkout.
 - **Build in phases, a fresh `senior-full-stack-dev` per phase**, one after another (never two at once).
   An agent's every call re-sends its whole context, so a phase that ends small is the cheap one. Split

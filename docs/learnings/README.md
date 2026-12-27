@@ -1301,6 +1301,11 @@ each entry short: what we learned, why it matters, and how to apply it next time
 - **Decisions beyond the plan:** none. The merge of `main` (roadmap improvement phases) conflicted only in this file; both sides kept.
 - **Counts:** see the PR description.
 
+### 2026-12-27 — PFT-M2: issue codes
+- **Learning:** every issue now has a `PFT` code (rule: `CLAUDE.md` §6; letters: PRD §6.4). The six existing issues were retitled. PFT-A4b was on two issues, so the open SQLCipher one is now PFT-H4 (#22), the slice H plan's "H-pins". The lint follow-up titled A5f is PFT-A5g (#46), because A5f was already a plan step.
+- **Why:** bare numbers and repeated step codes did not say which piece of work was meant.
+- **How to apply:** take the next free code before creating an issue or branch. Old plans, merged PRs and existing branches keep their old names.
+
 ### 2026-12-26 — H0: slice H plan (docs only)
 - **Learning:** slice H's outline no longer matched the code. `check` already builds `assembleRelease`, so failing that build without signing values would break every run; `androidx.biometric` needs a `FragmentActivity` that `MainActivity` is not; and the Settings screen the timeout row was to join does not exist yet.
 - **Why:** the outline was written before slices A to G were built.
