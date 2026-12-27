@@ -327,9 +327,9 @@ so A5f had disabled seven of them. Navigation 2.8.9 (`navigationCompose` in `gra
 does not crash, although its lint jars are byte-identical to 2.8.4's. Only `AndroidGradlePluginVersion`,
 `GradleDependency` and `NewerVersionAvailable` are disabled now, because upgrades are deliberate. A newer
 lint (`android.experimental.lint.version=8.13.2`) also fixed it but needs 45 extra components (85
-artifacts) with known CVEs, so it was not adopted; see the learnings entry of 2026-11-02 (issue #46).
+artifacts) with known CVEs, so it was not adopted; see the learnings entry of 2026-11-02 (PFT-A5g (#46)).
 Revisit it when the lint version moves with the next AGP upgrade (`docs/TECHNICAL.md` section 7.1), and
-only once issue #47 lets the vulnerability scan cover that classpath.
+only once PFT-M1 (#47) lets the vulnerability scan cover that classpath.
 
 ### `ui/transactions` (C4a, C4b, C4c, C5a, C6, D4g, F7a, F7b)
 
