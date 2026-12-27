@@ -15,6 +15,7 @@ Part of the digest (`docs/learnings/DIGEST.md` is the index). Each bullet ends w
 
 ## Docs and process
 - A plan's open questions close at approval: record a deferred owner ask as an `R-n` row in PRD §6.2 naming its slice; always write "roadmap R-n" (PRD also has recurring R-4/R-5) [2026-11-01, 2026-11-10]
+- Cross-cutting improvement phases are P-n rows in PRD §6.3; a phase is planned by its own architect plan, and §6.2 items that move into it are marked, not deleted [2026-12-25]
 - When a deferred human check is done, update every place that deferred it (design doc, module README, the learnings entry, the plan's pending row) in the same change [2026-11-03]
 - Decisions log is PRD §12 (§16 is delivery constraints); amend plan text rather than replace it when later plans are deltas to it [2026-11-03, 2026-11-10]
 - Design checks for look and feel: render an HTML mockup in headless Chrome and show the owner screenshots before writing plan text; verify font facts from the file (cmap/GSUB/fvar/hmtx), never assume; compute hues, don't assume them [2026-10-29, 2026-10-30]

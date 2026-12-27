@@ -1287,3 +1287,9 @@ each entry short: what we learned, why it matters, and how to apply it next time
 - **How to apply:** clear the host's flag when the loaded state stops offering the action; check `what` in refusal branches; for each new audited column, decide what both legs show; plan the re-record.
 - **Decisions beyond the plan:** under "As built (G6b)" in the slice G plan. The detail now reads every goal's progress for the picker, so an overflowing goal sum would fail the detail, as it fails the Goals list.
 - **Counts:** see the PR description.
+
+### 2026-12-25 — P0: improvement phases on the roadmap (docs only)
+- **Learning:** the owner asked to add phases for observability, security, optimisation and analytics and to plan them later, so they are recorded as tracking rows (PRD §6.3, P-1..P-4) that name the slice H and roadmap items they build on. "Analytics" is read as measuring the app against PRD §10; spending insights stay roadmap R-5.
+- **Why:** §6.2 holds single deferred items; these are multi-PR phases that will collect items.
+- **How to apply:** plan a phase with its own architect plan, link it from its §6.3 row, and mark (not delete) any §6.2 item that moves into it.
+- **Decisions beyond the plan:** none. The owner approved the plan with its §12 defaults.
