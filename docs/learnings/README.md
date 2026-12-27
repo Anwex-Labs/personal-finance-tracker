@@ -1316,3 +1316,10 @@ each entry short: what we learned, why it matters, and how to apply it next time
 - **Why:** the outline was written before slices A to G were built.
 - **How to apply:** review an outline against the code before building it (the plan's §2.2 lists every change). Brief slice H from the new plan, not from the M1a plan's H1 to H3.
 - **Decisions beyond the plan:** the owner keeps app lock and added quick add without unlocking (PRD decision 40).
+
+### 2026-12-27 — PFT-H1a: app lock rules (`AppLock`, `AutoLockTimeout`, `DeviceAuthenticator`)
+- **Learning:** (1) `ON_STOP` records the time only while `Unlocked`, and the next `ON_START` consumes it, so a trip is judged once. (2) A prompt's success can arrive before the start that follows the credential screen. (3) `AppLock` needs `ON_START` before a success counts as foreground. (4) detekt `MagicNumber` flags numbers passed to enum constructors.
+- **Why:** (2) with "Immediately" that start would relock a fresh unlock; (3) a new lock does not assume it is in the foreground.
+- **How to apply:** judge a success while stopped against its own time, with a short allowance; in tests call `onStart` first; name the constants instead of suppressing.
+- **Decisions beyond the plan:** under "As built (H1a)" in the slice H plan (HD2, HD3); H1b's to-dos are in its step. Nothing is wired yet.
+- **Counts:** see the PR description.
