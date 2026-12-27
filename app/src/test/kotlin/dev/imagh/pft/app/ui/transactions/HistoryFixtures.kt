@@ -68,6 +68,7 @@ internal object HistoryFixtures {
             // Ids sorted (b-goa, b-old, b-wed) read as names out of order (Goa trip, archived trip, Wedding).
             budgets = mapOf("b-goa" to "Goa trip", "b-old" to "archived trip", "b-wed" to "Wedding"),
             loans = mapOf("l-home" to "Home loan", "l-phone" to "iPhone EMI"),
+            goals = mapOf("o-fund" to "Emergency fund", "o-car" to "Car"),
             users = mapOf(akash to "Akash"),
             devices = mapOf(pixel to "Pixel"),
         )
@@ -110,12 +111,16 @@ internal object HistoryFixtures {
                     time = { timeFormat.format(it) },
                     byline = { user, device -> "by $user on $device" },
                 ),
-            loans =
-                LoanLinkWords(
-                    linked = { "Linked to loan $it" },
-                    unlinked = "Unlinked from loan",
-                    converted = { "Converted to EMI · $it" },
-                    conversionUndone = "Conversion undone",
+            links =
+                LinkWords(
+                    loans =
+                        LoanLinkWords(
+                            linked = { "Linked to loan $it" },
+                            unlinked = "Unlinked from loan",
+                            converted = { "Converted to EMI · $it" },
+                            conversionUndone = "Conversion undone",
+                        ),
+                    goals = GoalLinkWords(added = { "Added to goal $it" }, removed = "Removed from goal"),
                 ),
         )
 }

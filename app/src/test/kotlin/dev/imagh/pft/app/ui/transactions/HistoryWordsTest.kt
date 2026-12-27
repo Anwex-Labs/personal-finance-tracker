@@ -18,7 +18,16 @@ import java.time.ZoneOffset
 @Config(sdk = [35])
 class HistoryWordsTest {
     private val words =
-        buildHistoryTexts(ApplicationProvider.getApplicationContext<Context>().resources, ZoneOffset.UTC).loans
+        buildHistoryTexts(ApplicationProvider.getApplicationContext<Context>().resources, ZoneOffset.UTC).links.loans
+
+    private val goalWords =
+        buildHistoryTexts(ApplicationProvider.getApplicationContext<Context>().resources, ZoneOffset.UTC).links.goals
+
+    @Test
+    fun `a goal link reads Added to goal and the name, and its end Removed from goal`() {
+        goalWords.added("Emergency fund") shouldBe "Added to goal Emergency fund"
+        goalWords.removed shouldBe "Removed from goal"
+    }
 
     @Test
     fun `a link reads Linked to loan and the name`() {

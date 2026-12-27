@@ -8,7 +8,7 @@ import dev.imagh.pft.ledger.audit.AuditEntry
 import dev.imagh.pft.ledger.audit.AuditQueries
 import dev.imagh.pft.ledger.identity.IdentityService
 import dev.imagh.pft.ledger.ids.BudgetId
-import dev.imagh.pft.ledger.ids.LoanId
+import dev.imagh.pft.ledger.ids.GoalId
 import dev.imagh.pft.ledger.ids.TransactionId
 import dev.imagh.pft.ledger.query.RecordNames
 import dev.imagh.pft.ledger.transaction.LedgerTransaction
@@ -18,6 +18,7 @@ import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.ledger.transaction.TransferService
 import dev.imagh.pft.ledger.transaction.TxnState
 import dev.imagh.pft.ledger.tx.TransactionRunner
+import java.time.LocalDate
 
 /**
  * A stored transaction as the detail screen shows it: an expense or income with its items, or a transfer's two
@@ -41,10 +42,26 @@ internal class TransactionDetail(
     /** "Split into items" is offered for an expense or income with one item (a transfer is never itemised). */
     val canSplit: Boolean get() = into == null && lines.size == 1
 
+    /** The goal this transaction counts towards, or null. A transfer's is on its incoming leg (plan GD4). */
+    val goalId: GoalId? get() = (into ?: transaction).goalId
+
+    /**
+     * The goal actions this transaction offers (slice G6b, plan GD12): Remove for one that counts towards a goal,
+     * else Add for any expense, income or transfer that is not a purchase converted into a loan (GD5).
+     */
+    val goalActions: List<EntityAction>
+        get() =
+            when {
+                goalId != null -> listOf(EntityAction.UNLINK_GOAL)
+                transaction.neutralisedByLoanId != null -> emptyList()
+                else -> listOf(EntityAction.LINK_GOAL)
+            }
+
     /**
      * The loan actions this transaction offers (slice F7a, plan FD13), in the order the overflow lists them: Link and
      * Convert for an expense with no loan link, Unlink for one that has a link (an EMI or a converted purchase), and
-     * none for an income or a transfer (core refuses to link either).
+     * none for an income or a transfer (core refuses to link either). A goal contribution is not offered Convert,
+     * which core refuses (slice G, GD5), but can still be an EMI.
      */
     val loanActions: List<EntityAction>
         get() {
@@ -52,6 +69,7 @@ internal class TransactionDetail(
             return when {
                 transaction.type != TransactionType.EXPENSE -> emptyList()
                 linked -> listOf(EntityAction.UNLINK_LOAN)
+                goalId != null -> listOf(EntityAction.LINK_LOAN)
                 else -> listOf(EntityAction.LINK_LOAN, EntityAction.CONVERT)
             }
         }
@@ -77,6 +95,9 @@ internal class HistoryRead(
  * @property loanFact the "Loan" fact, or null when the transaction has no loan link.
  * @property loanChoices the open loans the picker offers; read only for a transaction that offers Link or Convert,
  *   empty otherwise.
+ * @property goalFact the "Goal" fact, or null when the transaction counts towards no goal.
+ * @property goalChoices the active goals the picker offers; read only for a transaction that offers Add to goal,
+ *   empty otherwise.
  */
 internal class DetailRead(
     val detail: TransactionDetail,
@@ -84,6 +105,8 @@ internal class DetailRead(
     val history: HistoryRead,
     val loanFact: LoanFact? = null,
     val loanChoices: List<LoanChoice> = emptyList(),
+    val goalFact: GoalFact? = null,
+    val goalChoices: List<GoalChoice> = emptyList(),
 )
 
 /**
@@ -133,7 +156,7 @@ internal class HistorySource(
 
 /**
  * The detail screen's way to the transaction services and the audit trail: it reads a transaction with its history
- * and writes the two actions the screen has. One class so the ViewModel stays within the constructor-size limit. It
+ * and writes the actions the screen has. One class so the ViewModel stays within the constructor-size limit. It
  * adds no rules of its own; core validates every write, and nothing here logs.
  *
  * @param transactions the expense and income service (also delete, restore and verify of a transfer's legs).
@@ -141,7 +164,7 @@ internal class HistorySource(
  * @param runner makes one read one snapshot: the transaction, its history and the names agree.
  * @param names reads every account, category and tag a row can point at, archived ones included.
  * @param history reads the audit trail.
- * @param loans names the loan a transaction points at, lists the loans to pick from and writes the links.
+ * @param links names what a transaction is linked to, lists what it can be linked to and writes the links.
  */
 internal class DetailStore(
     private val transactions: TransactionService,
@@ -149,27 +172,33 @@ internal class DetailStore(
     private val runner: TransactionRunner,
     private val names: suspend () -> NameLookups,
     private val history: HistorySource,
-    private val loans: DetailLoans,
+    private val links: DetailLinks,
 ) {
     /**
      * The transaction [raw] (**untrusted text**) with its history and names, or null when there is nothing to show:
      * a blank, unknown or deleted id, a transfer whose group cannot be found, or a transaction with no live item
      * (core never stores one, so that is a corrupt row and fails closed). A transfer opens from either leg's id.
-     * Reads are not caught: a corrupt row fails loudly.
+     * Reads are not caught: a corrupt row fails loudly. [today] is the user's day, for the read of the goals.
      */
-    suspend fun read(raw: String): DetailRead? =
+    suspend fun read(
+        raw: String,
+        today: LocalDate,
+    ): DetailRead? =
         runner.inTransaction {
             val found = if (raw.isBlank()) null else transactions.get(TransactionId(raw))
             val detail = found?.let { detailOf(it.transaction, it.lines) }
             detail?.let {
                 val budgets = history.budgetNames(it.transaction.budgetIds)
-                val choices = if (EntityAction.LINK_LOAN in it.loanActions) loans.openLoans() else emptyList()
+                val choices = if (EntityAction.LINK_LOAN in it.loanActions) links.loans.openLoans() else emptyList()
+                val goals = if (EntityAction.LINK_GOAL in it.goalActions) links.goals.choices(today) else emptyList()
                 DetailRead(
                     it,
                     names().copy(budgets = budgets),
                     history.read(it),
-                    loans.factOf(it.transaction),
+                    links.loans.factOf(it.transaction),
                     choices,
+                    links.goals.factOf(it.goalId),
+                    goals,
                 )
             }
         }
@@ -197,18 +226,18 @@ internal class DetailStore(
         transactions.markVerified(id)
     }
 
-    /** Makes [id] an EMI of [loan] (audited). */
+    /** Brings the deleted goal [id] back (audited). */
+    suspend fun restoreGoal(id: GoalId) = links.goals.restore(id)
+
+    /** Links [id] as [target] says (audited). */
     suspend fun link(
         id: TransactionId,
-        loan: LoanId,
-    ) = loans.link(id, loan)
+        target: DetailLink,
+    ) = links.link(id, target)
 
-    /** Marks [id] as converted into [loan] (audited). */
-    suspend fun convert(
+    /** Clears [id]'s link of [kind] (audited). */
+    suspend fun unlink(
         id: TransactionId,
-        loan: LoanId,
-    ) = loans.convert(id, loan)
-
-    /** Clears [id]'s loan link (audited). */
-    suspend fun unlink(id: TransactionId) = loans.unlink(id)
+        kind: LinkKind,
+    ) = links.unlink(id, kind)
 }

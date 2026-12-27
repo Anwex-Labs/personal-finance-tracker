@@ -86,8 +86,9 @@ private fun LoanEditUiState.afterLoanField(change: LoanEditChange): LoanEditUiSt
  *   ([LoanEditUiState.scheduleTooOld]) and the refusal only ends the save. The other meanings are not this form's to
  *   word: an edit never adds a schedule, so they are not shown (null), and an invalid range with nothing to say about
  *   the start is the same.
- * - A purchase being converted that was linked to a loan, or turned into an income, since the form opened
- *   (`LoanLinked`, `NotLinkable`) is [LoanEditUiState.purchaseRefusal], a fixed message: the save was rolled back.
+ * - A purchase being converted that was linked to a loan, turned into an income, or added to a goal, since the form
+ *   opened (`LoanLinked`, `NotLinkable`, `GoalLinked`) is [LoanEditUiState.purchaseRefusal], a fixed message: the
+ *   save was rolled back.
  * - Everything else (a loan or purchase that vanished, a rule this form cannot reach such as `ManagedByLoan`) is null.
  *
  * The state is no longer saving. Nothing is logged: these are answers, not failures.
@@ -105,7 +106,7 @@ internal fun LoanEditUiState.refusedBy(
         is LedgerError.NotFound -> unavailable(rule.what)
         is LedgerError.Deleted -> unavailable(rule.what)
         is LedgerError.Archived -> unavailable(rule.what)
-        is LedgerError.LoanLinked, is LedgerError.NotLinkable -> purchaseRefused(rule)
+        is LedgerError.LoanLinked, is LedgerError.NotLinkable, is LedgerError.GoalLinked -> purchaseRefused(rule)
         else -> null
     }?.copy(saving = false)
 

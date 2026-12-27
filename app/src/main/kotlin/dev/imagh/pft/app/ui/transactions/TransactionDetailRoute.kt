@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.imagh.pft.R
 import dev.imagh.pft.app.di.AppServices
 import dev.imagh.pft.app.ui.common.failureRes
 import dev.imagh.pft.app.ui.nav.SharedElements
@@ -25,19 +26,24 @@ import java.time.Clock
  * return; the first resume after creation is covered by the creation read ([TransactionDetailViewModel.onResume]).
  *
  * - **Leaving.** A deleted transaction calls [TransactionDetailNavigation.onDeleted] with its id; one that does not
- *   exist (or was deleted meanwhile, or is reported missing by the edit form through [missing]) calls
- *   [TransactionDetailNavigation.onNotFound]. A delete wins if both are set, so the screen leaves once.
- * - **Failures.** An unexpected failure of Delete, Mark verified or a loan action shows its fixed message; so does a
- *   loan action core refused because the screen was stale ([TransactionDetailUiState.refusal], for example "That loan
- *   no longer exists"), then the ViewModel clears it.
+ *   exist (or was deleted meanwhile, or is reported missing by the edit form through
+ *   [DetailReturned.transactionMissing]) calls [TransactionDetailNavigation.onNotFound]. A delete wins if both are
+ *   set, so the screen leaves once.
+ * - **Failures.** An unexpected failure of Delete, Mark verified, a loan or goal action or a goal's restore shows its
+ *   fixed message; so does a loan or goal action core refused because the screen was stale
+ *   ([TransactionDetailUiState.refusal], for example "That loan no longer exists"), then the ViewModel clears it.
  * - **Loans (F7a).** The Loan fact opens the loan and "New loan from this purchase" opens the loan form filled in from
- *   this transaction ([TransactionDetailNavigation.loans]); the picker's choices go to the ViewModel.
+ *   this transaction ([DetailLinkNavigation.loans]); the picker's choices go to the ViewModel.
+ * - **Goals (G6b).** The Goal fact opens the goal and New goal opens the empty form
+ *   ([DetailLinkNavigation.goals]). What a goal's detail opened from here leaves behind
+ *   ([DetailReturned.goal]) is shown as `ReturnedMessages` does it for the Goals list: "That goal no longer exists",
+ *   or "Goal deleted" with Undo, which restores it through the ViewModel and ends on leaving this screen.
  *
  * @param services the open object graph the ViewModel is built over.
  * @param clock gives the clock whose zone formats the history's times.
  * @param rawId the route's id (untrusted text).
  * @param navigation where the screen can go.
- * @param missing true when the edit form found the transaction gone and left a flag on this entry.
+ * @param returned what the screens pushed from here left on this entry.
  */
 @Composable
 internal fun TransactionDetailRoute(
@@ -45,7 +51,7 @@ internal fun TransactionDetailRoute(
     clock: () -> Clock,
     rawId: String?,
     navigation: TransactionDetailNavigation,
-    missing: Boolean,
+    returned: DetailReturned,
     modifier: Modifier = Modifier,
 ) {
     val factory = remember(services, rawId) { TransactionDetailViewModel.factory(services, clock, rawId) }
@@ -60,6 +66,7 @@ internal fun TransactionDetailRoute(
     val deleted = state.deleted
     // The screen leaves once: a second reason arriving while it slides away must not pop the screen underneath.
     var leaving by remember { mutableStateOf(false) }
+    val missing = returned.transactionMissing
     LaunchedEffect(deleted, state.notFound, missing) {
         if (leaving) return@LaunchedEffect
         when {
@@ -70,6 +77,13 @@ internal fun TransactionDetailRoute(
         leaving = true
     }
     FixedMessages(state, snackbars, viewModel)
+    ReturnedMessages(
+        returned.goal,
+        snackbars,
+        stringResource(R.string.goals_not_found),
+        stringResource(R.string.goals_deleted),
+        viewModel::restoreGoal,
+    )
     val actions = remember(viewModel) { detailActions(viewModel) { latest } }
     TransactionDetailScreen(
         state,
@@ -120,11 +134,17 @@ private fun detailActions(
         onDelete = viewModel::delete,
         loans =
             DetailLoanActions(
-                onOpenLoan = { navigation().loans.onOpenLoan(it) },
-                onLink = viewModel::linkToLoan,
-                onConvert = viewModel::convertToEmi,
-                onUnlink = viewModel::unlinkFromLoan,
-                onNewLoan = { openWith { navigation().loans.onNewLoan(it) } },
+                onOpenLoan = { navigation().links.loans.onOpenLoan(it) },
+                onLink = viewModel::link,
+                onUnlink = { viewModel.unlink(LinkKind.LOAN) },
+                onNewLoan = { openWith { navigation().links.loans.onNewLoan(it) } },
+            ),
+        goals =
+            DetailGoalActions(
+                onOpenGoal = { navigation().links.goals.onOpenGoal(it) },
+                onLink = viewModel::link,
+                onUnlink = { viewModel.unlink(LinkKind.GOAL) },
+                onNewGoal = { navigation().links.goals.onNewGoal() },
             ),
     )
 }

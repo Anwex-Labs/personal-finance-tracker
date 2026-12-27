@@ -215,6 +215,7 @@
 
 ### Step G5a — Mockup, then the Goals screen. Uses GD12, GD13; §12 Q8
 - **First (T0, owner review):** `docs/plans/2026-12-22-m1a-slice-g-goals-mockups.html` in the Cobalt look: Goals screen (active, reached, archived), form, detail (with pace, reached, passed, contributions incl. a transfer, history), transaction detail Goal fact, overflow and picker. Build only after the owner approves; record the decisions in the memory and here.
+  - **Approved by the owner on 2026-12-24**, as drawn: (1) amounts show paise, as the rest of the app does (this overrides the whole-rupee examples in this plan's text and Red lists); (2) the meter is neutral while saving and positive when reached, with no new tone; (3) unverified money is hatched, with the amount in words under a list row's meter and in the note under the detail's hero; (4) "Reached" sits beside the name; (5) the detail header shows the name only, with "Archived" for an archived goal; (6) row tiles use `PftSymbol.SAVINGS` (the mockup's target circle is a stand-in). More rows stay without icons.
 - **Red:** `GoalsFlowTest` (nav host, real Room, fixed clock): More → "Goals" opens the screen; an active goal reads its name, "₹10,000 of ₹1,00,000 · by Mar 2027", "10%" and its meter; a reached goal has the "Reached" badge; an archived goal sits in the collapsed section; empty state with the add action. `GoalRowMapperTest` (unit). Accessibility per GD13.
 - **Green:** `ui/goals/{GoalsScreen,GoalsViewModel,GoalRowMapper,GoalTexts}.kt`; `ui/nav/GoalRoutes.kt`, `Routes.GOALS`; `MoreScreen` row (`PftSymbol.SAVINGS` if the row draws a symbol; no new symbol); strings.
 - **Phases:** state; screen; goldens; docs.
@@ -229,6 +230,7 @@
 ### Step G5c — The goal detail. Uses GD6, GD7, GD12, GD13
 - **Red:** `GoalDetailFlowTest`: tapping a goal opens its detail (title, hero, meter, "55% · ₹45,000 to go · by 31 Mar 2027 · ₹11,250 a month", "Includes ₹40,000 saved before tracking"); contributions list an income, an expense and a transfer (one row), tap → transaction detail; "and n earlier" past 24; a reached goal reads "Reached" and draws the full meter (reduced motion: no animation, asserted through the motion setting); a past date reads "Target date passed"; Archive → "Archived" and back on the list's second section; Unarchive; Delete → back to the list with Undo, and Undo restores it with its contributions counted again; an unknown id pops with the fixed notice "That goal no longer exists". `GoalDetailMapperTest` (unit).
 - **Green:** `ui/goals/{GoalDetailUiState,GoalDetailReads,GoalDetailMapper,GoalDetailTexts,GoalDetailViewModel,GoalDetailScreen,GoalDetailBody,GoalDetailActions,GoalDetailRoute}.kt`; route `goals/detail?id=` (top-level `goalDetail(id)` in `GoalRoutes.kt`); `GoalDetailReads` builds each contribution's `LedgerEntry` (GD7 flow) in the read's one transaction.
+- **As built:** contribution rows show their date ("Dec 5", with the year when not this year; `TransactionRowModel.date`); a transfer keeps the standard row; `goalDetail` lives in `Routes.kt`. **For G6b:** the detail leaves `goal_not_found` on the entry underneath, so the transaction detail must consume it; a goal deleted from a detail opened there has no Undo there.
 - **Phases:** state; screen; goldens; docs.
 
 ### Step G5d — Goal history. Uses GD8; INT-2
@@ -249,6 +251,17 @@
   - `TransactionHistoryMapperTest`: "Added to goal Emergency fund", "Removed from goal", a move reads as added to the new goal; an unknown goal id reads "unknown".
 - **Green:** `TransactionDetail.goalId` (IN leg first) and `goalActions`; `loanActions` drops `CONVERT` when `goalId` is set; `DetailGoals(links, goals, overview)`; `DetailRead`/`UiState` `goalFact`, `goalChoices`; `ui/goals/GoalPickerSheet.kt`; `DetailLinkMenu` items; `TransactionHistoryMapper` `goal_id`; `RecordNames.goals` + `goal(id)` (`AppServices.recordNames`); `HistoryNames`/`HistoryRefs` `goals`; `EntityAction.LINK_GOAL`, `UNLINK_GOAL`; `GoalLinked` string.
 - **Phases:** state and history mapper; fact, menu and sheet; goldens; docs.
+- **Left by G5c:** consume `goal_not_found` on the transaction detail (the goal detail leaves it on the entry underneath); a goal deleted from a detail opened from there has no Undo there, so decide what it shows.
+- **Left by G3, also do here:** add `GoalLinked` and its string to `formMessageRes()`; add it to the `purchaseRefused` branch in `ui/loans/LoanEditRules.refusedBy`; stop offering Convert to EMI on a goal-linked expense; add `it.goalId == null` to `ConvertRequest.purchase()` in `ui/loans/LoanConvert.kt`; handle `GoalLinked` in `DetailLoans.convert`; update the `AppServices.goalLinks` KDoc ("No screen calls it yet").
+
+**As built (G6b).**
+- Built as above. `ItemsList` moved to `TransactionDetailItems.kt`; `ReturnedMessages` and a shared `goalReturned(entry)` serve the Goals list and the detail.
+- The detail consumes `goal_not_found` and `goal_deleted`, and offers Undo for a goal deleted from a detail opened from it; the offer ends on leaving.
+- A missing or deleted goal refusal reuses "That goal no longer exists". New strings: "That goal is archived" and the link and unlink failure messages.
+- Menu order: goal items, then loan items (as the mockup).
+- Picker rows show the Goals list's silent `PftSymbol.SAVINGS` tile (mockup panel 16; added at the owner's request), the name and "saved of target · Reached" (the loan picker has no tile). New goal in the empty picker is the shared `EmptyState` button.
+- Both pickers now clear their saved "picking" state once the action is no longer offered.
+- `TransactionDetailViewModel` is at detekt's 10-function limit.
 
 ### Step G-final — Integrate
 - `docs/features/goals.md` checked against the emulator (§11); "As built (G)" in M1a; root README status and schema v11; graph refreshed; then `feat/m1a-goals` → `main`.

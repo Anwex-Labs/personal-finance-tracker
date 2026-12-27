@@ -5,6 +5,9 @@ import dev.imagh.pft.ledger.audit.AuditLog
 import dev.imagh.pft.ledger.audit.AuditRecorder
 import dev.imagh.pft.ledger.audit.AuditedWriter
 import dev.imagh.pft.ledger.category.CategoryService
+import dev.imagh.pft.ledger.goal.GoalLinks
+import dev.imagh.pft.ledger.goal.GoalOverview
+import dev.imagh.pft.ledger.goal.GoalService
 import dev.imagh.pft.ledger.identity.Identity
 import dev.imagh.pft.ledger.identity.IdentityService
 import dev.imagh.pft.ledger.ids.Uuid7
@@ -59,6 +62,9 @@ class LedgerTestKit {
     /** Loans (slice F). */
     val loanRepository = InMemoryLoanRepository(store)
 
+    /** Goals (slice G). */
+    val goalRepository = InMemoryGoalRepository(store)
+
     /** The budgets a transaction may be assigned to; declare each one a test uses (plan BD14). */
     val assignableBudgets = InMemoryAssignableBudgets()
 
@@ -85,6 +91,15 @@ class LedgerTestKit {
 
     /** The loan list and a loan's detail, with progress: reads only. */
     val loanOverview = LoanOverview(store, loanRepository, transactionRepository)
+
+    /** Goals: create, edit, archive, unarchive, delete, restore and get. */
+    val goals = GoalService(store, writer, goalRepository, ids)
+
+    /** Links a transaction to a goal as a contribution, and unlinks it. */
+    val goalLinks = GoalLinks(store, writer, transactionRepository, goalRepository)
+
+    /** The goal lists and a goal's detail, with progress: reads only. */
+    val goalOverview = GoalOverview(store, goalRepository, transactionRepository)
 
     /** Categories: create, edit, reorder, archive, delete, restore, the picker list and the defaults. */
     val categories = CategoryService(store, writer, categoryRepository, transactionLineRepository, ids)

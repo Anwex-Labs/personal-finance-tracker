@@ -11,7 +11,7 @@ import dev.imagh.pft.app.log.EntityAction
 import dev.imagh.pft.app.log.EntityKind
 import dev.imagh.pft.app.log.LogEvent
 import dev.imagh.pft.app.log.SafeLog
-import dev.imagh.pft.ledger.ids.LoanId
+import dev.imagh.pft.ledger.ids.GoalId
 import dev.imagh.pft.ledger.ids.TransactionId
 import dev.imagh.pft.ledger.validation.LedgerError
 import kotlinx.coroutines.CancellationException
@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Clock
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 
@@ -40,8 +41,11 @@ import java.time.ZoneOffset
  * @property failedAction the action that failed unexpectedly (a fixed message is shown), or null.
  * @property loanFact the "Loan" fact (an EMI of a loan, or converted into one), or null when there is no link.
  * @property loanChoices the open loans Link and Convert offer; empty when the transaction offers neither.
- * @property refusal the string resource of a fixed message about a loan action core refused because the screen was
- *   stale (the loan is gone, the transaction is already linked, or it is not an expense), or null.
+ * @property goalFact the "Goal" fact, or null when the transaction counts towards no goal.
+ * @property goalChoices the active goals Add to goal offers; empty when the transaction does not offer it.
+ * @property refusal the string resource of a fixed message about a loan or goal action core refused because the
+ *   screen was stale (the loan or goal is gone, the goal is archived, the transaction is already linked, or it is not
+ *   an expense), or null.
  * @property deleted the id that was deleted: the screen leaves and hands it to the screen it returns to, which
  *   offers Undo. Set once, after the write.
  */
@@ -57,13 +61,15 @@ internal data class TransactionDetailUiState(
     val deleted: String? = null,
     val loanFact: LoanFact? = null,
     val loanChoices: List<LoanChoice> = emptyList(),
+    val goalFact: GoalFact? = null,
+    val goalChoices: List<GoalChoice> = emptyList(),
     @StringRes val refusal: Int? = null,
 )
 
 /**
  * One transaction's detail (slice C D10): its facts, items and history, and the things to do with it: Delete (with
- * Undo, offered by the screen it returns to), Mark verified, (through navigation) Edit and Split, and, for an expense,
- * the loan actions (F7a).
+ * Undo, offered by the screen it returns to), Mark verified, (through navigation) Edit and Split, for an expense the
+ * loan actions (F7a), and the goal actions (G6b).
  * It reads through [DetailStore] only: core services and the audit trail, nothing else.
  *
  * - **The id is untrusted text** (a navigation argument): a missing, blank, unknown or deleted one ends in
@@ -75,18 +81,24 @@ internal data class TransactionDetailUiState(
  *   the screen can leave; it is audited by core. A transaction already gone ends in not-found.
  * - **Mark verified** is offered only for an unverified expense or income ([TransactionDetail.canVerify]); anywhere
  *   else it does nothing. It is audited by core.
- * - **Loan actions (F7a).** [linkToLoan], [convertToEmi] and [unlinkFromLoan] go through `LoanLinks` (the only writer
- *   of a transaction's loan fields), each one audited update, and only when [TransactionDetail.loanActions] offers it
- *   (an income, a transfer leg or an already linked expense is ignored; Unlink of an unlinked one is core's no-op).
+ * - **Loan actions (F7a).** [link] (a [DetailLink.Loan]: Link or Convert) and [unlink] ([LinkKind.LOAN]) go through
+ *   `LoanLinks` (the only writer of a transaction's loan fields), each one audited update. A link is made only when
+ *   [TransactionDetail.loanActions] offers its action (an income, a transfer leg or an already linked expense is
+ *   ignored); Unlink of an unlinked one is core's no-op.
  *   The loan id is the picker's choice but is still untrusted text: core judges it. What core refuses because the
  *   screen is stale is **an answer, not a failure**: nothing is logged, and [TransactionDetailUiState.refusal] holds
  *   its fixed message (the loan is gone, "Unlink it from its loan first", "Only an expense can be linked to a loan");
  *   the screen then reads again.
+ * - **Goal actions (G6b).** [link] (a [DetailLink.Goal]) and [unlink] ([LinkKind.GOAL]) go through `GoalLinks` (the
+ *   only writer of a transaction's goal link), gated by [TransactionDetail.goalActions]; a transfer's link is written
+ *   on its incoming leg. The goal id is untrusted text that core judges. A goal that is gone or archived, a purchase
+ *   converted meanwhile, and a Convert of a purchase made a contribution meanwhile are answers like the loan ones.
+ *   [restoreGoal] is the Undo of a goal deleted from a detail opened from here.
  * - **Failures.** An unexpected exception leaves the screen as it was, sets [TransactionDetailUiState.failedAction]
  *   (a fixed message) and logs one enum-only `entity_action_failed kind=TRANSACTION` line; a cancellation is
  *   rethrown. No id, title, note or amount is ever logged or shown in an error.
  *
- * @param store reads the transaction and writes the two actions.
+ * @param store reads the transaction and writes the actions.
  * @param clock gives the clock for each read: its zone formats the history's times.
  * @param rawId the route's id, untrusted.
  */
@@ -132,34 +144,55 @@ internal class TransactionDetailViewModel(
         }
 
     /**
-     * Makes the expense an EMI of loan [loanId] (untrusted text, judged by core), if it offers
-     * [EntityAction.LINK_LOAN]; otherwise nothing happens. Main thread only.
+     * Makes the link [target] describes (its id is untrusted text, judged by core), if the transaction offers its
+     * action; otherwise nothing happens. Main thread only.
      */
-    fun linkToLoan(loanId: String) =
-        perform(EntityAction.LINK_LOAN, { EntityAction.LINK_LOAN in it.loanActions }) { id ->
-            store.link(id, LoanId(loanId))
+    fun link(target: DetailLink) =
+        perform(target.action, { target.action in it.loanActions + it.goalActions }) { id ->
+            store.link(id, target)
             refresh()
         }
 
     /**
-     * Marks the expense as converted into loan [loanId] (untrusted text, judged by core), if it offers
-     * [EntityAction.CONVERT]; otherwise nothing happens. Main thread only.
+     * Clears the transaction's link of [kind] (for a loan, an EMI's or a conversion's). Not gated by
+     * [TransactionDetail.loanActions] or [TransactionDetail.goalActions]: core's unlink of a transaction with no link
+     * writes nothing, so a stale or stray call is harmless. Main thread only.
      */
-    fun convertToEmi(loanId: String) =
-        perform(EntityAction.CONVERT, { EntityAction.CONVERT in it.loanActions }) { id ->
-            store.convert(id, LoanId(loanId))
+    fun unlink(kind: LinkKind) =
+        perform(kind.action) { id ->
+            store.unlink(id, kind)
             refresh()
         }
 
     /**
-     * Clears the transaction's loan link, an EMI's or a conversion's. Not gated by [TransactionDetail.loanActions]:
-     * core's unlink of a transaction with no link writes nothing, so a stale or stray call is harmless.
+     * Brings the goal [raw] back: the Undo of a delete made on the goal's detail opened from here, which pops to
+     * this screen with the id. [raw] is untrusted text (it crossed navigation): a blank one restores nothing. An
+     * audited restore, then the screen reads again. A refusal of core (the goal is unknown, or another goal has
+     * taken its name since) is a stale Undo, not an error; any other exception shows
+     * [TransactionDetailUiState.failedAction] ([EntityAction.RESTORE]) and logs one enum-only event. Main thread
+     * only.
      */
-    fun unlinkFromLoan() =
-        perform(EntityAction.UNLINK_LOAN) { id ->
-            store.unlink(id)
-            refresh()
+    fun restoreGoal(raw: String) {
+        if (raw.isBlank()) return
+        viewModelScope.launch {
+            serial.withLock {
+                try {
+                    store.restoreGoal(GoalId(raw))
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: LedgerError) {
+                    // Nothing was written and the read below shows the truth.
+                } catch (_: Exception) {
+                    // Deliberately broad: the restore is one audited transaction so nothing partial exists. The
+                    // exception is dropped on purpose (SEC-5).
+                    SafeLog.event(LogEvent.EntityActionFailed(EntityKind.GOAL, EntityAction.RESTORE))
+                    mutableState.update { it.copy(failedAction = EntityAction.RESTORE) }
+                    return@withLock
+                }
+                refresh()
+            }
         }
+    }
 
     /** The screen showed the failure message or the refusal message. */
     fun failureShown() = mutableState.update { it.copy(failedAction = null, refusal = null) }
@@ -211,8 +244,9 @@ internal class TransactionDetailViewModel(
     }
 
     private suspend fun refresh() {
-        val zone = clock().zone
-        val read = rawId?.let { store.read(it) }
+        val now = clock()
+        val zone = now.zone
+        val read = rawId?.let { store.read(it, LocalDate.now(now)) }
         mutableState.update {
             if (read == null) {
                 it.copy(
@@ -221,6 +255,8 @@ internal class TransactionDetailViewModel(
                     detail = null,
                     loanFact = null,
                     loanChoices = emptyList(),
+                    goalFact = null,
+                    goalChoices = emptyList(),
                     busy = false,
                     zone = zone,
                 )
@@ -233,6 +269,8 @@ internal class TransactionDetailViewModel(
                     history = read.history,
                     loanFact = read.loanFact,
                     loanChoices = read.loanChoices,
+                    goalFact = read.goalFact,
+                    goalChoices = read.goalChoices,
                     busy = false,
                     zone = zone,
                 )
@@ -266,7 +304,10 @@ internal class TransactionDetailViewModel(
                                 services.recordNames,
                                 services.budgetNames,
                             ),
-                            DetailLoans(services.loanLinks, services.loans, services.loanOverview),
+                            DetailLinks(
+                                DetailLoans(services.loanLinks, services.loans, services.loanOverview),
+                                DetailGoals(services.goalLinks, services.goals, services.goalOverview),
+                            ),
                         )
                     TransactionDetailViewModel(store, clock, rawId)
                 }

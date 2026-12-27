@@ -24,6 +24,7 @@
     <string name="money_budget_under">Under budget</string>
     <string name="money_budget_near_limit">Budget near its limit</string>
     <string name="money_budget_over">Over budget</string>
+    <string name="money_saved">Saved</string>
     <!-- Transaction rows and day groups (TransactionRow, DayGroup): the review and converted chips and the day headers. -->
     <string name="transaction_needs_review">Needs review</string>
     <string name="transaction_converted_to_emi">Converted to EMI</string>
@@ -318,10 +319,18 @@
     <string name="entity_failed_link_loan">Couldn\'t link it to the loan. Try again.</string>
     <string name="entity_failed_unlink_loan">Couldn\'t unlink it from the loan. Try again.</string>
     <string name="entity_failed_convert">Couldn\'t convert it to an EMI. Try again.</string>
+    <string name="entity_failed_link_goal">Couldn\'t add it to the goal. Try again.</string>
+    <string name="entity_failed_unlink_goal">Couldn\'t remove it from the goal. Try again.</string>
     <!-- What a loan action on the transaction detail says when its refusal is about the loan or the link (F7a). -->
     <string name="error_loan_linked">Unlink it from its loan first</string>
     <string name="error_not_linkable">Only an expense can be linked to a loan</string>
     <string name="transaction_loan_gone">That loan no longer exists</string>
+    <string name="error_goal_linked">Remove it from its goal first</string>
+    <string name="transaction_goal_archived">That goal is archived</string>
+    <string name="transaction_detail_goal">Goal</string>
+    <string name="transaction_goal_deleted">deleted goal</string>
+    <string name="transaction_goal_add">Add to goal</string>
+    <string name="transaction_goal_remove">Remove from goal</string>
     <string name="entity_delete_in_use">In use by transactions. Archive it instead.</string>
     <string name="accounts_add">Add account</string>
     <string name="accounts_not_found">That account no longer exists</string>
@@ -470,6 +479,8 @@
     <string name="history_loan_unlinked">Unlinked from loan</string>
     <string name="history_loan_converted">Converted to EMI · %1$s</string>
     <string name="history_loan_conversion_undone">Conversion undone</string>
+    <string name="history_goal_added">Added to goal %1$s</string>
+    <string name="history_goal_removed">Removed from goal</string>
     <!-- Recurring (slice E): the words of a rule's row. "Every month" and "Every 2 weeks" are plurals so the count agrees. -->
     <plurals name="recurring_every_day">
         <item quantity="one">Every day</item>
@@ -743,4 +754,55 @@
     <!-- More: the Loans row and its second line. -->
     <string name="more_loans">Loans</string>
     <string name="more_loans_supporting">EMIs and what is left to pay</string>
+
+    <!-- Goals (slice G): the words of the Goals screen's rows and subtitle. -->
+    <string name="goals_saved_of">%1$s of %2$s</string>
+    <string name="goals_by">by %1$s</string>
+    <string name="goals_percent">%1$d%%</string>
+    <string name="goals_unverified">%1$s unverified</string>
+    <string name="goals_reached">Reached</string>
+    <string name="goals_meter_label">Progress meter</string>
+    <string name="goals_meter_unverified_label">Progress meter, part of it unverified</string>
+    <string name="goals_active_count">%1$d active</string>
+    <string name="goals_none_yet">None yet</string>
+    <string name="goals_title">Goals</string>
+    <string name="goals_add">Add goal</string>
+    <string name="goals_not_found">That goal no longer exists</string>
+    <string name="goal_new_title">New goal</string>
+    <string name="goal_edit_title">Edit goal</string>
+    <string name="goal_name_label">Name</string>
+    <string name="goal_target_label">Target amount</string>
+    <string name="goal_date_label">Target date (optional)</string>
+    <string name="goal_date_not_set">Not set</string>
+    <string name="goal_date_clear">Clear target date</string>
+    <string name="goal_saved_label">Already saved (optional)</string>
+    <string name="goal_saved_hint">Money already set aside before you started tracking</string>
+    <string name="goals_empty">No goals yet</string>
+    <string name="goals_empty_detail">Set a savings target, then add transactions to it from their detail.</string>
+
+    <!-- The goal detail (slice G5c): the header, the line under the meter, the note, the contributions. -->
+    <string name="goal_detail_title">Goal</string>
+    <string name="goal_detail_more_options">More options</string>
+    <string name="goal_detail_contributions">Contributions</string>
+    <string name="goals_deleted">Goal deleted</string>
+    <string name="goal_detail_of">of %1$s</string>
+    <string name="goal_detail_to_go">%1$s to go</string>
+    <string name="goal_detail_a_month">%1$s a month</string>
+    <string name="goal_detail_date_passed">Target date passed</string>
+    <string name="goal_detail_saved_before">Includes %1$s saved before tracking</string>
+    <string name="goal_detail_earlier">and %1$d earlier</string>
+    <string name="goal_detail_archived">Archived</string>
+    <string name="goal_detail_empty">Add a transaction to this goal from its detail</string>
+    <string name="goal_detail_history">History</string>
+
+    <!-- A goal's history (slice G5d): the titles and field labels no other history already has. -->
+    <string name="goal_history_archived">Archived</string>
+    <string name="goal_history_unarchived">Unarchived</string>
+    <string name="goal_history_target">Target</string>
+    <string name="goal_history_target_date">Target date</string>
+    <string name="goal_history_saved">Already saved</string>
+
+    <!-- More: the Goals row and its second line. -->
+    <string name="more_goals">Goals</string>
+    <string name="more_goals_supporting">Savings targets</string>
 </resources>

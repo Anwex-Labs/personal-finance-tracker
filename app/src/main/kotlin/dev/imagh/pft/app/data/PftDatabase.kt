@@ -18,6 +18,8 @@ import dev.imagh.pft.app.data.budget.BudgetTagEntity
 import dev.imagh.pft.app.data.budget.BudgetTransactionEntity
 import dev.imagh.pft.app.data.category.CategoryDao
 import dev.imagh.pft.app.data.category.CategoryEntity
+import dev.imagh.pft.app.data.goal.GoalDao
+import dev.imagh.pft.app.data.goal.GoalEntity
 import dev.imagh.pft.app.data.identity.DeviceEntity
 import dev.imagh.pft.app.data.identity.IdentityDao
 import dev.imagh.pft.app.data.identity.UserProfileEntity
@@ -50,7 +52,8 @@ import dev.imagh.pft.app.data.transaction.TransactionQueryDao
  * (slice D3), version 8 adds `recurring_rule`, `recurring_rule_tag` and `recurring_occurrence` (slice E3) and
  * version 9 adds `loan` and the loan link columns of `ledger_transaction` and `recurring_rule` (slice F2) and
  * version 10 adds `recurring_rule.anchor_day`, the real day of a loan's EMI rule whose start was clamped to a short
- * month's last day (slice F5d); each later slice adds its tables through its own migration and a migration test.
+ * month's last day (slice F5d) and version 11 adds `goal` and the goal link column of `ledger_transaction` (slice
+ * G2); each later slice adds its tables through its own migration and a migration test.
  *
  * Schemas are exported to `app/schemas/` and committed. **Build it only with [create]** (production
  * and tests alike), which is `internal` to the app module: the only production caller is
@@ -83,18 +86,19 @@ import dev.imagh.pft.app.data.transaction.TransactionQueryDao
         RecurringRuleTagEntity::class,
         RecurringOccurrenceEntity::class,
         LoanEntity::class,
+        GoalEntity::class,
     ],
     version = PftDatabase.VERSION,
     exportSchema = true,
 )
-// A Room @Database declares one abstract DAO accessor per DAO; with budgets (v7) that is 11, past
-// detekt's per-class function cap. This is a framework requirement, not a design smell: each accessor is
+// A Room @Database declares one abstract DAO accessor per DAO; with budgets (v7) that was already past
+// detekt's per-class function cap (11). This is a framework requirement, not a design smell: each accessor is
 // a one-line binding with no logic, so the rule is suppressed here (as Migrations suppresses MagicNumber).
 @Suppress("TooManyFunctions")
 abstract class PftDatabase : RoomDatabase() {
     companion object {
         /** The current schema version; bump it with a migration in [Migrations] and a migration test. */
-        const val VERSION = 10
+        const val VERSION = 11
 
         /** The database file name. */
         const val NAME = "pft.db"
@@ -175,4 +179,7 @@ abstract class PftDatabase : RoomDatabase() {
 
     /** Loans (schema v9). */
     abstract fun loanDao(): LoanDao
+
+    /** Goals (schema v11). */
+    abstract fun goalDao(): GoalDao
 }

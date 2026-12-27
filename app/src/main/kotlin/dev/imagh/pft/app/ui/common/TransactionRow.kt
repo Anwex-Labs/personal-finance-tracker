@@ -66,6 +66,9 @@ private const val META_SEPARATOR = " · "
  * @property onClick what tapping the row does, or null for a row that is not tappable.
  * @property sharedKey the shared-element key pairing this row with the screen it opens (its detail), or null for
  *   none; see `sharedContainer`. It is only a name, never shown or spoken.
+ * @property date the day the transaction happened ("Dec 5"), for a list that has no day headings (a goal's
+ *   contributions): the first part of the meta line, spoken once, after the title. The meta then wraps instead of
+ *   being cut, so the account is still read in full. Null (a list grouped by day) leaves the row as it is.
  * @throws IllegalArgumentException if [semantic] is not an expense, an income or a transfer,
  *   [amount] is negative or [partOf] is blank.
  */
@@ -84,6 +87,7 @@ data class TransactionRowModel(
     val partOf: String? = null,
     val onClick: (() -> Unit)? = null,
     val sharedKey: String? = null,
+    val date: String? = null,
 ) {
     init {
         require(partOf == null || partOf.isNotBlank()) { "a counted-part text is never blank" }
@@ -103,18 +107,19 @@ data class TransactionRowModel(
  * line. It draws no background of its own: put it in a
  * [GroupedSection] row, which is what [DayGroup] does.
  *
- * Named consumers: Home's recent transactions, the Transactions tab, search results, budget detail
- * and loan detail.
+ * Named consumers: Home's recent transactions, the Transactions tab, search results, budget detail,
+ * loan detail and goal detail.
  *
  * **Accessibility.** The row is one node. With an [TransactionRowModel.onClick] it is a button, at
- * least 56dp tall, and either way it speaks one description: the title, the category, the account, the
- * tags, the amount ("Expense, ₹486.00") and the chip(s) once each, in that order. The tile is decorative
- * (`CategoryGlyph(name = null)`): the meta already names the category. Nothing is colour-only: the
+ * least 56dp tall, and either way it speaks one description: the title, the date (only on a dated row), the
+ * category, the account, the tags, the amount ("Expense, ₹486.00") and the chip(s) once each, in that order. The tile
+ * is decorative (`CategoryGlyph(name = null)`): the meta already names the category. Nothing is colour-only: the
  * amount carries its sign and direction, and the review state and every tag are words.
  *
  * **Text fit.** Below a font scale of [STACK_FONT_SCALE] the meta line is one line, cut with an ellipsis
  * if the amount leaves it too little room (a heavier sans made "Income · Everyday" wrap and grow the
- * row, K9), except a row that says "Converted to EMI" in its meta, which wraps so those words are always seen;
+ * row, K9), except a row that says "Converted to EMI" in its meta or one that carries a date, which wrap so that
+ * those words and the account are always seen;
  * nothing is lost to a screen reader, whose description always carries the whole meta. The
  * title always wraps and never truncates. From [STACK_FONT_SCALE] the amount moves under the tile and
  * the text and takes the row's whole width, and then the meta wraps whole too. Tag chips wrap onto
@@ -163,7 +168,8 @@ fun TransactionRow(
 }
 
 /**
- * What a screen reader says for the row: the title, the category, the account, each tag, the amount
+ * What a screen reader says for the row: the title, the date if the row has one, the category, the account, each tag,
+ * the amount
  * with its direction ("Expense, ₹486.00"), the counted-part words when there are any, the review chip's
  * words and the converted words, once each, in that order. The converted words are spoken whether they are
  * drawn as the chip or in the meta line: the node speaks them from here alone, never from the drawn text.
@@ -173,7 +179,7 @@ private fun spokenRow(model: TransactionRowModel): String {
     val review = stringResource(R.string.transaction_needs_review)
     val converted = stringResource(R.string.transaction_converted_to_emi)
     val amount = spokenAmount(model.semantic, model.amount, PaiseFormat.format(model.amount))
-    val parts = listOfNotNull(model.title, model.category, model.account) + model.tags + amount
+    val parts = listOfNotNull(model.title, model.date, model.category, model.account) + model.tags + amount
     val after =
         listOfNotNull(
             model.partOf,
@@ -199,11 +205,12 @@ private fun RowText(
     val inMeta = model.convertedToEmi && model.needsReview
     val converted = stringResource(R.string.transaction_converted_to_emi).takeIf { inMeta }
     Text(
-        listOfNotNull(model.category, model.account, model.partOf, converted).joinToString(META_SEPARATOR),
+        listOfNotNull(model.date, model.category, model.account, model.partOf, converted)
+            .joinToString(META_SEPARATOR),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodySmall,
         // The words in the meta are the only place that says the purchase was converted, so they are never cut.
-        maxLines = if (singleLineMeta && !inMeta) 1 else Int.MAX_VALUE,
+        maxLines = if (singleLineMeta && !inMeta && model.date == null) 1 else Int.MAX_VALUE,
         overflow = TextOverflow.Ellipsis,
     )
     if (model.tags.isNotEmpty()) TagChips(model.tags, Modifier.padding(top = PftTheme.spacing.xs))

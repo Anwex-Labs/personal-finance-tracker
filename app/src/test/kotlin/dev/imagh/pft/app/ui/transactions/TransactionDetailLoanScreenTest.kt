@@ -9,12 +9,13 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.espresso.Espresso
 import dev.imagh.pft.app.ui.HostedComposeRule
+import dev.imagh.pft.app.ui.loans.LoanPick
 import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.app.ui.theme.ThemePrefs
 import dev.imagh.pft.ledger.ids.LoanId
@@ -55,8 +56,16 @@ class TransactionDetailLoanScreenTest {
             loans =
                 DetailLoanActions(
                     onOpenLoan = { opened += it },
-                    onLink = { linked += it },
-                    onConvert = { converted += it },
+                    onLink = { link ->
+                        when (link) {
+                            is DetailLink.Loan ->
+                                when (link.pick) {
+                                    LoanPick.Link -> linked += link.id
+                                    LoanPick.Convert -> converted += link.id
+                                }
+                            is DetailLink.Goal -> Unit
+                        }
+                    },
                     onUnlink = { unlinks++ },
                     onNewLoan = { newLoans++ },
                 ),
@@ -107,8 +116,6 @@ class TransactionDetailLoanScreenTest {
     }
 
     private fun exists(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
-
-    private fun hasMenu() = compose.onAllNodesWithContentDescription("More options").fetchSemanticsNodes().isNotEmpty()
 
     private fun openMenu() {
         compose.onNodeWithContentDescription("More options").performClick()
@@ -202,14 +209,22 @@ class TransactionDetailLoanScreenTest {
     }
 
     @Test
-    fun `an income and a transfer have no overflow at all`() {
+    fun `an income and a transfer offer no loan action in the overflow`() {
         show(stateOf(detailOf(TransactionType.INCOME)))
-        hasMenu() shouldBe false
+        openMenu()
+        // The menu is open (it offers the goal, slice G6b) and holds nothing about loans.
+        compose.onNodeWithText("Add to goal").assertIsDisplayed()
+        exists("Link to a loan") shouldBe false
+        exists("Converted to EMI") shouldBe false
+        Espresso.pressBack()
+        compose.waitForIdle()
 
         val transfer = EntryFixtures.transfer(title = null)
         update(stateOf(TransactionDetail(transfer.outgoing, listOf(EntryFixtures.line("t-out")), transfer.incoming)))
-        compose.onNodeWithText("Edit").assertIsDisplayed()
-        hasMenu() shouldBe false
+        openMenu()
+        compose.onNodeWithText("Add to goal").assertIsDisplayed()
+        exists("Link to a loan") shouldBe false
+        exists("Converted to EMI") shouldBe false
     }
 
     @Test
@@ -241,7 +256,7 @@ class TransactionDetailLoanScreenTest {
     }
 
     @Test
-    fun `Converted to EMI opens the picker with a new loan row, and a pick hands the id to onConvert`() {
+    fun `Converted to EMI opens the picker with a new loan row, and a pick is handed on as a convert link`() {
         show(unlinked)
         openMenu()
 
@@ -284,6 +299,27 @@ class TransactionDetailLoanScreenTest {
         exists("Which loan is this an EMI of?") shouldBe true
 
         update(emi)
+
+        exists("Which loan is this an EMI of?") shouldBe false
+    }
+
+    @Test
+    fun `a pick whose write lands before the sheet slid out does not bring the loan picker back later`() {
+        show(unlinked)
+        openMenu()
+        compose.onNodeWithText("Link to a loan").performClick()
+        compose.waitForIdle()
+
+        // The state changes on the frame after the tap, long before the sheet could have slid out.
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("Car loan").performClick()
+        compose.runOnUiThread { state = stateOf(detailOf(loan = "l-car")) }
+        compose.mainClock.advanceTimeByFrame()
+        compose.waitForIdle()
+        exists("Which loan is this an EMI of?") shouldBe false
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        update(unlinked)
 
         exists("Which loan is this an EMI of?") shouldBe false
     }

@@ -9,8 +9,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import dev.imagh.pft.app.ui.common.UndoDeleteSnackbar
 
 /**
- * What a detail left for the list underneath it (the Recurring list for a rule's detail, the Loans list for a loan's),
- * as snackbars on [snackbars]; it draws nothing itself. The two lists say the same things in their own fixed words.
+ * What a detail left for the screen underneath it (the Recurring list for a rule's detail, the Loans list for a
+ * loan's, the Goals list or a transaction's detail for a goal's), as snackbars on [snackbars]; it draws nothing
+ * itself. Each screen says the same things in its own fixed words.
  *
  * - **Not found.** While [Returned.notFound] holds, [notFoundText] is shown once, then [Returned.onNotFoundShown]
  *   clears the flag.

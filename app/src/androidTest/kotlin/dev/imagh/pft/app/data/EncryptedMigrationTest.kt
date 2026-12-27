@@ -206,6 +206,43 @@ class EncryptedMigrationTest {
         }
     }
 
+    @Test
+    fun theMigratedEncryptedDatabaseHasTheGoalTableAndItsLinkColumnEnforced() {
+        // v11 (slice G) adds `goal` and `ledger_transaction.goal_id` (`ALTER TABLE ... ADD COLUMN ... REFERENCES`):
+        // SQLCipher's engine must accept it on a migrated database and enforce the key.
+        createEncryptedV1()
+
+        val sqlite = open().openHelper.writableDatabase
+
+        fun columns(table: String) =
+            sqlite.query("SELECT name FROM pragma_table_info(?)", arrayOf(table)).use { c ->
+                generateSequence { if (c.moveToNext()) c.getString(0) else null }.toSet()
+            }
+        assertTrue(columns("goal").containsAll(setOf("name", "target_amount", "target_date", "saved_before_tracking")))
+        assertTrue(columns("ledger_transaction").contains("goal_id"))
+        sqlite.execSQL(
+            "INSERT INTO account (id, created_at, updated_at, created_by_user_id, created_on_device_id, name, " +
+                "type, currency, opening_balance) VALUES ('a1', 1, 1, 'u1', 'd1', 'Cash', 'CASH', 'INR', 0)",
+        )
+        sqlite.execSQL(
+            "INSERT INTO goal (id, created_at, updated_at, created_by_user_id, created_on_device_id, name, " +
+                "target_amount, saved_before_tracking) VALUES ('g1', 1, 1, 'u1', 'd1', 'Trip', 100000, 0)",
+        )
+
+        fun insert(
+            id: String,
+            goalId: String,
+        ) = sqlite.execSQL(
+            "INSERT INTO ledger_transaction (id, created_at, updated_at, created_by_user_id, " +
+                "created_on_device_id, type, direction, amount, occurred_at, account_id, state, source, goal_id) " +
+                "VALUES (?, 1, 1, 'u1', 'd1', 'EXPENSE', 'OUT', 500, 1, 'a1', 'VERIFIED', 'MANUAL', ?)",
+            arrayOf(id, goalId),
+        )
+
+        insert("t1", "g1")
+        assertThrows(SQLiteException::class.java) { insert("t2", "no-such-goal") }
+    }
+
     private companion object {
         const val TEST_ALIAS = "pft_test_encrypted_migration_kek"
         const val SCHEMA_V1 = "dev.imagh.pft.app.data.PftDatabase/1.json"

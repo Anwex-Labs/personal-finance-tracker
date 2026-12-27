@@ -42,6 +42,9 @@ private const val LOAN_KEY = "loan_id"
 /** The audit column that holds the loan a purchase was converted into (slice F). */
 private const val CONVERTED_KEY = "neutralised_by_loan_id"
 
+/** The audit column that holds the goal a transaction counts towards (slice G). */
+private const val GOAL_KEY = "goal_id"
+
 /**
  * What of a transaction history shows, **in this order** (never the order an audit row happened to store its fields
  * in). The rest of a row (`direction`, `source`, the message and group facts) is bookkeeping, not for the user.
@@ -85,7 +88,10 @@ private val ITEM_COLUMNS =
  *   name without regard to case.
  * - **Transfers.** With [toHistory]'s `incoming` leg id, the outgoing leg's rows carry the history ("From account")
  *   and the incoming leg adds only its own account change ("To account"): everything else on it repeats the
- *   outgoing leg's row and would show every action twice.
+ *   outgoing leg's row and would show every action twice. Its goal change is shown too, because a transfer's goal
+ *   is on the incoming leg only (slice G, GD4).
+ * - **Goals.** A changed `goal_id` reads "Added to goal X" (a move included) or "Removed from goal", after the loan
+ *   lines.
  *
  * Nothing is logged.
  */
@@ -100,9 +106,11 @@ internal object TransactionHistoryMapper {
         val tags = mutableSetOf<String>()
         val budgets = mutableSetOf<String>()
         val loans = mutableSetOf<String>()
+        val goals = mutableSetOf<String>()
         entries.forEach { entry ->
             entry.changes.valuesOf(LOAN_KEY).let(loans::addAll)
             entry.changes.valuesOf(CONVERTED_KEY).let(loans::addAll)
+            entry.changes.valuesOf(GOAL_KEY).let(goals::addAll)
             entry.changes.valuesOf(ACCOUNT_KEY).let(accounts::addAll)
             entry.changes.valuesOf("category_id").let(categories::addAll)
             entry.changes
@@ -122,6 +130,7 @@ internal object TransactionHistoryMapper {
             devices = entries.map { it.deviceId }.toSet(),
             budgets = budgets,
             loans = loans,
+            goals = goals,
         )
     }
 
@@ -180,19 +189,25 @@ private class Rendering(
             AuditAction.DELETE -> Shown(texts.titles.deleted, emptyList())
             AuditAction.RESTORE -> Shown(texts.titles.restored, emptyList())
             AuditAction.UPDATE -> {
-                // The shown columns that changed, then the loan link and the conversion; nothing at all is no entry.
-                val lines = changed(row, TRANSACTION_COLUMNS) { it.label() }.orEmpty() + values.loanLines(row.changes)
+                // The shown columns that changed, then the loan link, the conversion and the goal; nothing at all is
+                // no entry.
+                val lines =
+                    changed(row, TRANSACTION_COLUMNS) { it.label() }.orEmpty() +
+                        values.loanLines(row.changes) +
+                        values.goalLines(row.changes)
                 if (lines.isEmpty()) null else Shown(texts.titles.edited, lines)
             }
             AuditAction.ARCHIVE, AuditAction.UNARCHIVE -> null
         }
 
-    /** The incoming leg of a transfer: only its own account change, labelled "To account". */
+    /** The incoming leg of a transfer: only its own account change, labelled "To account", and its goal change. */
     private fun incomingLeg(row: AuditEntry): Shown? {
         if (row.action != AuditAction.UPDATE) return null
         val account = TRANSACTION_COLUMNS.single { it.key == ACCOUNT_KEY }
-        return changed(row, listOf(account)) { texts.changes.field(HistoryField.TO_ACCOUNT) }
-            ?.let { Shown(texts.titles.edited, it) }
+        val lines =
+            changed(row, listOf(account)) { texts.changes.field(HistoryField.TO_ACCOUNT) }.orEmpty() +
+                values.goalLines(row.changes)
+        return if (lines.isEmpty()) null else Shown(texts.titles.edited, lines)
     }
 
     private fun item(row: AuditEntry): Shown? {
@@ -285,10 +300,19 @@ private class ValueRendering(
     fun loanLines(changes: Map<String, FieldChange>): List<String> =
         listOfNotNull(
             changes[LOAN_KEY]?.let { change ->
-                change.new?.let { texts.loans.linked(named(names.loans, it)) } ?: texts.loans.unlinked
+                change.new?.let { texts.links.loans.linked(named(names.loans, it)) } ?: texts.links.loans.unlinked
             },
             changes[CONVERTED_KEY]?.let { change ->
-                change.new?.let { texts.loans.converted(named(names.loans, it)) } ?: texts.loans.conversionUndone
+                change.new?.let { texts.links.loans.converted(named(names.loans, it)) }
+                    ?: texts.links.loans.conversionUndone
+            },
+        )
+
+    /** "Added to goal X" or "Removed from goal" for a changed `goal_id`; none for a row that did not change it. */
+    fun goalLines(changes: Map<String, FieldChange>): List<String> =
+        listOfNotNull(
+            changes[GOAL_KEY]?.let { change ->
+                change.new?.let { texts.links.goals.added(named(names.goals, it)) } ?: texts.links.goals.removed
             },
         )
 

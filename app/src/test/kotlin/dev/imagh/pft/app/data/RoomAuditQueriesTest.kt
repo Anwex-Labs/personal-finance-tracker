@@ -13,8 +13,12 @@ import dev.imagh.pft.budget.period.PeriodType
 import dev.imagh.pft.ledger.audit.AuditAction
 import dev.imagh.pft.ledger.audit.AuditEntry
 import dev.imagh.pft.ledger.audit.AuditSource
+import dev.imagh.pft.ledger.goal.Goal
+import dev.imagh.pft.ledger.goal.GoalDraft
+import dev.imagh.pft.ledger.goal.GoalEdit
 import dev.imagh.pft.ledger.ids.AuditEntryId
 import dev.imagh.pft.ledger.ids.BudgetId
+import dev.imagh.pft.ledger.ids.GoalId
 import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.RecurringRuleId
 import dev.imagh.pft.ledger.loan.Loan
@@ -44,7 +48,8 @@ import java.time.LocalDate
  * `AuditQueries.forBudget` through the real stack (slice D D4e): a budget's own entries and those of all its limit
  * revisions, oldest first with a total order, and nothing from another budget or another kind of record; and
  * `AuditQueries.forRecurringRule` (slice E E4e): a rule's own entries and its occurrences', the same way; and
- * `AuditQueries.forLoan` (slice F F6d): a loan's own entries, the same way.
+ * `AuditQueries.forLoan` (slice F F6d): a loan's own entries, the same way; and `AuditQueries.forGoal` (slice G
+ * G5d): a goal's own entries, the same way.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -379,5 +384,77 @@ class RoomAuditQueriesTest {
             loanTrail(home.meta.id.value).map { it.id } shouldContainExactly own.map { it.id }
             own.map { it.action } shouldContainExactly listOf(AuditAction.CREATE)
             loanTrail("no-such-loan") shouldContainExactly emptyList()
+        }
+
+    private suspend fun goal(name: String): Goal = kit.goals.create(GoalDraft(name, Paise(1_00_000_00)))
+
+    private suspend fun goalTrail(id: String) = kit.auditQueries.forGoal(GoalId(id))
+
+    @Test
+    fun `forGoal returns the goal's entries in time order and none of another goal`() =
+        runSuspending {
+            kit.initialise()
+            val fund = goal("Emergency fund")
+            val other = goal("Holiday")
+            kit.clock.advance(Duration.ofMinutes(1))
+            kit.goals.edit(fund.meta.id, GoalEdit("Emergency fund", Paise(1_50_000_00), null, Paise.ZERO))
+            kit.clock.advance(Duration.ofMinutes(1))
+            // Another goal's change lands between this goal's edit and its archive, so the goal's rows are not
+            // contiguous in the store.
+            kit.goals.archive(other.meta.id)
+            kit.clock.advance(Duration.ofMinutes(1))
+            kit.goals.archive(fund.meta.id)
+            kit.clock.advance(Duration.ofMinutes(1))
+            kit.goals.unarchive(fund.meta.id)
+
+            val trail = goalTrail(fund.meta.id.value)
+
+            trail.map { it.entityType to it.action } shouldContainExactly
+                listOf(
+                    "goal" to AuditAction.CREATE,
+                    "goal" to AuditAction.UPDATE,
+                    "goal" to AuditAction.ARCHIVE,
+                    "goal" to AuditAction.UNARCHIVE,
+                )
+            trail.map { it.at } shouldContainExactly trail.map { it.at }.sorted()
+            trail.map { it.entityId }.toSet() shouldBe setOf(fund.meta.id.value)
+            goalTrail(other.meta.id.value).map { it.action } shouldContainExactly
+                listOf(AuditAction.CREATE, AuditAction.ARCHIVE)
+        }
+
+    @Test
+    fun `forGoal keeps a deleted goal's history and breaks a time tie by the entry id`() =
+        runSuspending {
+            kit.initialise()
+            val fund = goal("Emergency fund")
+            kit.clock.advance(Duration.ofMinutes(1))
+            kit.goals.delete(fund.meta.id)
+
+            goalTrail(fund.meta.id.value).map { it.action } shouldContainExactly
+                listOf(AuditAction.CREATE, AuditAction.DELETE)
+
+            val at = Instant.parse("2030-01-01T00:00:00Z")
+            entry("zz-late-id", "goal", fund.meta.id.value, at)
+            entry("aa-early-id", "goal", fund.meta.id.value, at)
+            entry("mm-older-time", "goal", fund.meta.id.value, at.minusSeconds(1))
+
+            goalTrail(fund.meta.id.value).takeLast(3).map { it.id.value } shouldContainExactly
+                listOf("mm-older-time", "aa-early-id", "zz-late-id")
+        }
+
+    @Test
+    fun `forGoal ignores another kind of record that shares the id, and an unknown goal is empty`() =
+        runSuspending {
+            kit.initialise()
+            val fund = goal("Emergency fund")
+            val own = goalTrail(fund.meta.id.value)
+            val at = Instant.parse("2030-01-01T00:00:00Z")
+            entry("x-category", "category", fund.meta.id.value, at)
+            entry("x-budget", "budget", fund.meta.id.value, at)
+            entry("x-loan", "loan", fund.meta.id.value, at)
+
+            goalTrail(fund.meta.id.value).map { it.id } shouldContainExactly own.map { it.id }
+            own.map { it.action } shouldContainExactly listOf(AuditAction.CREATE)
+            goalTrail("no-such-goal") shouldContainExactly emptyList()
         }
 }

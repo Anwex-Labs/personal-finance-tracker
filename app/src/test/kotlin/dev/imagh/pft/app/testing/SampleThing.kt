@@ -20,6 +20,7 @@ import dev.imagh.pft.app.data.common.EntityMapper
 import dev.imagh.pft.app.data.common.MetaColumns
 import dev.imagh.pft.app.data.common.MetaMapper
 import dev.imagh.pft.app.data.common.RoomEntityRepository
+import dev.imagh.pft.app.data.goal.GoalEntity
 import dev.imagh.pft.app.data.identity.DeviceEntity
 import dev.imagh.pft.app.data.identity.UserProfileEntity
 import dev.imagh.pft.app.data.loan.LoanEntity
@@ -116,6 +117,7 @@ class SampleThingRepository(
         RecurringRuleTagEntity::class,
         RecurringOccurrenceEntity::class,
         LoanEntity::class,
+        GoalEntity::class,
         SampleThingEntity::class,
     ],
     version = 1,

@@ -108,7 +108,8 @@ A small positive remainder floors to zero paise, which is a pace, not null.
 **The rules, in one place.**
 
 - A name is trimmed, 1 to 100 characters, and unique among live budgets ignoring case
-  (`Validation.nameKey`); archived budgets hold their name, deleted ones free it, `restore` checks again.
+  (refused through `Validation.requireNameFree`, shared with goals, which compares by `Validation.nameKey`);
+  archived budgets hold their name, deleted ones free it, `restore` checks again.
 - The limit is positive and at most `LedgerLimits.MAX_AMOUNT`; the threshold is 1 to 10,000 basis points;
   a scope names at most `BudgetLimits.MAX_SCOPE_ITEMS` (50) categories and tags in total.
 - An added category must be live, unarchived and an expense category (`NotFound`, `Deleted`, `Archived`,

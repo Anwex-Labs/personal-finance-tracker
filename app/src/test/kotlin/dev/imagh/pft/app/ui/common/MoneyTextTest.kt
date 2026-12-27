@@ -238,7 +238,35 @@ class MoneyTextTest {
         node().assertContentDescriptionEquals("Over budget, ₹250.00")
     }
 
+    @Test
+    fun `what is saved has no sign and is spoken as Saved, reached or not`() {
+        show(Paise(25_000), MoneySemantic.Saved(reached = false))
+        node().assertTextEquals("₹250.00")
+        node().assertContentDescriptionEquals("Saved, ₹250.00")
+        show(Paise(25_000), MoneySemantic.Saved(reached = true))
+        node().assertTextEquals("₹250.00")
+        node().assertContentDescriptionEquals("Saved, ₹250.00")
+    }
+
     // --- tone colour ------------------------------------------------------------------------
+
+    @Test
+    fun `a saved figure is neutral until the goal is reached, then the money green`() {
+        var positive = Color.Unspecified
+        var neutral = Color.Unspecified
+        compose.setContent {
+            PftTheme(ThemePrefs(dynamicColor = false)) {
+                positive = PftTheme.money.positive
+                neutral = MaterialTheme.colorScheme.onSurface
+                Column {
+                    MoneyText(Paise(100), MoneySemantic.Saved(false), Modifier.testTag("saving"), size = MoneySize.Hero)
+                    MoneyText(Paise(100), MoneySemantic.Saved(true), Modifier.testTag("reached"), size = MoneySize.Hero)
+                }
+            }
+        }
+        assertEquals(neutral, compose.onNodeWithTag("saving").color())
+        assertEquals(positive, compose.onNodeWithTag("reached").color())
+    }
 
     @Test
     fun `an expense is neutral at every size, in a hero, a total and a row`() {

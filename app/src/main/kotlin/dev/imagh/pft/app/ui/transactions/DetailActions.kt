@@ -10,6 +10,7 @@ package dev.imagh.pft.app.ui.transactions
  * @property onDelete deletes the transaction.
  * @property loans what the loan fact, the overflow and the loan picker do (slice F7a); none by default, for a screen
  *   drawn with no loan to reach (a golden), though the screen still draws what the state offers.
+ * @property goals what the goal fact, the overflow and the goal picker do (slice G6b); none by default, as [loans].
  */
 internal class DetailActions(
     val onBack: () -> Unit,
@@ -18,6 +19,7 @@ internal class DetailActions(
     val onVerify: () -> Unit,
     val onDelete: () -> Unit,
     val loans: DetailLoanActions = DetailLoanActions.NONE,
+    val goals: DetailGoalActions = DetailGoalActions.NONE,
 )
 
 /**
@@ -25,20 +27,40 @@ internal class DetailActions(
  * text to the ViewModel, which hands them to core.
  *
  * @property onOpenLoan opens the detail of the loan a transaction is linked to (the fact's tap).
- * @property onLink makes the expense an EMI of the loan the picker chose.
- * @property onConvert marks the purchase as converted into the loan the picker chose.
+ * @property onLink links the expense to the loan the picker chose, as an EMI of it or as the purchase converted into
+ *   it ([DetailLink.Loan]).
  * @property onUnlink clears the loan link.
  * @property onNewLoan opens the loan form, filled in from this purchase.
  */
 internal class DetailLoanActions(
     val onOpenLoan: (String) -> Unit,
-    val onLink: (String) -> Unit,
-    val onConvert: (String) -> Unit,
+    val onLink: (DetailLink) -> Unit,
     val onUnlink: () -> Unit,
     val onNewLoan: () -> Unit,
 ) {
     companion object {
         /** Every action does nothing. */
-        val NONE = DetailLoanActions({}, {}, {}, {}, {})
+        val NONE = DetailLoanActions({}, {}, {}, {})
+    }
+}
+
+/**
+ * What the goal parts of the detail do (slice G6b, plan GD12). The ids are the picker's or the fact's, still untrusted
+ * text to the ViewModel, which hands them to core.
+ *
+ * @property onOpenGoal opens the detail of the goal a transaction counts towards (the fact's tap).
+ * @property onLink makes the transaction count towards the goal the picker chose ([DetailLink.Goal]).
+ * @property onUnlink stops it counting towards its goal.
+ * @property onNewGoal opens the empty goal form.
+ */
+internal class DetailGoalActions(
+    val onOpenGoal: (String) -> Unit,
+    val onLink: (DetailLink) -> Unit,
+    val onUnlink: () -> Unit,
+    val onNewGoal: () -> Unit,
+) {
+    companion object {
+        /** Every action does nothing. */
+        val NONE = DetailGoalActions({}, {}, {}, {})
     }
 }

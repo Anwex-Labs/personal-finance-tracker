@@ -415,6 +415,64 @@ class TransactionHistoryMapperTest {
         refs.loans shouldBe setOf("l-1", "l-2", "l-3")
     }
 
+    // --- Goal links (G6b)
+
+    @Test
+    fun `adding to a goal reads Added to goal with its name, removing reads Removed from goal`() {
+        val shown =
+            map(
+                txn("e1", t1, UPDATE, "goal_id" to (null to "o-fund")),
+                txn("e2", t2, UPDATE, "goal_id" to ("o-fund" to null)),
+            )
+
+        shown.map { it.title to it.changes } shouldBe
+            listOf("Edited" to listOf("Removed from goal"), "Edited" to listOf("Added to goal Emergency fund"))
+    }
+
+    @Test
+    fun `a move to another goal reads as added to the new goal`() {
+        only(txn("e1", t1, UPDATE, "goal_id" to ("o-fund" to "o-car"))).changes shouldBe listOf("Added to goal Car")
+    }
+
+    @Test
+    fun `a goal with no name reads as unknown, never as its id`() {
+        only(txn("e1", t1, UPDATE, "goal_id" to (null to "o-gone"))).changes shouldBe listOf("Added to goal unknown")
+    }
+
+    @Test
+    fun `a goal change comes after the loan change of the same row`() {
+        val shown =
+            only(txn("e1", t1, UPDATE, "goal_id" to (null to "o-car"), "loan_id" to (null to "l-home")))
+
+        shown.changes shouldBe listOf("Linked to loan Home loan", "Added to goal Car")
+    }
+
+    @Test
+    fun `a transfer's goal is read from the incoming leg's own rows`() {
+        val shown =
+            map(
+                txn("e1", t1, UPDATE, "goal_id" to (null to "o-fund"), entityId = IN_LEG),
+                txn("e2", t2, UPDATE, "goal_id" to ("o-fund" to null), entityId = IN_LEG),
+                incoming = IN_LEG,
+            )
+
+        shown.map { it.changes } shouldBe
+            listOf(listOf("Removed from goal"), listOf("Added to goal Emergency fund"))
+    }
+
+    @Test
+    fun `referencedIds lists every goal on both sides of a goal link change`() {
+        val refs =
+            TransactionHistoryMapper.referencedIds(
+                listOf(
+                    txn("e1", t1, UPDATE, "goal_id" to ("o-1" to "o-2")),
+                    txn("e2", t2, UPDATE, "goal_id" to (null to "o-3")),
+                ),
+            )
+
+        refs.goals shouldBe setOf("o-1", "o-2", "o-3")
+    }
+
     // --- Byline, time, order
 
     @Test

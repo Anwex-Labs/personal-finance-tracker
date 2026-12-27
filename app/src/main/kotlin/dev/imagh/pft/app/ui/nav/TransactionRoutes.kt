@@ -7,7 +7,10 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import dev.imagh.pft.app.di.AppServices
+import dev.imagh.pft.app.ui.transactions.DetailGoalNavigation
+import dev.imagh.pft.app.ui.transactions.DetailLinkNavigation
 import dev.imagh.pft.app.ui.transactions.DetailLoanNavigation
+import dev.imagh.pft.app.ui.transactions.DetailReturned
 import dev.imagh.pft.app.ui.transactions.Returned
 import dev.imagh.pft.app.ui.transactions.TransactionDetailNavigation
 import dev.imagh.pft.app.ui.transactions.TransactionDetailRoute
@@ -113,6 +116,8 @@ internal fun NavGraphBuilder.transactionEditRoute(
  * - **Delete** pops after leaving the deleted id as [TRANSACTION_DELETED] on the entry underneath, which offers Undo.
  * - **Loans (slice F7a).** The Loan fact pushes that loan's detail; "New loan from this purchase" pushes the loan form
  *   with `convert=<this transaction's id>`. Both come back here, which reads again on resume.
+ * - **Goals (slice G6b).** The Goal fact pushes that goal's detail and New goal pushes the empty goal form. A goal
+ *   gone or deleted there comes back through [goalReturned], and this screen says so and offers Undo.
  */
 internal fun NavGraphBuilder.transactionDetailRoute(
     navController: NavController,
@@ -150,16 +155,27 @@ internal fun NavGraphBuilder.transactionDetailRoute(
                     navController.previousBackStackEntry?.savedStateHandle?.set(TRANSACTION_DELETED, id)
                     navController.popBackStack()
                 },
-                loans =
-                    DetailLoanNavigation(
-                        onOpenLoan = { navController.navigate(loanDetail(it)) },
-                        onNewLoan = { navController.navigate(loanEdit(convert = it)) },
-                    ),
+                links = detailLinkNavigation(navController),
             ),
-            missing = missing,
+            DetailReturned(transactionMissing = missing, goal = goalReturned(entry)),
         )
     }
 }
+
+/** Where the detail's loan and goal parts go: each pushes the screen it names, and Back returns to the detail. */
+private fun detailLinkNavigation(navController: NavController) =
+    DetailLinkNavigation(
+        loans =
+            DetailLoanNavigation(
+                onOpenLoan = { navController.navigate(loanDetail(it)) },
+                onNewLoan = { navController.navigate(loanEdit(convert = it)) },
+            ),
+        goals =
+            DetailGoalNavigation(
+                onOpenGoal = { navController.navigate(goalDetail(it)) },
+                onNewGoal = { navController.navigate(goalEdit()) },
+            ),
+    )
 
 /**
  * The saved-state flag the transaction form and the detail leave on the entry underneath (the Transactions tab, Home

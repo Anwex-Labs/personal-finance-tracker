@@ -2,6 +2,7 @@ package dev.imagh.pft.ledger.transaction
 
 import dev.imagh.pft.ledger.entity.EntityRepository
 import dev.imagh.pft.ledger.ids.AccountId
+import dev.imagh.pft.ledger.ids.GoalId
 import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.TransactionId
 
@@ -30,4 +31,11 @@ interface TransactionRepository : EntityRepository<LedgerTransaction, Transactio
      * state does not matter. Each row comes back with its budget assignments, like every other read.
      */
     suspend fun linkedToLoan(id: LoanId): List<LedgerTransaction>
+
+    /**
+     * Every **live** (not deleted) transaction that is a contribution to goal [id] (`goal_id`), in no particular
+     * order (callers sort). A transfer appears once, as its incoming leg (only that leg holds the link). The
+     * goal's own state does not matter. Each row comes back with its budget assignments, like every other read.
+     */
+    suspend fun linkedToGoal(id: GoalId): List<LedgerTransaction>
 }

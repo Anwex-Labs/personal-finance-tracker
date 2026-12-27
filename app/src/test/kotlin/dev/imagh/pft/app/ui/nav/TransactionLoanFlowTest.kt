@@ -195,9 +195,6 @@ class TransactionLoanFlowTest {
         config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text.contains(words) } ||
             config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.contains(words) }
 
-    private fun menuShown() =
-        compose.onAllNodesWithContentDescription("More options").fetchSemanticsNodes().isNotEmpty()
-
     private fun openMenu() {
         compose.onNodeWithContentDescription("More options").performClick()
         compose.waitForIdle()
@@ -276,8 +273,13 @@ class TransactionLoanFlowTest {
         listOf(income, moved.out.transaction.meta.id.value).forEach { id ->
             openDetailOf(id)
 
-            menuShown() shouldBe false
+            openMenu()
+            has("Add to goal") shouldBe true // the menu is open, for the goal alone (slice G6b)
+            has("Link to a loan") shouldBe false
+            has("Converted to EMI") shouldBe false
             has("Loan") shouldBe false
+            Espresso.pressBack()
+            compose.waitForIdle()
             compose.onNodeWithContentDescription("Back").performClick()
             awaitRoute(Routes.HOME)
         }

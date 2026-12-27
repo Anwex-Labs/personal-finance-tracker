@@ -177,6 +177,10 @@ own rules (the reuse-by-layer table is in `docs/architecture/code-structure.md`)
 
 A transaction (`ledger_transaction`) holds only the payment facts; its classification (category, tags, note) lives on its lines (`transaction_line`, tags in the join table `transaction_line_tag`), and the live lines always add up to its amount, which core checks before commit (`data-model.md`, version 5).
 
+A transaction can also be a contribution to a savings goal (`ledger_transaction.goal_id`). `GoalLinks` (core, `goal`) is
+the only writer of that link: one audited update of that field, on a transfer's incoming leg so it counts once, never on
+a purchase converted to an EMI (`data-model.md`, version 11). No screen calls it yet.
+
 ## Build and quality gates
 
 | Concern | Choice |

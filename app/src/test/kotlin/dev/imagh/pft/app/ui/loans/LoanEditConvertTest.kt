@@ -8,6 +8,7 @@ import dev.imagh.pft.app.testing.awaitSettled
 import dev.imagh.pft.ledger.account.AccountDraft
 import dev.imagh.pft.ledger.account.AccountType
 import dev.imagh.pft.ledger.audit.AuditAction
+import dev.imagh.pft.ledger.goal.GoalDraft
 import dev.imagh.pft.ledger.ids.AccountId
 import dev.imagh.pft.ledger.ids.TransactionId
 import dev.imagh.pft.ledger.loan.Loan
@@ -168,6 +169,36 @@ internal class LoanEditConvertTest : LoanEditViewModelTestBase() {
         assertOrdinaryForm(emi.meta.id.value)
         assertOrdinaryForm(converted.meta.id.value)
         assertOrdinaryForm(gone.meta.id.value)
+    }
+
+    @Test
+    fun `a purchase that counts towards a goal opens the ordinary form`() {
+        val goal = blocking { kit.goals.create(GoalDraft("Car", Paise(rs(100_000)))) }
+        val bought = purchase()
+        blocking { kit.goalLinks.link(bought.meta.id, goal.meta.id) }
+
+        assertOrdinaryForm(bought.meta.id.value)
+    }
+
+    @Test
+    fun `a purchase added to a goal meanwhile writes neither the loan nor the conversion and says to remove it`() {
+        val goal = blocking { kit.goals.create(GoalDraft("Car", Paise(rs(100_000)))) }
+        val bought = purchase()
+        val vm = convertForm(bought.meta.id.value)
+        vm.onChange(LoanEditChange.EmiAmount("4,200"))
+        blocking { kit.goalLinks.link(bought.meta.id, goal.meta.id) }
+        val rows = auditRows()
+
+        vm.submitAndSettle()
+
+        loans() shouldBe emptyList()
+        stored(bought.meta.id).neutralisedByLoanId shouldBe null
+        auditRows() shouldBe rows
+        vm.state.value.purchaseRefusal shouldBe R.string.error_goal_linked
+        vm.state.value.saveFailed shouldBe false
+        vm.state.value.saving shouldBe false
+        vm.state.value.saved shouldBe false
+        logged() shouldBe emptyList()
     }
 
     @Test

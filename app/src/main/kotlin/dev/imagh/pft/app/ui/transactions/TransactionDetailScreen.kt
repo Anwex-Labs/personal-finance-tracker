@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -19,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import dev.imagh.pft.R
+import dev.imagh.pft.app.log.EntityAction
 import dev.imagh.pft.app.ui.common.BottomActionBar
 import dev.imagh.pft.app.ui.common.BottomBarAction
 import dev.imagh.pft.app.ui.common.CollapsingHeaderScaffold
@@ -48,7 +50,11 @@ import dev.imagh.pft.ledger.transaction.TxnState
  * - **Loans (slice F7a).** A linked expense shows the **Loan** fact ([TransactionDetailUiState.loanFact]; a tap opens
  *   the loan unless it was deleted). An expense also gets an overflow at the end of the header with
  *   [TransactionDetail.loanActions]: Link to a loan and Converted to EMI (each opens [LoanPickerHost]'s sheet) or
- *   Unlink from loan. An income or a transfer has no overflow. The overflow dims while an action is under way.
+ *   Unlink from loan.
+ * - **Goals (slice G6b).** A transaction counting towards a goal shows the **Goal** fact
+ *   ([TransactionDetailUiState.goalFact]; a tap opens the goal unless it was deleted). The same overflow starts with
+ *   [TransactionDetail.goalActions]: Add to goal (opens `GoalPickerSheet`) or Remove from goal. An income or a
+ *   transfer has only that. Nothing offered, no overflow; it dims while an action is under way.
  * - **Money.** The amount is the transaction's magnitude; an expense is neutral, an income green, a transfer unsigned
  *   (the same meanings as the rows). An unverified transaction says "Needs review" in words, not only in colour.
  * - **History.** The audit rows mapped to words ([TransactionHistoryMapper]), newest first, in the shared
@@ -78,21 +84,25 @@ internal fun TransactionDetailScreen(
     val backLabel = stringResource(R.string.form_back)
     val editLabel = stringResource(R.string.transaction_detail_edit)
     val deleteLabel = stringResource(R.string.transaction_detail_delete)
-    val offered = detail?.loanActions.orEmpty()
+    val offered = detail?.let { it.goalActions + it.loanActions }.orEmpty()
     var picking by rememberSaveable { mutableStateOf<LoanPick?>(null) }
+    var pickingGoal by rememberSaveable { mutableStateOf(false) }
+    // A pick's write can land before its sheet has slid out: the sheet then leaves without onDismiss, so a choice the
+    // loaded detail no longer offers is forgotten here. Before the detail is loaded, a restored one is kept.
+    SideEffect {
+        if (detail == null) return@SideEffect
+        if (picking?.let { it.action !in offered } == true) picking = null
+        if (EntityAction.LINK_GOAL !in offered) pickingGoal = false
+    }
     CollapsingHeaderScaffold(
         title = title,
         modifier = modifier.sharedContainer(sharedKey),
         style = HeaderStyle.Standard,
         actions = {
             HeaderIconButton(PftSymbol.BACK, backLabel, actions.onBack)
-            DetailLoanMenu(
-                offered,
-                enabled = !state.busy,
-                onLink = { picking = LoanPick.Link },
-                onConvert = { picking = LoanPick.Convert },
-                onUnlink = actions.loans.onUnlink,
-            )
+            DetailLinkMenu(offered, enabled = !state.busy) { action ->
+                chooseLink(action, actions, { picking = it }, { pickingGoal = true })
+            }
         },
         bottomBar =
             detail?.let {
@@ -111,6 +121,28 @@ internal fun TransactionDetailScreen(
         }
     }
     LoanPickerHost(picking, offered, state.loanChoices, actions.loans) { picking = it }
+    val addingToGoal = pickingGoal && EntityAction.LINK_GOAL in offered
+    GoalPickerHost(addingToGoal, state.goalChoices, actions.goals) { pickingGoal = false }
+}
+
+/**
+ * What an overflow item means: an unlink goes straight to [actions], a link opens its picker through [pickLoan] or
+ * [pickGoal].
+ */
+private fun chooseLink(
+    action: EntityAction,
+    actions: DetailActions,
+    pickLoan: (LoanPick) -> Unit,
+    pickGoal: () -> Unit,
+) {
+    when (action) {
+        EntityAction.LINK_LOAN -> pickLoan(LoanPick.Link)
+        EntityAction.CONVERT -> pickLoan(LoanPick.Convert)
+        EntityAction.UNLINK_LOAN -> actions.loans.onUnlink()
+        EntityAction.LINK_GOAL -> pickGoal()
+        EntityAction.UNLINK_GOAL -> actions.goals.onUnlink()
+        else -> Unit
+    }
 }
 
 private fun LazyListScope.detailItems(
@@ -119,7 +151,7 @@ private fun LazyListScope.detailItems(
     actions: DetailActions,
 ) {
     item(key = "amount") { AmountHeader(detail) }
-    item(key = "facts") { FactsSection(state, detail, actions.loans.onOpenLoan) }
+    item(key = "facts") { FactsSection(state, detail, actions.loans.onOpenLoan, actions.goals.onOpenGoal) }
     if (detail.lines.size > 1) {
         item(key = "items-heading") { SectionHeading(stringResource(R.string.transaction_items_title)) }
         item(key = "items") { ItemsList(state, detail) }

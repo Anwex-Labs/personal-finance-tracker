@@ -3,6 +3,10 @@ package dev.imagh.pft.app.data
 import android.database.sqlite.SQLiteConstraintException
 import dev.imagh.pft.app.data.QueryWorld.Companion.ist
 import dev.imagh.pft.app.data.QueryWorld.Companion.rs
+import dev.imagh.pft.app.data.budget.BudgetTransactionEntity
+import dev.imagh.pft.app.data.transaction.LedgerTransactionEntity
+import dev.imagh.pft.app.data.transaction.RoomTransactionRepository
+import dev.imagh.pft.app.data.transaction.TransactionDao
 import dev.imagh.pft.app.testing.RoomTestKit
 import dev.imagh.pft.app.testing.TestDatabase
 import dev.imagh.pft.app.testing.runSuspending
@@ -10,7 +14,9 @@ import dev.imagh.pft.budget.BudgetCounting
 import dev.imagh.pft.budget.BudgetDraft
 import dev.imagh.pft.budget.period.BudgetSchedule
 import dev.imagh.pft.budget.period.PeriodType
+import dev.imagh.pft.ledger.goal.GoalDraft
 import dev.imagh.pft.ledger.ids.BudgetId
+import dev.imagh.pft.ledger.ids.GoalId
 import dev.imagh.pft.ledger.ids.TransactionId
 import dev.imagh.pft.ledger.loan.LoanDraft
 import dev.imagh.pft.ledger.query.LedgerEntry
@@ -22,6 +28,7 @@ import dev.imagh.pft.ledger.transaction.TransactionDraft
 import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.ledger.transaction.TransactionWithLines
 import dev.imagh.pft.ledger.transaction.TransferDraft
+import dev.imagh.pft.ledger.tx.TransactionRunner
 import dev.imagh.pft.ledger.validation.LedgerError
 import dev.imagh.pft.money.Paise
 import io.kotest.assertions.throwables.shouldThrow
@@ -461,6 +468,103 @@ class RoomTransactionRepositoryTest {
         }
 
     @Test
+    fun `linkedToGoal fills the budgets of each contribution, a transfer as its incoming leg`() =
+        runSuspending {
+            start()
+            val goal = newGoal("Trip fund")
+            val taxi = spend(setOf(goa), title = "Taxi")
+            val hall = spend(setOf(goa, wedding), title = "Hall")
+            val plain = spend(null, title = "Plain")
+            val transfer =
+                kit.transfers.create(
+                    TransferDraft(w.bank.meta.id, w.card.meta.id, Paise(rs(100)), ist(2026, 11, 3), title = "Save"),
+                )
+            listOf(taxi, hall, plain, transfer.out).forEach { kit.goalLinks.link(it.transaction.meta.id, goal) }
+
+            val read = kit.transactionRepository.linkedToGoal(goal)
+
+            read.associate { it.meta.id.value to it.budgetIds } shouldBe
+                mapOf(
+                    taxi.id() to setOf(goa),
+                    hall.id() to setOf(goa, wedding),
+                    plain.id() to emptySet(),
+                    transfer.into.id() to emptySet(),
+                )
+            read.map { it.goalId }.toSet() shouldBe setOf(goal)
+        }
+
+    @Test
+    fun `linkedToGoal leaves out deleted, unlinked and other goals' rows, and ignores the goal's own state`() =
+        runSuspending {
+            start()
+            val goal = newGoal("Trip fund")
+            val other = newGoal("Car")
+            val kept = spend(setOf(goa), title = "Kept")
+            val gone = spend(setOf(goa), title = "Gone")
+            val ofOther = spend(setOf(wedding), title = "Other goal")
+            val freed = spend(null, title = "Freed")
+            spend(null, title = "Never linked")
+            listOf(kept, gone, freed).forEach { kit.goalLinks.link(it.transaction.meta.id, goal) }
+            kit.goalLinks.link(ofOther.transaction.meta.id, other)
+            kit.goalLinks.unlink(freed.transaction.meta.id)
+            kit.transactions.delete(gone.transaction.meta.id)
+
+            kit.transactionRepository.linkedToGoal(goal).map { it.meta.id.value } shouldBe listOf(kept.id())
+            kit.transactionRepository.linkedToGoal(other).map { it.meta.id.value to it.budgetIds } shouldBe
+                listOf(ofOther.id() to setOf(wedding))
+
+            // A deleted goal's contributions keep their link (plan §12 Q7).
+            kit.goals.delete(goal)
+            kit.transactionRepository.linkedToGoal(goal).map { it.meta.id.value } shouldBe listOf(kept.id())
+        }
+
+    @Test
+    fun `linkedToGoal of a goal with nothing linked is empty`() =
+        runSuspending {
+            start()
+            spend(null)
+
+            kit.transactionRepository.linkedToGoal(newGoal("Trip fund")).shouldBeEmpty()
+        }
+
+    @Test
+    fun `linkedToGoal reads the rows and their budget rows inside one transaction`() =
+        runSuspending {
+            start()
+            val goal = newGoal("Trip fund")
+            kit.goalLinks.link(spend(setOf(goa)).transaction.meta.id, goal)
+            var open = false
+            val reads = mutableListOf<Pair<String, Boolean>>()
+            val runner =
+                object : TransactionRunner {
+                    override suspend fun <T> inTransaction(block: suspend () -> T): T {
+                        open = true
+                        return try {
+                            block()
+                        } finally {
+                            open = false
+                        }
+                    }
+                }
+            val dao =
+                object : TransactionDao by database.transactionDao() {
+                    override suspend fun linkedToGoal(goalId: String): List<LedgerTransactionEntity> {
+                        reads.add("rows" to open)
+                        return database.transactionDao().linkedToGoal(goalId)
+                    }
+
+                    override suspend fun budgetLinksLinkedToGoal(goalId: String): List<BudgetTransactionEntity> {
+                        reads.add("budgets" to open)
+                        return database.transactionDao().budgetLinksLinkedToGoal(goalId)
+                    }
+                }
+
+            RoomTransactionRepository(dao, runner).linkedToGoal(goal)
+
+            reads shouldBe listOf("rows" to true, "budgets" to true)
+        }
+
+    @Test
     fun `a read of nothing stays empty`() =
         runSuspending {
             start()
@@ -468,6 +572,11 @@ class RoomTransactionRepositoryTest {
             kit.spendingQueries.spendingBetween(TimeWindow.ALL).shouldBeEmpty()
             kit.transactionQueries.recent(5).shouldBeEmpty()
         }
+
+    private suspend fun newGoal(name: String): GoalId =
+        kit.goals
+            .create(GoalDraft(name, Paise(rs(50_000))))
+            .meta.id
 
     private suspend fun newLoan(lender: String) =
         kit.loans

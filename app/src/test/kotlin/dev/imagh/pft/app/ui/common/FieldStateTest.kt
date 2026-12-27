@@ -126,6 +126,7 @@ class FieldStateTest {
             LedgerError.ManagedByLoan(),
             LedgerError.LoanLinked(),
             LedgerError.NotLinkable(),
+            LedgerError.GoalLinked(),
         )
 
     @Test
@@ -134,12 +135,16 @@ class FieldStateTest {
     }
 
     @Test
-    fun `only the two loan link answers have a form-level message, each its own`() {
+    fun `only the three link answers have a form-level message, each its own`() {
         assertEquals(R.string.error_loan_linked, LedgerError.LoanLinked().formMessageRes())
         assertEquals(R.string.error_not_linkable, LedgerError.NotLinkable().formMessageRes())
 
         val withOwnMessage = formLevel.filter { it.formMessageRes() != null }.map { it::class }
-        assertEquals(listOf(LedgerError.LoanLinked::class, LedgerError.NotLinkable::class), withOwnMessage)
+        assertEquals(R.string.error_goal_linked, LedgerError.GoalLinked().formMessageRes())
+        assertEquals(
+            listOf(LedgerError.LoanLinked::class, LedgerError.NotLinkable::class, LedgerError.GoalLinked::class),
+            withOwnMessage,
+        )
         assertNull(LedgerError.BlankName().formMessageRes())
         assertNull(LedgerError.DuplicateName("tag").formMessageRes())
     }

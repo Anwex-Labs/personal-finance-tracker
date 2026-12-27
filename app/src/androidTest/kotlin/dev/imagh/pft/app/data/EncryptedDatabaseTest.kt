@@ -267,6 +267,33 @@ class EncryptedDatabaseTest {
     }
 
     @Test
+    fun theGoalLinkColumnIsEnforcedOnTheEncryptedDatabase() {
+        // Slice G (v11): `ledger_transaction.goal_id` refers to `goal(id)`.
+        val db = open().openHelper.writableDatabase
+        db.execSQL(
+            "INSERT INTO account (id, created_at, updated_at, created_by_user_id, created_on_device_id, name, " +
+                "type, currency, opening_balance) VALUES ('a1', 1, 1, 'u1', 'd1', 'Cash', 'CASH', 'INR', 0)",
+        )
+        db.execSQL(
+            "INSERT INTO goal (id, created_at, updated_at, created_by_user_id, created_on_device_id, name, " +
+                "target_amount, saved_before_tracking) VALUES ('g1', 1, 1, 'u1', 'd1', 'Trip', 100000, 0)",
+        )
+
+        fun insert(
+            id: String,
+            goalId: String,
+        ) = db.execSQL(
+            "INSERT INTO ledger_transaction (id, created_at, updated_at, created_by_user_id, " +
+                "created_on_device_id, type, direction, amount, occurred_at, account_id, state, source, goal_id) " +
+                "VALUES (?, 1, 1, 'u1', 'd1', 'EXPENSE', 'OUT', 500, 1, 'a1', 'VERIFIED', 'MANUAL', ?)",
+            arrayOf(id, goalId),
+        )
+
+        insert("t1", "g1")
+        assertThrows(SQLiteException::class.java) { insert("t2", "no-such-goal") }
+    }
+
+    @Test
     fun aLostTriggerIsRepairedWhenTheEncryptedDatabaseIsReopened() {
         val first = open()
         first.openHelper.writableDatabase.execSQL("DROP TRIGGER ${AuditTriggers.NO_UPDATE}")

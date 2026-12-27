@@ -1,6 +1,7 @@
 package dev.imagh.pft.ledger.validation
 
 import dev.imagh.pft.ledger.entity.LedgerEntity
+import dev.imagh.pft.ledger.ids.EntityId
 import dev.imagh.pft.money.Paise
 import java.util.Locale
 
@@ -72,11 +73,31 @@ object Validation {
 
     /**
      * The text two names are compared by to decide they are the same name (categories among their
-     * siblings, tags among all live tags): trimmed and lower-cased with Unicode rules and no locale
-     * ([Locale.ROOT]), because SQLite's `NOCASE` folds ASCII only and a device locale must not change
-     * the answer. One function so every "unique ignoring case" rule agrees.
+     * siblings, tags, budgets and goals among the live ones): trimmed and lower-cased with Unicode
+     * rules and no locale ([Locale.ROOT]), because SQLite's `NOCASE` folds ASCII only and a device
+     * locale must not change the answer. One function so every "unique ignoring case" rule agrees.
      */
     fun nameKey(name: String): String = name.trim().lowercase(Locale.ROOT)
+
+    /**
+     * Refuses [name] if a record in [live] other than [except] (the one being edited or restored) has it,
+     * compared by [nameKey]. The caller decides which records hold their names: pass the ones that are not
+     * deleted (archived ones included). Call it in the same transaction as the write it guards.
+     *
+     * @param what the kind of record for the error (`"budget"`), never the name.
+     * @param nameOf the name of a record in [live].
+     * @throws LedgerError.DuplicateName if another record has the name.
+     */
+    fun <Id : EntityId, T : LedgerEntity<Id, T>> requireNameFree(
+        live: List<T>,
+        name: String,
+        except: Id?,
+        what: String,
+        nameOf: (T) -> String,
+    ) {
+        val key = nameKey(name)
+        if (live.any { it.meta.id != except && nameKey(nameOf(it)) == key }) throw LedgerError.DuplicateName(what)
+    }
 
     /**
      * [entity] if it can be referenced from new data: it exists and is neither deleted nor

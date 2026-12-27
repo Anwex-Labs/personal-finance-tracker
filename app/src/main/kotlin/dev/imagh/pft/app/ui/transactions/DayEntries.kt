@@ -42,7 +42,8 @@ internal fun List<LedgerEntry>.groupedByDay(
             DayEntries(day, ofDay, Totals.of(ofDay, filter, categoryScope).net)
         }
 
-private fun LedgerEntry.occurredAt(): Instant =
+/** When this entry happened: the transaction's time, or a transfer's outgoing leg's. */
+internal fun LedgerEntry.occurredAt(): Instant =
     when (this) {
         is LedgerEntry.Single -> transaction.occurredAt
         is LedgerEntry.Transfer -> outgoing.occurredAt

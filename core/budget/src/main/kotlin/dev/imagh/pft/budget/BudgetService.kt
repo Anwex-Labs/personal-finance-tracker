@@ -84,7 +84,7 @@ class BudgetService(
     suspend fun create(draft: BudgetDraft): Budget {
         val valid = draft.validated()
         return runner.inTransaction {
-            requireNameFree(budgets.allLive(), valid.name, except = null)
+            Validation.requireNameFree(budgets.allLive(), valid.name, null, BUDGET, Budget::name)
             valid.counting.scope?.let { scopeCheck.requireValid(BudgetScope(), it) }
             val budget =
                 writer.create(budgets, BudgetId(ids.next())) { meta ->
@@ -118,7 +118,7 @@ class BudgetService(
         runner.inTransaction {
             val old = Validation.requireNotDeleted(budgets.get(id), BUDGET)
             val valid = edit.validated(old.countingMode)
-            requireNameFree(budgets.allLive(), valid.name, except = id)
+            Validation.requireNameFree(budgets.allLive(), valid.name, id, BUDGET, Budget::name)
             valid.scope?.let { scopeCheck.requireValid(old.scope ?: BudgetScope(), it) }
             val updated = writer.update(budgets, id) { it.applying(valid) }
             val shownStart = PeriodCalculator.shown(old.schedule, today).start
@@ -159,7 +159,9 @@ class BudgetService(
     suspend fun restore(id: BudgetId): Budget =
         runner.inTransaction {
             val budget = budgets.get(id)
-            if (budget != null && budget.meta.isDeleted) requireNameFree(budgets.allLive(), budget.name, except = id)
+            if (budget != null && budget.meta.isDeleted) {
+                Validation.requireNameFree(budgets.allLive(), budget.name, id, BUDGET, Budget::name)
+            }
             writer.restore(budgets, id)
         }
 
@@ -257,18 +259,6 @@ private suspend fun requirePinnable(
     id: BudgetId,
 ) {
     if (Validation.requireNotDeleted(budgets.get(id), BUDGET).meta.isArchived) throw LedgerError.Archived(BUDGET)
-}
-
-/** Refuses [name] if a budget in [live] other than [except] (the one being edited) has it by [Validation.nameKey]. */
-private fun requireNameFree(
-    live: List<Budget>,
-    name: String,
-    except: BudgetId?,
-) {
-    val key = Validation.nameKey(name)
-    if (live.any { it.meta.id != except && Validation.nameKey(it.name) == key }) {
-        throw LedgerError.DuplicateName(BUDGET)
-    }
 }
 
 /**

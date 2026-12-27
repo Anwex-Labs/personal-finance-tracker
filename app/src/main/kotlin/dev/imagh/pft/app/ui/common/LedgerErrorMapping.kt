@@ -67,19 +67,24 @@ fun LedgerError.toFieldError(): FieldError? =
         // An income offered to a loan as an EMI or a converted purchase: the detail offers the loan actions on an
         // expense only, so this is a stale screen, never a field; its text is [formMessageRes]'s.
         is LedgerError.NotLinkable,
+        // A goal contribution offered to a loan as a converted purchase (slice G, GD5): a stale screen, never a
+        // field; its text is [formMessageRes]'s.
+        is LedgerError.GoalLinked,
         -> null
     }
 
 /**
- * The fixed, form-level message for the two answers a stale transaction detail gets from the loan links (slice F7a):
- * "Unlink it from its loan first" ([LedgerError.LoanLinked]) and "Only an expense can be linked to a loan"
- * ([LedgerError.NotLinkable]); null for every other error (they have a field, or a message of their own). The texts
- * are fixed: they carry no name, no amount and none of the error's text.
+ * The fixed, form-level message for the three answers a stale screen gets from the loan links (slices F7a, G6b):
+ * "Unlink it from its loan first" ([LedgerError.LoanLinked]), "Only an expense can be linked to a loan"
+ * ([LedgerError.NotLinkable]) and "Remove it from its goal first" ([LedgerError.GoalLinked]); null for every other
+ * error (they have a field, or a message of their own). The texts are fixed: they carry no name, no amount and none
+ * of the error's text.
  */
 @StringRes
 internal fun LedgerError.formMessageRes(): Int? =
     when (this) {
         is LedgerError.LoanLinked -> R.string.error_loan_linked
         is LedgerError.NotLinkable -> R.string.error_not_linkable
+        is LedgerError.GoalLinked -> R.string.error_goal_linked
         else -> null
     }

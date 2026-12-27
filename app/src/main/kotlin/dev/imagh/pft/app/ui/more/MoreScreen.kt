@@ -30,8 +30,8 @@ private val CHEVRON_SIZE = 24.dp
 
 /**
  * The More tab's root (plan D8): the entry point to the lists that are not tabs of their own, today
- * **Categories**, **Tags**, **Recurring** ("Rules and subscriptions") and **Loans** ("EMIs and what is left to pay"),
- * in one `GroupedSection`. It has no Back
+ * **Categories**, **Tags**, **Recurring** ("Rules and subscriptions"), **Loans** ("EMIs and what is left to pay") and
+ * **Goals** ("Savings targets"), in one `GroupedSection`. It has no Back
  * button (it is a tab root, reached from the tab bar) and no Accounts row (Accounts is a tab). The header subtitle
  * is the attribution line, "<name> · <phone>", once [MoreUiState.loaded] (the line Home used to show).
  *
@@ -47,6 +47,7 @@ private val CHEVRON_SIZE = 24.dp
  *   cannot navigate there never shows a control that does nothing).
  * @param onOpenLoans opens the Loans screen (EMIs and what is left to pay), drawn under Recurring; null draws no such
  *   row.
+ * @param onOpenGoals opens the Goals screen (savings targets), drawn under Loans; null draws no such row.
  */
 @Composable
 fun MoreScreen(
@@ -56,6 +57,7 @@ fun MoreScreen(
     modifier: Modifier = Modifier,
     onOpenRecurring: (() -> Unit)? = null,
     onOpenLoans: (() -> Unit)? = null,
+    onOpenGoals: (() -> Unit)? = null,
 ) {
     val barClearance = LocalTabBarClearance.current
     CollapsingHeaderScaffold(
@@ -84,6 +86,14 @@ fun MoreScreen(
                         )
                     }
                 }
+                if (onOpenGoals != null) {
+                    row(onClick = onOpenGoals) {
+                        MoreRow(
+                            stringResource(R.string.more_goals),
+                            stringResource(R.string.more_goals_supporting),
+                        )
+                    }
+                }
             }
         }
         // Room below the last row for the floating tab bar (zero, and so no item, wherever it is not drawn).
@@ -99,6 +109,7 @@ fun MoreScreen(
  * @param onOpenTags opens the tags list.
  * @param onOpenRecurring opens the Recurring screen.
  * @param onOpenLoans opens the Loans screen.
+ * @param onOpenGoals opens the Goals screen; null (the default) draws no Goals row.
  */
 @Composable
 fun MoreRoute(
@@ -108,11 +119,12 @@ fun MoreRoute(
     onOpenRecurring: () -> Unit,
     onOpenLoans: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenGoals: (() -> Unit)? = null,
 ) {
     val factory = remember(services) { MoreViewModel.factory(services) }
     val viewModel: MoreViewModel = viewModel(factory = factory)
     val state by viewModel.state.collectAsStateWithLifecycle()
-    MoreScreen(state, onOpenCategories, onOpenTags, modifier, onOpenRecurring, onOpenLoans)
+    MoreScreen(state, onOpenCategories, onOpenTags, modifier, onOpenRecurring, onOpenLoans, onOpenGoals)
 }
 
 /** One row of the More list: its [title], an optional [supporting] line and a chevron. */

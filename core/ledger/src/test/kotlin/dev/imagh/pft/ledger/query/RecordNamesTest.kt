@@ -6,8 +6,10 @@ import dev.imagh.pft.ledger.category.CategoryColour
 import dev.imagh.pft.ledger.category.CategoryDraft
 import dev.imagh.pft.ledger.category.CategoryKind
 import dev.imagh.pft.ledger.fakes.LedgerTestKit
+import dev.imagh.pft.ledger.goal.GoalDraft
 import dev.imagh.pft.ledger.ids.AccountId
 import dev.imagh.pft.ledger.ids.CategoryId
+import dev.imagh.pft.ledger.ids.GoalId
 import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.TagId
 import dev.imagh.pft.ledger.loan.LoanDraft
@@ -23,7 +25,13 @@ class RecordNamesTest :
             kit.initialise()
             return Pair(
                 kit,
-                RecordNames(kit.accountRepository, kit.categoryRepository, kit.tagRepository, kit.loanRepository),
+                RecordNames(
+                    kit.accountRepository,
+                    kit.categoryRepository,
+                    kit.tagRepository,
+                    kit.loanRepository,
+                    kit.goalRepository,
+                ),
             )
         }
 
@@ -90,6 +98,19 @@ class RecordNamesTest :
             names.loan(deleted.meta.id) shouldBe "Old loan"
         }
 
+        test("a goal's name resolves, archived and deleted ones included") {
+            val (kit, names) = world()
+            val live = kit.goals.create(GoalDraft("Emergency fund", Paise(10_000_000)))
+            val archived = kit.goals.create(GoalDraft("Car", Paise(10_000_000)))
+            val deleted = kit.goals.create(GoalDraft("Trip", Paise(10_000_000)))
+            kit.goals.archive(archived.meta.id)
+            kit.goals.delete(deleted.meta.id)
+
+            names.goal(live.meta.id) shouldBe "Emergency fund"
+            names.goal(archived.meta.id) shouldBe "Car"
+            names.goal(deleted.meta.id) shouldBe "Trip"
+        }
+
         test("an unknown id has no name, for each kind of record") {
             val (_, names) = world()
 
@@ -97,5 +118,6 @@ class RecordNamesTest :
             names.category(CategoryId("nope")) shouldBe null
             names.tag(TagId("nope")) shouldBe null
             names.loan(LoanId("nope")) shouldBe null
+            names.goal(GoalId("nope")) shouldBe null
         }
     })

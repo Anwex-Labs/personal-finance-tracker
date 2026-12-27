@@ -15,6 +15,7 @@ import dev.imagh.pft.ledger.category.CategoryKind
 import dev.imagh.pft.ledger.category.SystemCategory
 import dev.imagh.pft.ledger.entity.Auditable
 import dev.imagh.pft.ledger.entity.EntityMeta
+import dev.imagh.pft.ledger.goal.Goal
 import dev.imagh.pft.ledger.identity.Device
 import dev.imagh.pft.ledger.identity.UserProfile
 import dev.imagh.pft.ledger.ids.AccountId
@@ -22,6 +23,7 @@ import dev.imagh.pft.ledger.ids.BudgetId
 import dev.imagh.pft.ledger.ids.BudgetRevisionId
 import dev.imagh.pft.ledger.ids.CategoryId
 import dev.imagh.pft.ledger.ids.DeviceId
+import dev.imagh.pft.ledger.ids.GoalId
 import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.OccurrenceId
 import dev.imagh.pft.ledger.ids.RecurringRuleId
@@ -121,7 +123,8 @@ object AuditedTables {
                 Tag(EntityMeta(TagId("tag-1"), at, at, UserId("user-1"), DeviceId("device-1")), "Travel"),
             ),
             // Every column of `ledger_transaction` is audited, none allowlisted. The sample sets every
-            // optional field so a column that were audited only when set cannot hide. It has no category
+            // optional field a transaction like it can hold (it is an incoming leg so that `goal_id` can be
+            // set), so a column that were audited only when set cannot hide. It has no category
             // or tag column: classification lives on its lines. `budget_ids` has no column either: the
             // assignments are rows of `budget_transaction`, a listed non-entity table, audited as the sorted
             // ids joined with `,` (plan BD16).
@@ -130,7 +133,7 @@ object AuditedTables {
                 LedgerTransaction(
                     EntityMeta(TransactionId("txn-1"), at, at, UserId("user-1"), DeviceId("device-1")),
                     type = TransactionType.TRANSFER,
-                    direction = Direction.OUT,
+                    direction = Direction.IN,
                     amount = Paise(123_450),
                     occurredAt = at,
                     accountId = AccountId("acc-1"),
@@ -143,6 +146,7 @@ object AuditedTables {
                     accountFragment = "4321",
                     transferGroupId = "group-1",
                     budgetIds = setOf(BudgetId("bud-b"), BudgetId("bud-a")),
+                    goalId = GoalId("goal-1"),
                 ),
                 keysStoredIn = mapOf("budget_ids" to "budget_transaction"),
             ),
@@ -249,6 +253,17 @@ object AuditedTables {
                     principal = Paise(500_000_000),
                     interestRateBps = 850,
                     closedOn = LocalDate.of(2026, 12, 1),
+                ),
+            ),
+            // Every column of `goal` is audited, none allowlisted. The sample sets the optional target date.
+            AuditedTable(
+                "goal",
+                Goal(
+                    EntityMeta(GoalId("goal-1"), at, at, UserId("user-1"), DeviceId("device-1")),
+                    name = "Emergency fund",
+                    targetAmount = Paise(10_000_000),
+                    targetDate = LocalDate.of(2027, 3, 31),
+                    savedBeforeTracking = Paise(4_000_000),
                 ),
             ),
             AuditedTable("sample_thing", SampleThing(meta, "Chai", Paise(2_500), "hot")),

@@ -68,6 +68,7 @@ class TransactionRowTest {
         tags: List<String> = emptyList(),
         partOf: String? = null,
         onClick: (() -> Unit)? = null,
+        date: String? = null,
     ) = TransactionRowModel(
         title = title,
         glyph = GlyphSource.Symbol(PftSymbol.RESTAURANT),
@@ -81,6 +82,7 @@ class TransactionRowTest {
         tags = tags,
         partOf = partOf,
         onClick = onClick,
+        date = date,
     )
 
     private fun show(
@@ -124,6 +126,23 @@ class TransactionRowTest {
         show(model())
         text("Swiggy").assertIsDisplayed()
         text("Dining out · HDFC card").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a dated row shows the date first in its meta line and speaks it after the title, once`() {
+        show(model(date = "5 Dec"))
+
+        text("5 Dec · Dining out · HDFC card").assertIsDisplayed()
+        assertEquals(listOf("Swiggy, 5 Dec, Dining out, HDFC card, Expense, ₹486.00"), spoken())
+    }
+
+    @Test
+    fun `a dated row's meta wraps rather than cutting the account off`() {
+        show(model(date = "5 Dec", account = "HDFC Bank salary → SBI savings account"), widthDp = 300)
+
+        val meta = text("5 Dec · Dining out · HDFC Bank salary → SBI savings account").layout()
+        assertTrue("the meta is ${meta.lineCount} line(s)", meta.lineCount > 1)
+        assertFalse(meta.isLineEllipsized(meta.lineCount - 1))
     }
 
     @Test

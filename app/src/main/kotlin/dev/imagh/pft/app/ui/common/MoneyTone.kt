@@ -35,6 +35,16 @@ sealed interface MoneySemantic {
     data class Budget(
         val state: BudgetState,
     ) : MoneySemantic
+
+    /**
+     * What is saved towards a goal (slice G5c): no sign, neutral while saving and the positive tone once [reached].
+     * The amount is a magnitude.
+     *
+     * @property reached the goal's target is met.
+     */
+    data class Saved(
+        val reached: Boolean,
+    ) : MoneySemantic
 }
 
 /**
@@ -76,7 +86,8 @@ enum class MoneyTone {
  * The tone for [amount] with the given [semantic]. An expense, a net figure and a transfer are
  * neutral; income and an under-budget figure are positive; a budget at its threshold is warning and
  * an over-budget figure is negative (owner decision, Cobalt plan D5). A balance is negative only
- * when its amount is, and a positive or zero balance is neutral (Q3).
+ * when its amount is, and a positive or zero balance is neutral (Q3). What is saved towards a goal is neutral until
+ * the goal is reached, then positive.
  */
 fun moneyTone(
     semantic: MoneySemantic,
@@ -85,6 +96,7 @@ fun moneyTone(
     when (semantic) {
         MoneySemantic.Income -> MoneyTone.Positive
         MoneySemantic.Expense, MoneySemantic.Net, MoneySemantic.Transfer -> MoneyTone.Neutral
+        is MoneySemantic.Saved -> if (semantic.reached) MoneyTone.Positive else MoneyTone.Neutral
         MoneySemantic.Balance -> if (amount.value < 0) MoneyTone.Negative else MoneyTone.Neutral
         is MoneySemantic.Budget ->
             when (semantic.state) {

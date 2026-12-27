@@ -64,4 +64,10 @@ class MoneyToneTest {
             assertEquals(tone(semantic, Paise(1)), tone(semantic, Paise(9_999_999)))
         }
     }
+
+    @Test
+    fun `what is saved towards a goal is neutral while saving and positive once reached`() {
+        assertEquals(MoneyTone.Neutral, tone(MoneySemantic.Saved(reached = false)))
+        assertEquals(MoneyTone.Positive, tone(MoneySemantic.Saved(reached = true)))
+    }
 }

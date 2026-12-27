@@ -705,12 +705,14 @@ class LoanEditRulesTest {
     }
 
     @Test
-    fun `a purchase linked or made an income meanwhile is the purchase refusal and ends the saving`() {
+    fun `a purchase linked, made a contribution or an income meanwhile is the purchase refusal and ends saving`() {
         val saving = valid.copy(saving = true)
 
         saving.refusedBy(LedgerError.LoanLinked(), today) shouldBe
             valid.copy(saving = false, purchaseRefusal = R.string.error_loan_linked)
         saving.refusedBy(LedgerError.NotLinkable(), today) shouldBe
             valid.copy(saving = false, purchaseRefusal = R.string.error_not_linkable)
+        saving.refusedBy(LedgerError.GoalLinked(), today) shouldBe
+            valid.copy(saving = false, purchaseRefusal = R.string.error_goal_linked)
     }
 }

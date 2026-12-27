@@ -10,6 +10,7 @@ import dev.imagh.pft.ledger.ids.AccountId
 import dev.imagh.pft.ledger.ids.BudgetId
 import dev.imagh.pft.ledger.ids.CategoryId
 import dev.imagh.pft.ledger.ids.DeviceId
+import dev.imagh.pft.ledger.ids.GoalId
 import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.TagId
 import dev.imagh.pft.ledger.ids.TransactionId
@@ -69,6 +70,7 @@ class RoomTransactionMapperTest {
         source: String = "RECURRING",
         loanId: String? = null,
         neutralisedByLoanId: String? = null,
+        goalId: String? = null,
     ) = LedgerTransactionEntity(
         meta = metaColumns,
         type = type,
@@ -86,6 +88,7 @@ class RoomTransactionMapperTest {
         transferGroupId = "group-1",
         loanId = loanId,
         neutralisedByLoanId = neutralisedByLoanId,
+        goalId = goalId,
     )
 
     /** A transaction row read with no budget rows: the budgets come from `budget_transaction`, not the row. */
@@ -266,6 +269,73 @@ class RoomTransactionMapperTest {
         companion object {
             fun of(row: LedgerTransactionEntity) = LoanLinkRow(row.loanId, row.neutralisedByLoanId)
         }
+    }
+
+    // Goal link (slice G, GD4 and GD5) ------------------------------------------------------------------
+
+    @Test
+    fun `a goal link maps to the goal_id column and back on an expense, an income and an incoming leg`() {
+        val goal = GoalId("goal-1")
+        val rows =
+            listOf(
+                txnRow(type = "EXPENSE", direction = "OUT", goalId = "goal-1") to
+                    expense.copy(goalId = goal),
+                txnRow(type = "INCOME", direction = "IN", goalId = "goal-1") to
+                    expense.copy(type = TransactionType.INCOME, direction = Direction.IN, goalId = goal),
+                txnRow(goalId = "goal-1") to transaction.copy(goalId = goal),
+            )
+
+        rows.forEach { (row, model) ->
+            LedgerTransactionMapper.toRow(model).goalId shouldBe "goal-1"
+            read(row) shouldBe model
+        }
+        LedgerTransactionMapper.toRow(expense).goalId shouldBe null
+        read(txnRow(type = "EXPENSE", direction = "OUT")).goalId shouldBe null
+    }
+
+    @Test
+    fun `an EMI that is also a goal contribution reads back with both links`() {
+        val both = expense.copy(loanId = LoanId("loan-1"), goalId = GoalId("goal-1"))
+
+        read(txnRow(type = "EXPENSE", direction = "OUT", loanId = "loan-1", goalId = "goal-1")) shouldBe both
+        LedgerTransactionMapper.toRow(both).goalId shouldBe "goal-1"
+    }
+
+    @Test
+    fun `a goal on an outgoing transfer leg fails closed naming the columns, not the goal`() {
+        val message = failure { read(txnRow(direction = "OUT", goalId = "goal-SECRET-1")) }
+
+        message shouldContain "column goal_id"
+        message shouldContain "column direction"
+        message shouldNotContain "SECRET"
+    }
+
+    @Test
+    fun `a goal beside a converted purchase link fails closed naming both columns, not the ids`() {
+        val message =
+            failure {
+                read(
+                    txnRow(
+                        type = "EXPENSE",
+                        direction = "OUT",
+                        neutralisedByLoanId = "loan-SECRET-1",
+                        goalId = "goal-SECRET-2",
+                    ),
+                )
+            }
+
+        message shouldContain "column goal_id"
+        message shouldContain "column neutralised_by_loan_id"
+        message shouldNotContain "SECRET"
+    }
+
+    @Test
+    fun `an unknown direction with a goal set still fails closed naming the direction column only`() {
+        val message = failure { read(txnRow(direction = "SIDEWAYS_SECRET", goalId = "goal-SECRET-1")) }
+
+        message shouldContain "column direction"
+        message shouldNotContain "goal_id"
+        message shouldNotContain "SECRET"
     }
 
     // Lines -------------------------------------------------------------------------------------

@@ -65,6 +65,7 @@ fun FieldCheck<Paise>.positive(): FieldCheck<Paise> =
  * @param onTextChange called with the full new text on every edit; the caller applies
  *   [FieldState.edit], which also clears the error.
  * @param imeAction `Next` while more fields follow, `Done` on the last one.
+ * @param hint a line under the field saying what it is for, or null for none. An error takes its place.
  */
 @Composable
 fun AmountField(
@@ -73,6 +74,7 @@ fun AmountField(
     onTextChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     imeAction: ImeAction = ImeAction.Next,
+    hint: String? = null,
 ) {
     val spacing = PftTheme.spacing
     OutlinedTextField(
@@ -82,7 +84,7 @@ fun AmountField(
         label = { Text(label) },
         prefix = { Text(RUPEE_PREFIX) },
         isError = state.error != null,
-        supportingText = state.error?.let { error -> { Text(error.message()) } },
+        supportingText = (state.error?.message() ?: hint)?.let { line -> { Text(line) } },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = imeAction),
     )

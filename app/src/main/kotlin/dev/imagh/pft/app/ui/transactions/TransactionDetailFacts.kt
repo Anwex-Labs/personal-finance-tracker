@@ -1,27 +1,20 @@
 package dev.imagh.pft.app.ui.transactions
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import dev.imagh.pft.R
 import dev.imagh.pft.app.ui.common.GroupedSection
-import dev.imagh.pft.app.ui.common.MoneySemantic
-import dev.imagh.pft.app.ui.common.MoneySize
-import dev.imagh.pft.app.ui.common.MoneyText
 import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.ledger.ids.AccountId
 import dev.imagh.pft.ledger.ids.TagId
-import dev.imagh.pft.ledger.transaction.TransactionLine
 import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.ledger.transaction.TxnState
 import java.time.format.DateTimeFormatter
@@ -44,15 +37,20 @@ private class Fact(
  * button that calls [onOpenLoan] with the loan's id, unless the loan was deleted: then it reads "deleted loan" in the
  * name's place and is plain text.
  *
+ * The **Goal** fact (slice G6b) follows it: the goal's name (archived ones included), a button that calls [onOpenGoal]
+ * with the goal's id, unless the goal was deleted: then it reads "deleted goal" and is plain text.
+ *
  * @param state what to show.
  * @param detail the transaction.
  * @param onOpenLoan opens the detail of the loan the transaction is linked to.
+ * @param onOpenGoal opens the detail of the goal the transaction counts towards.
  */
 @Composable
 internal fun FactsSection(
     state: TransactionDetailUiState,
     detail: TransactionDetail,
     onOpenLoan: (String) -> Unit = {},
+    onOpenGoal: (String) -> Unit = {},
 ) {
     val zone = state.zone
     val formatter =
@@ -62,6 +60,7 @@ internal fun FactsSection(
             itemFacts(state, detail) +
             budgetFacts(state, detail) +
             loanFacts(state.loanFact, onOpenLoan) +
+            goalFacts(state.goalFact, onOpenGoal) +
             noteFacts(detail)
     GroupedSection { facts.forEach { fact -> row(onClick = fact.onClick) { FactRow(fact) } } }
 }
@@ -158,6 +157,25 @@ private fun loanFacts(
     )
 }
 
+/**
+ * The goal the transaction counts towards (slice G6b), or nothing without one. A goal that is gone has no name, so the
+ * "deleted goal" words stand in its place and the row cannot be tapped.
+ */
+@Composable
+private fun goalFacts(
+    fact: GoalFact?,
+    onOpenGoal: (String) -> Unit,
+): List<Fact> {
+    if (fact == null) return emptyList()
+    return listOf(
+        Fact(
+            stringResource(R.string.transaction_detail_goal),
+            fact.name ?: stringResource(R.string.transaction_goal_deleted),
+            onClick = { onOpenGoal(fact.goalId) }.takeIf { fact.tappable },
+        ),
+    )
+}
+
 /** The note, the bank reference and the status; an unset one is left out. */
 @Composable
 private fun noteFacts(detail: TransactionDetail): List<Fact> {
@@ -172,7 +190,7 @@ private fun noteFacts(detail: TransactionDetail): List<Fact> {
 }
 
 /** Tag names sorted by name without regard to case, then exactly; a tag with no name reads as unknown. */
-private fun tagNames(
+internal fun tagNames(
     ids: Set<TagId>,
     state: TransactionDetailUiState,
     unknown: String,
@@ -200,61 +218,5 @@ private fun FactRow(fact: Fact) {
             style = MaterialTheme.typography.labelMedium,
         )
         Text(fact.value, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyLarge)
-    }
-}
-
-/**
- * The items of a transaction with more than one: one row each with its place ("Item 2 · Stationery"), its tags and
- * note under it and its amount at the end, in the transaction's own money meaning.
- */
-@Composable
-internal fun ItemsList(
-    state: TransactionDetailUiState,
-    detail: TransactionDetail,
-) {
-    val unknown = stringResource(R.string.transaction_unknown_account)
-    val uncategorised = stringResource(R.string.transaction_uncategorised)
-    val semantic = TransactionRowMapper.semanticOf(detail.transaction.type)
-    GroupedSection {
-        detail.lines.forEachIndexed { index, line ->
-            row {
-                val category = line.categoryId?.let { state.names.categories[it]?.name ?: unknown } ?: uncategorised
-                val title = stringResource(R.string.transaction_detail_item, index + 1, category)
-                val extra = listOfNotNull(tagNames(line.tagIds, state, unknown).ifEmpty { null }, line.note)
-                ItemRow(title, extra.joinToString(" · "), line, semantic)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ItemRow(
-    title: String,
-    supporting: String,
-    line: TransactionLine,
-    semantic: MoneySemantic,
-) {
-    val spacing = PftTheme.spacing
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(
-                horizontal = spacing.lg,
-                vertical = spacing.md,
-            ).semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(spacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyLarge)
-            if (supporting.isNotEmpty()) {
-                Text(
-                    supporting,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-        }
-        MoneyText(line.amount, semantic, size = MoneySize.Row)
     }
 }

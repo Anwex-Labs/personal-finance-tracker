@@ -77,6 +77,12 @@ object Routes {
      */
     const val LOANS = "loans"
 
+    /**
+     * The goals list (slice G5a, plan GD12). A direct child of [MAIN] beside [LOANS]; it is not a tab, so the tab bar
+     * is hidden on it. It takes no argument.
+     */
+    const val GOALS = "goals"
+
     /** The argument name of an entity's id in the edit routes. */
     const val ARG_ID = "id"
 
@@ -123,6 +129,18 @@ object Routes {
      * with [loanEdit]; the `id`, the flag and the purchase are untrusted text the form's route and ViewModel judge.
      */
     const val LOAN_EDIT = "$LOAN_EDIT_BASE?$ARG_ID={$ARG_ID}&$ARG_SCHEDULE={$ARG_SCHEDULE}&$ARG_CONVERT={$ARG_CONVERT}"
+
+    /**
+     * The goal form (slice G5b, plan GD12): creates a goal without an `id`, edits goal `id` with one. The argument is
+     * untrusted text, judged by the ViewModel. Build it with [goalEdit].
+     */
+    const val GOAL_EDIT = "$GOAL_EDIT_BASE?$ARG_ID={$ARG_ID}"
+
+    /**
+     * One goal's detail (slice G5c, plan GD12), a direct child of [MAIN] beside [GOALS]. The `id` argument is untrusted
+     * text, judged by the ViewModel. Build it with [goalDetail].
+     */
+    const val GOAL_DETAIL = "$GOAL_DETAIL_BASE?$ARG_ID={$ARG_ID}"
 
     /** The account form: create when no id is given, edit when `id` is an account's id. Build it with [accountEdit]. */
     const val ACCOUNT_EDIT = "$ACCOUNT_EDIT_BASE?$ARG_ID={$ARG_ID}"
@@ -223,6 +241,10 @@ object Routes {
  */
 internal fun loanDetail(id: String): String = "$LOAN_DETAIL_BASE?${Routes.ARG_ID}=${Uri.encode(id)}"
 
+/** The route that opens the goal form: for a new goal when [id] is null, else for goal [id] (encoded). */
+internal fun goalEdit(id: String? = null): String =
+    if (id == null) GOAL_EDIT_BASE else "$GOAL_EDIT_BASE?${Routes.ARG_ID}=${Uri.encode(id)}"
+
 /**
  * Where "Edit rule" goes for [target]: the loan form for an EMI rule (its loan owns it, plan FD9), else the rule form.
  * The one place the choice is made for the Recurring list and Home.
@@ -266,6 +288,12 @@ private const val LOAN_DETAIL_BASE = "loans/detail"
 /** The loan form's path without its arguments; the one place it is written. */
 private const val LOAN_EDIT_BASE = "loans/edit"
 
+/** The goal detail's path without its argument; the one place it is written. */
+private const val GOAL_DETAIL_BASE = "goals/detail"
+
+/** The goal form's path without its argument; the one place it is written. */
+private const val GOAL_EDIT_BASE = "goals/edit"
+
 /** The only value of [Routes.ARG_SCHEDULE] that turns schedule mode on. */
 internal const val SCHEDULE_ON = "1"
 
@@ -283,3 +311,6 @@ private const val TRANSACTION_DETAIL_BASE = "transactions/detail"
 
 /** The tag form's path without its argument; the one place it is written. */
 private const val TAG_EDIT_BASE = "tags/edit"
+
+/** The route that opens the detail of goal [id], encoded (the id is untrusted text at the other end). */
+internal fun goalDetail(id: String): String = "$GOAL_DETAIL_BASE?${Routes.ARG_ID}=${Uri.encode(id)}"

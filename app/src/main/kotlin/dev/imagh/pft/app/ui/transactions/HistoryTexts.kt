@@ -107,6 +107,29 @@ internal class LoanLinkWords(
 )
 
 /**
+ * How a change of a transaction's goal link reads (slice G6b).
+ *
+ * @property added the transaction counts towards the goal with this name ("Added to goal Emergency fund"), which is
+ *   also how a move to another goal reads.
+ * @property removed the transaction stopped counting towards a goal.
+ */
+internal class GoalLinkWords(
+    val added: (String) -> String,
+    val removed: String,
+)
+
+/**
+ * How a change of what a transaction is linked to reads.
+ *
+ * @property loans the loan link's words.
+ * @property goals the goal link's words.
+ */
+internal class LinkWords(
+    val loans: LoanLinkWords,
+    val goals: GoalLinkWords,
+)
+
+/**
  * The words and formats a history needs, already translated by the screen, so the mapper stays a pure function and
  * a test needs no resources (the same split as [RowTexts]).
  */
@@ -116,5 +139,5 @@ internal class HistoryTexts(
     val changes: ChangeWords,
     val values: ValueWords,
     val moment: MomentWords,
-    val loans: LoanLinkWords,
+    val links: LinkWords,
 )

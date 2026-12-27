@@ -1,14 +1,15 @@
 package dev.imagh.pft.ledger.audit
 
 import dev.imagh.pft.ledger.ids.BudgetId
+import dev.imagh.pft.ledger.ids.GoalId
 import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.RecurringRuleId
 import dev.imagh.pft.ledger.ids.TransactionId
 
 /**
  * The read side of the audit trail for one transaction (slice C D5), one budget (slice D D4e), one recurring rule
- * (slice E E4e) or one loan (slice F F6d): the persistence boundary behind the detail screens' history. Implemented
- * with Room in `app`.
+ * (slice E E4e), one loan (slice F F6d) or one goal (slice G G5d): the persistence boundary behind the detail screens'
+ * history. Implemented with Room in `app`.
  */
 interface AuditQueries {
     /**
@@ -45,4 +46,13 @@ interface AuditQueries {
      * never returned. An unknown id gives an empty list.
      */
     suspend fun forLoan(id: LoanId): List<AuditEntry>
+
+    /**
+     * Every audit entry about goal [id] (plan GD8, G5d): its own (`goal`) rows only. A contribution is a link held
+     * on an ordinary transaction, so adding or removing one writes to that transaction's history, not the goal's.
+     * The entries of a **deleted** goal are still returned. Oldest first; ties on time are broken by the entry's own
+     * id, so the order is total. Entries of any other goal, or of another kind of record that happens to share the
+     * id, are never returned. An unknown id gives an empty list.
+     */
+    suspend fun forGoal(id: GoalId): List<AuditEntry>
 }

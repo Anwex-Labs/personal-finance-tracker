@@ -41,7 +41,7 @@ private const val MINUS = "−"
 /**
  * The sign glyph for [semantic]: `+` for income, [MINUS] for an expense, `+` or [MINUS] for a
  * positive or negative [MoneySemantic.Net], [MINUS] for a negative balance, and nothing for a
- * transfer, a budget figure, a zero net or a non-negative balance. Transaction amounts are positive
+ * transfer, a budget figure, a saved figure, a zero net or a non-negative balance. Transaction amounts are positive
  * magnitudes (the direction is the semantic), so a negative [amount] is only valid for a
  * [MoneySemantic.Balance] or a [MoneySemantic.Net]; anything else is a bug upstream and is rejected
  * rather than shown with a sign that would misreport the money.
@@ -65,7 +65,7 @@ internal fun moneySign(
                 amount.value < 0 -> MINUS
                 else -> ""
             }
-        MoneySemantic.Transfer, is MoneySemantic.Budget -> ""
+        MoneySemantic.Transfer, is MoneySemantic.Budget, is MoneySemantic.Saved -> ""
     }
 }
 
@@ -293,6 +293,7 @@ private fun directionLabel(
             MoneySemantic.Expense -> R.string.money_expense
             MoneySemantic.Transfer -> R.string.money_transfer
             MoneySemantic.Net -> R.string.money_net
+            is MoneySemantic.Saved -> R.string.money_saved
             MoneySemantic.Balance ->
                 if (amount.value < 0) R.string.money_balance_negative else R.string.money_balance
             is MoneySemantic.Budget ->

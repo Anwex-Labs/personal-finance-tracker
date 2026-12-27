@@ -429,6 +429,15 @@ Adds `:core:recurring`.
 
 > **Superseded (2026-12-22):** the G1 and G2 outline below was written before slices C to F existed. The reviewed, approved plan is [`2026-12-22-m1a-slice-g-goals.md`](2026-12-22-m1a-slice-g-goals.md) §6 (steps G0..G-final); where they conflict, that plan wins (its §2.2 lists every change).
 
+**As built (G, 2026-12-26).** Slice G is merged into `feat/m1a-goals` (PRs #162 to #168 and #170 to #172; #161 is the slice G plan on `main`); the detailed plan is [`2026-12-22-m1a-slice-g-goals.md`](2026-12-22-m1a-slice-g-goals.md), whose §6 replaced the G1 and G2 text below with G1 to G4, G5a to G5d, G6a and G6b. H and I build on these details:
+- **Schema v11 (G2)**: `goal` (name, target amount, optional target date, `saved_before_tracking`, `archived_at`) and `ledger_transaction.goal_id`, a nullable foreign key added by `ALTER TABLE ... ADD COLUMN` (the FTS content table is not rebuilt). **The next free version is v12.**
+- **Core API** (`:core:ledger`, `goal/`): `GoalService`, `GoalLinks` (**the only writer of `goal_id`**), `GoalProgress`, `GoalOverview`, `GoalLimits`, `TransactionRepository.linkedToGoal`, `AuditQueries.forGoal`, `RecordNames.goal`, `LedgerError.GoalLinked`, `Validation.requireNameFree` (now also used by budgets).
+- **Contribution rules**: any income, expense or transfer counts, and only adds. A transfer's link is on its incoming leg, so it counts once. A purchase converted to EMI is never a contribution, and a contribution cannot be converted until it is removed from its goal; an EMI can be a contribution.
+- **UI**: Goals (More row, `ui/goals`): list, form, detail, history; on the transaction detail a Goal fact, Add to goal and Remove from goal. The detail's link actions share one path (`DetailLink`, `DetailLinks`, `DetailLinkMenu`), which G6a reshaped before G6b added goals.
+- **Limits to know**: `TransactionDetailViewModel` is at detekt's 10-function limit; the transaction detail reads every goal's progress for the picker, so an overflowing goal sum fails the detail as it fails the Goals list.
+- **Not built, by decision**: withdrawals that reduce a goal (roadmap R-18), a goal field on the add form and a goal filter (R-17), a Home card, a transaction-row chip and automatic linking from a recurring rule. Goals in the Cashew import are slice I.
+- **Counts at G-final**: see the PR description.
+
 **G1 — Core + Room (v11)**
 - **Amendment (2026-12-20, F-final):** slice F took v9 (F2) and v10 (F5d), so G1's migration is `MIGRATION_10_11` (v11) and the exported `11.json`.
 - **Red:** `GoalServiceTest`: create (target > 0, optional date) is audited; `linkContribution(txn, goal)` (for a transfer, only the IN leg carries the link, so it counts once); progress = Σ linked live amounts, percentage in bps, and complete when ≥ target; unlinking and transaction deletion reduce progress. Room integration and `migrate10To11`.

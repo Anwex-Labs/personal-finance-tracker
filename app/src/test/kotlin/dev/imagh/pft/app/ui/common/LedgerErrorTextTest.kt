@@ -27,4 +27,9 @@ class LedgerErrorTextTest {
         text(LedgerError.LoanLinked()) shouldBe "Unlink it from its loan first"
         text(LedgerError.NotLinkable()) shouldBe "Only an expense can be linked to a loan"
     }
+
+    @Test
+    fun `a goal contribution is told to be removed from its goal first`() {
+        text(LedgerError.GoalLinked()) shouldBe "Remove it from its goal first"
+    }
 }

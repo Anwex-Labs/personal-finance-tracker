@@ -18,8 +18,9 @@ private val ID_TEXT = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-
  * The purchase the loan form was opened to convert (slice F7a, plan FD13): the route's `convert=<transactionId>`.
  * **The argument is untrusted text.** It is read strictly (it must be an id's exact shape, so a blank, padded,
  * oversized or hostile text is never looked up) and then judged against the stored transaction: only a live
- * **expense** with **no loan link yet** can be converted. Anything else gives no purchase, and the form opens as an
- * ordinary empty one that converts nothing (the same way the form ignores `schedule=1` for a loan it does not fit).
+ * **expense** with **no loan link yet** that counts towards **no goal** can be converted. Anything else gives no
+ * purchase, and the form opens as an ordinary empty one that converts nothing (the same way the form ignores
+ * `schedule=1` for a loan it does not fit).
  *
  * A read only; the conversion itself is written with the loan, in one transaction (`LoanScheduleService.create`).
  *
@@ -35,7 +36,10 @@ internal class ConvertRequest(
         if (!ID_TEXT.matches(rawId)) return null
         val found = transactions.get(TransactionId(rawId))?.transaction
         return found?.takeIf {
-            it.type == TransactionType.EXPENSE && it.loanId == null && it.neutralisedByLoanId == null
+            it.type == TransactionType.EXPENSE &&
+                it.loanId == null &&
+                it.neutralisedByLoanId == null &&
+                it.goalId == null
         }
     }
 }

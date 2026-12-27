@@ -1219,8 +1219,84 @@ each entry short: what we learned, why it matters, and how to apply it next time
 - **How to apply:** brief slice G from [`2026-12-22-m1a-slice-g-goals.md`](../plans/2026-12-22-m1a-slice-g-goals.md) §6 by step, not from the M1a plan's G1/G2.
 - **Decisions beyond the plan:** none. The owner accepted all nine §12 defaults; withdrawals are roadmap R-18 and the add-form field is in R-17.
 
+### 2026-12-22 — G1: the goal entity, lifecycle and progress (`core/ledger/goal`, core only)
+- **Learning:** flooring the two parts of one progress bar separately can lose a basis point, so the second part is `share(total) - share(first)`, never its own floored share.
+- **Learning:** "the name check and the write share one transaction" is testable: give a recording `TransactionRunner` to the service only (the writer keeps the store), and wrap the repository to log whether that scope is open at each call (`GoalServiceTest`).
+- **For G5b:** `LedgerError.AmountTooLarge` does not say whether the target or the amount saved before tracking was refused.
+- **Decisions beyond the plan:** none.
+
+### 2026-12-22 — G6a: the transaction detail's link plumbing, reshaped before goals (`ui/transactions`)
+- **Learning:** a new link action has two gates that both read only `TransactionDetail.loanActions`: `TransactionDetailViewModel.link` and the `offered` list in `TransactionDetailScreen` (which `DetailLinkMenu` and `LoanPickerHost` take). The screen's `when` over the chosen action ends in `else -> Unit`, and the menu skips an action it has no label for, so a half-added action is silently missing or does nothing, with no compile error.
+- **Why:** `EntityAction` is wider than the link actions, so the compiler cannot check either `when`.
+- **How to apply:** G6b adds the goal actions to the `link` gate, the screen's `offered` list and `when`, and the menu's labels, with a test that taps each new item.
+
+### 2026-12-23 — G2: schema v11, the `goal` table and `ledger_transaction.goal_id` (`app/data/goal`, `Migrations`, `core/ledger`)
+- **Learning:** (1) the services' edit, delete and restore keep a new `LedgerTransaction` field by themselves because they `copy` the stored row, but the Room mapper builds the model field by field, and a field with a default compiles when the mapper leaves it out. (2) The `AuditedTables` sample for `ledger_transaction` sets every optional field, so to set `goal_id` it had to become an incoming leg (a goal on an outgoing leg is refused). (3) A mutant that swaps a migration statement for `execSQL("SELECT 1")` fails on the `SELECT` itself (`execSQL` refuses a query), which proves nothing. (4) `runner.py start` with `--tests` cannot also run `ktlintCheck`.
+- **Why:** (1) a dropped field reads back as null with no compile error; (3) a kill for the wrong reason looks like evidence.
+- **How to apply:** give a defaulted field a round-trip test on every read path (`RoomGoalLinkReadTest`); when mutating SQL, substitute harmless DDL and read the failing assertion; run lint as its own runner call.
+- **Decisions beyond the plan:** none.
+- **Counts:** see the PR description.
+
+### 2026-12-24 — G3: goal links (`core/ledger/goal`, `linkedToGoal`, `GoalLinked`)
+- **Learning:** (1) a new refusal from a writer reaches every caller of that writer, including screens that do not offer the case yet: `GoalLinked` comes out of `LoanLinks.markConverted`, which the loan form and the transaction detail call, and until G6b it has no string and their `LoanLinked` branches do not name it. (2) `RoomTransactionRepository` was at detekt's function limit, so `toModels` (pure) moved to `LedgerTransactionMapper` before `linkedToGoal` was added; it is at ten again. (3) When a call accepts either row of a pair but writes only one, check both are live: the write's own tombstone check covers just the row it writes (`GoalLinks` accepted a transfer whose outgoing leg alone was deleted, which `TransferService.get` refuses).
+- **Why:** (1) nothing can set `goal_id` from the UI yet, so the gap is unreachable now and becomes reachable with the first goal action; (2) the next read on that repository needs another function moved out first.
+- **How to apply:** G6b does the list under its step in the slice G plan in the same PR that offers "Add to goal".
+- **Decisions beyond the plan:** none.
+- **Counts:** see the PR description.
+
+### 2026-12-25 — G4: goal reads (`core/ledger/goal`, `GoalOverview`)
+- **Learning:** to prove "one transaction per read, with every read inside it", give the class a logging runner and logging repositories and assert the exact sequence (`open`, `goals`, `linked`, `linked`, `close`).
+- **Why:** over the fakes the results are the same with or without the transaction; the sequence assertion kills the `inTransaction` to `run` mutant.
+- **How to apply:** use it for every new multi-query read; the rule is in `digest/testing.md`.
+- **Decisions beyond the plan:** none.
+- **Counts:** 19 new core tests.
+
+### 2026-12-25 — G5a: the Goals screen (`ui/goals`, `EntityRow.trailingText`)
+- **Learning:** (1) `EntityRow.trailing` is money only (`MoneyText`), so a percentage needed its own `trailingText`. (2) Text with no explicit colour takes the muted colour when it moves into `ListItem`'s supporting slot at large text, so a figure that stacks must state its colour. (3) A `StatusChip` in a non-clickable row is its own semantics node.
+- **Why:** (2) the same composable looks different by where it is placed, and nothing fails to compile; (3) a test or TalkBack expectation that the row is one node does not hold for such a row.
+- **How to apply:** state the colour of any row text that can change slots; assert a non-clickable row's pill as a separate node. Rules are in `digest/compose-ui.md`.
+- **Decisions beyond the plan:** no add button and no tappable row until the form and detail exist (G5b, G5c), so the plan's "empty state with the add action" arrives with the form; `LogEvent.EntityKind.GOAL` waits for its first emitter (G5b); a failing read is not caught, as in Loans. Owner's mockup decisions (amounts with paise among them) are under Step G5a in the plan.
+- **Counts:** see the PR description.
+
+### 2026-12-25 — G5b: the goal form (`ui/goals`, `OptionalDateField`, `AmountField(hint)`)
+- **Learning:** (1) an `Icon` in an `IconButton` with no explicit tint drew black in the dark goldens. (2) An M3 `DatePicker` with no selection opens on the system month unless given `initialDisplayedMonthMillis`. (3) At 2x text on a 600dp screen, More's lower rows have zero bounds. (4) detekt `LongParameterList` counts only parameters without defaults and fails at 6. (5) A guard reachable only through a state change that already clears the state cannot be tested (clearing `saveFailed` on an invalid submit: only an edit makes the fields invalid, and it has cleared the flag). (6) A double-tap test that keeps the same name passes without the `saving` guard, because core's `DuplicateName` refuses the second create.
+- **Why:** (1) and (2) nothing fails to compile and light goldens look right; (2) would also ignore the injected clock; (6) a second layer hides the missing one.
+- **How to apply:** tint every icon; pass the clock's month to a picker with no selection; navigate by route in large-text tests; delete an unreachable guard and say why in a comment; change the name between the two taps.
+- **Decisions beyond the plan:** errors reuse the shared "Already in use" and "Enter a valid amount" (the mockup words them differently); the form's state is kept by the ViewModel only, as on the loan and budget forms; archived goals can be edited; a stored "already saved" of 0 prefills blank; only `DuplicateName` lands on a field, `NotFound`/`Deleted` leave the form, anything else is the fixed message and `entity_save_failed kind=GOAL`. The edit route exists but has no entry point until G5c.
+- **Counts:** new tests: ViewModel 25, screen 6, flow 12, screenshots 5. Goldens: 5 new; 4 G5a goldens re-recorded for the add button and the empty state's button.
+
+### 2026-12-26 — G5c: the goal detail (`ui/goals`, `MoneySemantic.Saved`, `TransactionRowModel.date`)
+- **Learning:** (1) a default `swipeUp` on `HeaderTags.LIST` starts under a bottom bar and does not scroll. (2) With a paused clock, removing content and restoring it one frame each can net to nothing. (3) An "Undo ends on leaving" test that pops back gets a fresh entry, so it cannot fail. (4) `LocalDate.EPOCH` is API 34 and fails lint at minSdk 33. (5) Composed reads are only proven to share one outer transaction if each collaborator has its own recording `TransactionRunner` and the order is asserted. (6) A blank-id guard ends the same way as an unknown id.
+- **Why:** (1), (2), (3) and (6) let a test pass, or look broken, for the wrong reason; (4) compiles and unit tests pass; (5) one shared runner cannot tell nested calls from separate ones.
+- **How to apply:** `swipeUp(startY = centerY, endY = top)`; wait until the node count is 0 before restoring; push a screen over the list to leave it; use `LocalDate.ofEpochDay(0)`; record per collaborator; count reads for the blank id. Rules are in `digest/testing.md` and `digest/build.md`.
+- **Decisions beyond the plan:** contribution rows show the date ("Dec 5", with the year when not this year), as the mockup did; a transfer keeps the standard row ("Transfer", "HDFC → SBI") rather than the mockup's title; a new `Saved` money semantic; the detail offers Undo for a transaction deleted from it (the loan detail does not yet: known gap); long titles are cut to one line by the shared header; the detail sets `goal_not_found` on the entry underneath, so G6b must consume it on the transaction detail, and a goal deleted from a detail opened there has no Undo there.
+- **Counts:** see the PR description.
+
+### 2026-12-26 — G5d: goal history (`AuditQueries.forGoal`, `ui/goals` history)
+- **Learning:** a new History section on a detail screen needs its own golden fixtures: the existing detail goldens build their reads by hand with no history, so they stay unchanged and show none of it.
+- **Why:** unchanged goldens are not evidence that the new section draws correctly.
+- **How to apply:** when a section is added under a defaulted read field, add goldens (light, dark, large text) whose fixtures carry it.
+- **Decisions beyond the plan:** none. "Created" has no name line, as GD8 lists it.
+- **Open follow-up:** the header title is truncated at 2x text ("Emergency f…"); it predates this step (it is in the G5c golden too).
+- **Open question:** a malformed audit row makes the goal detail (like the loan, budget and recurring details) fail to load; should only the History section be dropped instead?
+- **Counts:** see the PR description.
+
+### 2026-12-26 — G6b: goal actions on the transaction detail
+- **Learning:** (1) a `PftBottomSheet` removed from composition while `hide()` animates never calls `onDismiss`. (2) A `Deleted` or `NotFound` for a referenced record must be matched by kind before the generic "transaction gone" branch. (3) A new link column must also be added to the history mapper's `incomingLeg`. (4) A new overflow item moves the existing menu golden.
+- **Why:** (1) a host's `rememberSaveable` "open" flag stays set when the write lands first, and the sheet reopens when the action is offered again (the loan picker had this too); (2) a deleted goal would read as a deleted transaction and leave the screen; (3) a transfer's goal is on the incoming leg, so its change would never show; (4) the open menu is in the golden.
+- **How to apply:** clear the host's flag when the loaded state stops offering the action; check `what` in refusal branches; for each new audited column, decide what both legs show; plan the re-record.
+- **Decisions beyond the plan:** under "As built (G6b)" in the slice G plan. The detail now reads every goal's progress for the picker, so an overflowing goal sum would fail the detail, as it fails the Goals list.
+- **Counts:** see the PR description.
+
 ### 2026-12-25 — P0: improvement phases on the roadmap (docs only)
 - **Learning:** the owner asked to add phases for observability, security, optimisation and analytics and to plan them later, so they are recorded as tracking rows (PRD §6.3, P-1..P-4) that name the slice H and roadmap items they build on. "Analytics" is read as measuring the app against PRD §10; spending insights stay roadmap R-5.
 - **Why:** §6.2 holds single deferred items; these are multi-PR phases that will collect items.
 - **How to apply:** plan a phase with its own architect plan, link it from its §6.3 row, and mark (not delete) any §6.2 item that moves into it.
 - **Decisions beyond the plan:** none. The owner approved the plan with its §12 defaults.
+
+### 2026-12-26 — G-final: slice G (goals) to `main` (T0)
+- **Learning:** every plan §11.3 step passed on `pft35`, and the feature doc matched the app. A transfer is one row in Transactions and there is no per-account list, so "open it from the HDFC row and the SBI row" cannot be driven on the device; `GoalLinksTest` covers both leg ids.
+- **Why:** the plan's script assumed a row per leg.
+- **How to apply:** write walk-through steps against screens that exist; leave per-leg checks to core tests.
+- **Decisions beyond the plan:** none. The merge of `main` (roadmap improvement phases) conflicted only in this file; both sides kept.
+- **Counts:** see the PR description.

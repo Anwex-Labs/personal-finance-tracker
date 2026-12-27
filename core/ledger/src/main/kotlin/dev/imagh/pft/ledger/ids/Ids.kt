@@ -123,6 +123,16 @@ value class LoanId(
     }
 }
 
+/** Identifies a [dev.imagh.pft.ledger.goal.Goal] (slice G): an amount the household is saving towards. */
+@JvmInline
+value class GoalId(
+    override val value: String,
+) : EntityId {
+    init {
+        require(value.isNotBlank()) { "GoalId must not be blank" }
+    }
+}
+
 /** Identifies a recurring rule (slice E): a template and a schedule that generate transactions. */
 @JvmInline
 value class RecurringRuleId(

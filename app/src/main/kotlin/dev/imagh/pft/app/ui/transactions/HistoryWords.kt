@@ -84,15 +84,26 @@ internal fun buildHistoryTexts(
                 time = { moment.format(it) },
                 byline = { user, device -> text(R.string.history_byline, user, device) },
             ),
-        loans =
-            LoanLinkWords(
-                linked = { text(R.string.history_loan_linked, it) },
-                unlinked = text(R.string.history_loan_unlinked),
-                converted = { text(R.string.history_loan_converted, it) },
-                conversionUndone = text(R.string.history_loan_conversion_undone),
-            ),
+        links = linkWords(resources),
     )
 }
+
+/** The words about the loan and goal links of a transaction, read from [resources]. */
+private fun linkWords(resources: Resources): LinkWords =
+    LinkWords(
+        loans =
+            LoanLinkWords(
+                linked = { resources.getString(R.string.history_loan_linked, it) },
+                unlinked = resources.getString(R.string.history_loan_unlinked),
+                converted = { resources.getString(R.string.history_loan_converted, it) },
+                conversionUndone = resources.getString(R.string.history_loan_conversion_undone),
+            ),
+        goals =
+            GoalLinkWords(
+                added = { resources.getString(R.string.history_goal_added, it) },
+                removed = resources.getString(R.string.history_goal_removed),
+            ),
+    )
 
 @StringRes
 private fun typeRes(type: TransactionType): Int =

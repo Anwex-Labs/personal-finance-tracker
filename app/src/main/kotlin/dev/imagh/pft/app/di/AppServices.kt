@@ -8,6 +8,7 @@ import dev.imagh.pft.app.data.audit.RoomAuditQueries
 import dev.imagh.pft.app.data.budget.RoomBudgetRepository
 import dev.imagh.pft.app.data.budget.RoomBudgetRevisionRepository
 import dev.imagh.pft.app.data.category.RoomCategoryRepository
+import dev.imagh.pft.app.data.goal.RoomGoalRepository
 import dev.imagh.pft.app.data.identity.RoomIdentityRepository
 import dev.imagh.pft.app.data.loan.RoomLoanRepository
 import dev.imagh.pft.app.data.recurring.RoomOccurrenceRepository
@@ -28,6 +29,9 @@ import dev.imagh.pft.ledger.audit.AuditLog
 import dev.imagh.pft.ledger.audit.AuditRecorder
 import dev.imagh.pft.ledger.audit.AuditedWriter
 import dev.imagh.pft.ledger.category.CategoryService
+import dev.imagh.pft.ledger.goal.GoalLinks
+import dev.imagh.pft.ledger.goal.GoalOverview
+import dev.imagh.pft.ledger.goal.GoalService
 import dev.imagh.pft.ledger.identity.IdentityService
 import dev.imagh.pft.ledger.ids.Uuid7
 import dev.imagh.pft.ledger.loan.LoanLinks
@@ -111,6 +115,9 @@ class AppServices(
     /** Loans (slice F). */
     val loanRepository = RoomLoanRepository(database.loanDao())
 
+    /** Goals (slice G). */
+    val goalRepository = RoomGoalRepository(database.goalDao())
+
     /** Transactions (payment facts). */
     val transactionRepository = RoomTransactionRepository(database.transactionDao(), runner)
 
@@ -147,6 +154,25 @@ class AppServices(
      * the loan's EMI schedule in step; calling close or delete here would leave the schedule running.
      */
     val loans = LoanService(writer, loanRepository, ids)
+
+    /**
+     * Goals: create, edit, archive, unarchive, delete, restore and read one (slice G1). None of them touches a
+     * linked transaction.
+     */
+    val goals = GoalService(runner, writer, goalRepository, ids)
+
+    /**
+     * Makes a transaction a contribution to a goal and unlinks it (slice G3): the only writer of its goal link.
+     * The transaction detail's goal actions (G6b) call it, through its ViewModel.
+     */
+    val goalLinks = GoalLinks(runner, writer, transactionRepository, goalRepository)
+
+    /**
+     * The Goals list and a goal's detail with its progress (slice G4): reads only, each in one transaction. Progress
+     * is counted from the live linked transactions at read time, never stored. The ViewModels of the Goals list and
+     * of the goal detail read it.
+     */
+    val goalOverview = GoalOverview(runner, goalRepository, transactionRepository)
 
     /**
      * Ties a transaction to a loan as an EMI or as the purchase converted into it, and unlinks it (slice F3a): the
@@ -239,8 +265,11 @@ class AppServices(
     /** The audit history of one transaction and its lines, removed lines included. */
     val auditQueries = RoomAuditQueries(database.auditDao())
 
-    /** The name of an account, category, tag or loan by id, deleted ones included: what the audit history names. */
-    val recordNames = RecordNames(accountRepository, categoryRepository, tagRepository, loanRepository)
+    /**
+     * The name of an account, category, tag, loan or goal by id, deleted ones included: what the audit history names.
+     */
+    val recordNames =
+        RecordNames(accountRepository, categoryRepository, tagRepository, loanRepository, goalRepository)
 
     /** The name of a budget by id, deleted ones included: what a transaction's history and detail name (D4g). */
     val budgetNames = BudgetNames(budgetRepository)
