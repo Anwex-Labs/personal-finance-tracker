@@ -31,25 +31,61 @@ below. The services are built on a millisecond clock (`EpochMillis.clock`), so e
 
 ## SQLCipher
 
-`pft.db` is a Room database over SQLCipher 4.7.2 (`net.zetetic:sqlcipher-android`, which bundles
+`pft.db` is a Room database over SQLCipher 4.17.0 (`net.zetetic:sqlcipher-android`, which bundles
 its own SQLite). Room talks to it through `SupportOpenHelperFactory`, so the DAOs, migrations and
 triggers are unchanged. The key is 32 random bytes handed to SQLCipher as its passphrase. The file
 has no readable header and none of its content is visible; it runs in WAL mode, so `pft.db-wal` and
 `pft.db-shm` sit next to it (the log is encrypted too).
 
-The Room 2.7.1 and sqlcipher-android 4.7.2 pairing is proven on the emulator by the instrumented
+The Room 2.7.1 and sqlcipher-android 4.17.0 pairing is proven on the emulator by the instrumented
 `EncryptedDatabaseTest` (see the app README for how to run it): the file does not start with
 `SQLite format 3\0`, a wrong key and an all-zero key do not open it, and a fresh `DbKeyManager`
 plus a fresh `PftDatabase` reopen it with the managed key.
 
-**Bundled SQLite.** sqlcipher-android 4.7.2 carries SQLite **3.49.1** (SQLCipher community 4.7.0).
-OWASP dependency-check cannot see inside the native library, so its report says nothing about the
-engine. SQLite before 3.50.2 is affected by CVE-2025-6965 (and 3.49.1 by a few later SQLite CVEs,
-for example in FTS5), all of which need an attacker able to run crafted SQL. The app only runs its
-own static, parameterised statements (message text is bound as a parameter, never concatenated),
-so they are not reachable today; the pin still lags. sqlcipher-android 4.10.0 bundles SQLite 3.50.4.
-Moving up is an owner decision (it also needs the Room pairing test re-run); see the A4b entry in
-`docs/learnings/README.md`.
+**Bundled SQLite.** sqlcipher-android 4.17.0 carries SQLite **3.53.3**, read from
+`libsqlcipher.so` itself. OWASP dependency-check cannot see inside the native library, so its report
+says nothing about the engine or the crypto library in it; check both by hand when the pin moves. The
+move from 4.7.2 (SQLite 3.49.1) removes two engine problems:
+
+- CVE-2025-6965, fixed in SQLite 3.50.2 (it needs crafted SQL, which the app never runs: its
+  statements are static and parameterised).
+- The [WAL-reset bug](https://www.sqlite.org/wal.html), fixed in SQLite 3.51.3: two connections
+  writing or checkpointing a WAL database at the same instant could corrupt it. SQLite calls it
+  rare, but this database runs in WAL mode with pooled connections, and it needs no hostile input.
+
+**Crypto provider: LibTomCrypt, not OpenSSL.** From 4.14.0 the Community Android package is built on
+LibTomCrypt 1.18.2
+([Zetetic's release notes](https://www.zetetic.net/blog/2026/03/17/sqlcipher-4.14.0-release/));
+4.7.2 used OpenSSL. So every release with the WAL fix also changes the provider (owner accepted,
+2026-12-27). The file format did not change: a database written by 4.7.2 opened, searched and took
+new rows under 4.17.0 on the emulator, and 4.7.2 then read what 4.17.0 had written. Compiled into the
+library are AES, SHA-1/256/512, HMAC, PBKDF2, CBC and the Fortuna generator seeded from
+`/dev/urandom`; there is no DER/ASN.1 code, so CVE-2019-17362 is not compiled in, and AES is table-based
+C, an acceptable side-channel risk for encryption at rest (checked in the arm64 `.so`, 2026-12-27).
+`EncryptedDatabaseTest` pins the SQLite floor and the provider.
+
+**The cost is open time.** `db_opened` on the `pft35` emulator, same database, median of the cold
+starts: 88 ms with 4.7.2 and 297 ms with 4.17.0 in release builds; 153 to 179 ms and about 370 ms in
+debug builds.
+
+- **That times the first connection only.** Each later pooled WAL reader repeats the passphrase key
+  derivation (PBKDF2). The pool allows up to 10 and about 4 are likely (not measured), so the first
+  screen content waits longer than the log line shows.
+- **Every cold process pays it,** including M1b's SMS receiver and WorkManager jobs.
+- **Likely cause (not profiled):** 4.7.2's arm64 library uses the processor's AES and SHA instructions
+  and 4.17.0's has none. AES-CBC and HMAC, which every page read and write uses, are plain C too, and
+  there is no 4.7.2 read-throughput baseline.
+- **Not measured:** the owner's phones. Slice H3 should time first content, and search and list at 50k.
+
+**Why not the newest (4.22.0).** From 4.18.0 the AAR requires `compileSdk` 36 or 37, and AGP 8.7.3
+cannot compile against either. 4.17.0 is the newest release without that floor; going further is a
+toolchain bump with its own plan. 4.17.0 brings `androidx.sqlite` 2.6.2 (Room 2.7.1 asks for 2.5.0).
+
+**Temporary files.** 4.17.0's native library calls `ActivityThread.currentApplication().getCacheDir()`,
+a non-SDK interface, to set `SQLITE_TMPDIR`. It is built with `TEMP_STORE=2`, so temporary tables and
+sort spills stay in memory and nothing lands in that directory unless a `PRAGMA temp_store` changes it
+(the app sets none). `pft35` logged no hidden-API line for the call; check `logcat | grep -i hiddenapi`
+when smoke-testing on real hardware.
 
 ## The key and the KEK
 

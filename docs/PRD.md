@@ -372,7 +372,7 @@ The app is written largely by AI coding agents ("vibe coded"). Automated tests a
 | 27 | Card purchase converted to EMI: instalments are the expense; the original purchase is neutralised by linking it to the loan | 2026-10-04 |
 | 28 | The blank fifth item in the technical rules list was a mistake; there are four rules | 2026-10-04 |
 | 29 | Toolchain pinned about two years old (late 2024) for better support: AGP 8.7.3, Gradle 8.10.2, Kotlin 2.1.0, Compose BOM 2024.10.01, JDK Temurin 17 (latest patch); **minSdk 33 (Android 13)**, target/compileSdk 35; minimal SDK packages only. Details in `docs/TECHNICAL.md` §7.1 | 2026-10-28 |
-| 30 | Database libraries: **Room 2.7.1** and **SQLCipher (`sqlcipher-android`) 4.7.2**, the newer options, chosen over the older 2.6.1 / 4.6.1 | 2026-10-28 |
+| 30 | Database libraries: **Room 2.7.1** and **SQLCipher (`sqlcipher-android`) 4.7.2**, the newer options, chosen over the older 2.6.1 / 4.6.1 *(version superseded by 41)* | 2026-10-28 |
 | 31 | **No USB debugging on the primary phone** (it runs payment apps). Development and testing use the emulator, with fake SMS via `adb emu sms send`; the phone gets only sideloaded, release-signed builds | 2026-10-28 |
 | 32 | Cashew import **un-deferred**: it lands in M1a as slice I, a format spike on the owner's real export first, then the ledger import after C-final (D-1, roadmap R-2) | 2026-11-01 |
 | 33 | The existing-user picker on Setup is deferred until restore (D-3) or sync (M1c) can make it reachable; tracked as roadmap R-1 | 2026-11-01 |
@@ -383,6 +383,7 @@ The app is written largely by AI coding agents ("vibe coded"). Automated tests a
 | 38 | **Tab bar now.** M1a gets a bottom tab bar (Home · Transactions · Accounts · More, with Budgets inserted after Transactions in slice D), reversing slice C Q2. Transactions becomes its own tab with a month strip, totals banner, filters and sort (modelled on Cashew); Home becomes a dashboard. Cobalt lands before slice C step C4a. Slice C plan amended 2026-11-25 | 2026-11-25 |
 | 39 | **Improvement phases.** Observability, security hardening, optimisation and analytics are tracked as phases P-1..P-4 (§6.3). Each is planned later with its own architect plan. P-4 means measuring the app against §10; financial insights stay roadmap R-5. Plan: `docs/plans/2026-12-25-roadmap-improvement-phases.md` | 2026-12-25 |
 | 40 | **Quick add without unlocking.** App lock stays, and a transaction can be added without unlocking the app, from a launcher shortcut or the lock screen. Anyone holding the unlocked phone can add entries and see account, category, tag and budget names, but not balances or history, and cannot edit or delete. Plan: `docs/plans/2026-12-26-m1a-slice-h-hardening.md` (HD17) | 2026-12-26 |
+| 41 | **SQLCipher 4.17.0.** `sqlcipher-android` moves from 4.7.2 to 4.17.0 (bundled SQLite 3.53.3, past CVE-2025-6965 and the WAL-reset corruption bug). LibTomCrypt replaces OpenSSL, and opening the database is about 3.4 times slower in release builds on the emulator (88 to 297 ms). 4.18 and later are rejected: they need `compileSdk` 36 or 37 | 2026-12-27 |
 | 6 | M2 sync is serverless (P2P is a "maybe"); each user uses their own email in M2 | from notes |
 
 ## 13. Open questions

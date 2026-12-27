@@ -8,7 +8,7 @@ kotlin = "2.1.0"
 ksp = "2.1.0-1.0.29"
 room = "2.7.1"
 # SQLCipher for Android (A4b); bundles its own SQLite. Pairing with Room 2.7.1 is proven by the instrumented EncryptedDatabaseTest.
-sqlcipher = "4.7.2"
+sqlcipher = "4.17.0"
 composeBom = "2024.10.01"
 activityCompose = "1.9.3"
 # A5c: navigation host and the lifecycle family (moves 2.8.3 -> 2.8.7); declared before app code uses them.
