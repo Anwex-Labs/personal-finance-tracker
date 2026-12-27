@@ -63,7 +63,7 @@ A line under the form previews the schedule: "Next: Thu, Jan 1", and, when the f
 dates will be added now" or "will wait for you". **Saving a new rule checks for dates already due once**, so they
 appear straight away (under Needs you, or as transactions). A transaction a rule adds by itself is **unverified** (it
 shows "Needs review"; you can verify it later) and counts in budgets that include automatic transactions. If that check fails, the rule
-is still saved and the check is retried when the app next comes to the foreground.
+is still saved and the check is retried the next time the app is opened and unlocked, or returned to while unlocked.
 
 **Editing** keeps Kind, Type, Every, the unit and First due as plain read-only facts: they are fixed when the rule
 is created, so to change them, cancel the rule and add another. Name, Amount, Account, To account, Category, Tags,
@@ -99,8 +99,8 @@ double tap does it once.
 - **Cancel** stops the rule for good: it moves under "Paused and cancelled" and reads "Stopped since Nov 3". Resume
   brings it back.
 - **Delete** goes back to the list and offers **Undo** there for ten seconds. Undo restores the rule. The dates it
-  missed meanwhile are not added silently: they fill in through the next check for due dates (when the app next
-  comes to the foreground), and appear under Needs you or as transactions as the rule says.
+  missed meanwhile are not added silently: they fill in through the next check for due dates (when the app is next
+  in front and unlocked), and appear under Needs you or as transactions as the rule says.
 
 Cancel and Delete ask no question first: Resume undoes a cancel and Undo a delete. If an action fails, a fixed
 "Couldn't pause it. Try again." (or resume, cancel, delete) appears and nothing changes. If the rule was changed or
@@ -163,12 +163,13 @@ looks as it did before.
   early, or **Edit rule** for a date the app could not add by itself (it opens the rule's form). After a
   Confirm or Skip the row goes and, for a Confirm, the transaction appears under Recent. If it fails, the sheet
   says so ("Couldn't add it. Try again.") and keeps what you typed.
-- **Staying current.** Home also refreshes when the app comes to the foreground and adds dates by itself, so a date
+- **Staying current.** Home also refreshes when the app, open and unlocked, adds dates by itself, so a date
   just added shows under Recent without leaving the screen.
 
 ## Staying current
 
-Due dates are generated when the app comes to the foreground. If that happens while the screen is open, the
+Due dates are generated when the app is in the foreground and unlocked: after you unlock it, and when you come back
+to it while it is still unlocked. Nothing is added behind the [lock screen](security-and-app-lock.md). If that happens while the screen is open, the
 screen refreshes by itself; it also refreshes whenever you come back to it. Home does the same.
 
 ## For TalkBack

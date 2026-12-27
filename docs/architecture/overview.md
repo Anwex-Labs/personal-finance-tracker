@@ -42,18 +42,18 @@ or a composable.
 ## Startup
 
 ```
-MainActivity.onCreate       FLAG_SECURE first, then edge-to-edge, then setContent { PftTheme { PftRoot(app.container) } }
+MainActivity.onCreate       FLAG_SECURE first, then edge-to-edge, then setContent { PftTheme { PftRoot(app.container, app.authenticator) } }
 PftRoot                     LaunchViewModel(container).state : StateFlow<LaunchState>
   Opening                   nothing drawn (window background = canvas, so no flash)
   KeyUnavailable(reason)    DataUnavailableScreen, Code: <reason>
   IdentityCorrupt           DataUnavailableScreen, Code: IDENTITY_CORRUPT
-  Ready(services, hasIdentity)   PftNavHost: start = MAIN if hasIdentity else SETUP
+  Ready(services, hasIdentity, lock)   LockGate: LockScreen until unlocked, then PftNavHost: start = MAIN if hasIdentity else SETUP
     SETUP                   SetupRoute -> on done: navigate MAIN, popUpTo(SETUP) inclusive (Back on Home leaves the app)
     MAIN                    nested graph; the floating PftTabBar shows on its three tab roots only
       home_tab              HOME (HomeRoute: greeting header + placeholder; debug adds the dev/catalog route)
       accounts_tab          ACCOUNTS (the tab root), ACCOUNT_EDIT
       more_tab              MORE (the tab root: attribution subtitle, Categories, Tags), CATEGORIES, CATEGORY_EDIT, TAGS, TAG_EDIT
-AppContainer.open()         once, on Dispatchers.IO, shared by every caller -> AppStart.Ready(AppServices) | KeyUnavailable
+AppContainer.open()         once, on Dispatchers.IO, shared by every caller -> AppStart.Ready(AppServices, catchUpRuns, AppLock) | KeyUnavailable
 ```
 
 `AppContainer` owns *when* the database opens, `AppServices` owns *what* is built on the open database (the
@@ -61,15 +61,16 @@ production wiring of the core services over Room; the test kit `RoomTestKit` bui
 in a constructor, and the main thread never waits for the database. Details: [persistence-and-security.md](persistence-and-security.md)
 and `app/README.md` "`di` and startup".
 
-### Foreground catch-up (E4a)
+### Foreground catch-up (E4a, gated on the lock in PFT-H1b)
 
 Recurring rules generate their transactions through core's `RecurringCatchUp.catchUp(today, zone)`. The only
-caller is `app/.../recurring/ForegroundCatchUp`, a `DefaultLifecycleObserver` that `AppContainer` registers on
-`ProcessLifecycleOwner` once the database is open and setup is done (through the `attachCatchUp` seam; tests pass a
-no-op). It runs on every `ON_START`, the cold-start replay included, on the container's IO scope. It skips a run
-when there is no identity yet or one is already in flight (single-flight, `Mutex.tryLock`), so it is the app's only
-background writer and never overlaps itself; the unique `(rule, due date)` index and deterministic ids remain the
-backstop. It logs counts and a duration only. H1 forward delta: once an app lock exists, run it only after unlock.
+caller is `app/.../recurring/ForegroundCatchUp`, and the only caller of its `start()` is the app lock: `AppLock` is
+the `ProcessLifecycleOwner` observer (registered by `AppContainer` through the `attachLock` seam once the database is
+open; tests pass their own) and starts catch-up only while the app is in the foreground **and unlocked**: after an
+unlock, and at each return that stays unlocked. It runs on the container's IO scope. It skips a run when there is no
+identity yet or one is already in flight (single-flight, `Mutex.tryLock`), so it is the app's only background writer
+and never overlaps itself; the unique `(rule, due date)` index and deterministic ids remain the backstop. It logs
+counts and a duration only.
 
 **Why core still has no `Flow`** (slice C question 1, resolved here): the trigger exposes `runs: StateFlow<Int>`,
 which ticks after a run that wrote something. Home and the Recurring screen collect it and reload through their

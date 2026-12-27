@@ -4,15 +4,18 @@
 
 The thin Android layer of Personal Finance Tracker: Compose UI, the single `MainActivity`, the
 Room/SQLCipher implementations of the `core` repository interfaces, Keystore key handling and safe
-logging (`SafeLog`, A5a; only `SafeLog` may log). App lock arrives in a later slice. It contains no business logic; that lives in `core/<module>`
+logging (`SafeLog`, A5a; only `SafeLog` may log), and the app lock (H1b). It contains no business logic; that lives in `core/<module>`
 (CLAUDE.md §3.1).
 
 Status: **A1 skeleton plus DS1, DS2, DS3, DS4 and DS5 (theming, icons and category glyphs, motion, one-hand layout, content primitives), A4a (the Room database v1 and its core adapters), A4b (SQLCipher, the Keystore-wrapped key, the pre-migration backup), A5a (safe logging: `SafeLog`, typed `LogEvent`s, the detekt and source-scan guards, the database-open events) A5b (the `AppContainer` that opens the database off the main thread, `AppServices`, `LaunchViewModel`, `PftRoot`, the generalised fail-closed screen), A5c to A5e (the navigation and lifecycle pins, the shared form blocks, the Setup ViewModel and screen) and A5f (the navigation host, the Home placeholder, the debug-only catalogue route, predictive back).** The app launches a `FLAG_SECURE`, edge-to-edge
 window inside `PftTheme`.
+PFT-H1b adds the app lock: the app's content is composed only after the phone's own prompt succeeds
+([product doc](../docs/features/security-and-app-lock.md)).
+
 On start `MainActivity` shows `PftRoot`, which asks `PftApplication.container` to open the **encrypted**
 database off the main thread (see *Startup*, below). If the key cannot be produced, or the stored
 identity is inconsistent, `PftRoot` shows `DataUnavailableScreen` instead (fail closed). Otherwise it
-shows `PftNavHost`: **the app opens to Setup on a fresh install** (name and phone name, saved as the
+shows the lock gate and, once unlocked, `PftNavHost`: **the app opens to Setup on a fresh install** (name and phone name, saved as the
 identity) and to the Home placeholder on every later launch; Back on Home leaves the app (plan
 `docs/plans/2026-11-01-m1a-a5-first-run-setup.md`, product doc `docs/features/first-run-and-profiles.md`). Real Home content arrives with C4 (plan
 `docs/plans/2026-10-28-m1a-core-ledger.md`); the rest of the design system (the DS6 premium-look slices) later (plan
@@ -30,7 +33,7 @@ identity) and to the Home placeholder on every later launch; Back on Home leaves
 | Property | Setting | Why |
 |---|---|---|
 | Backup | `allowBackup="false"` plus `dataExtractionRules` excluding all nine domains from cloud backup and device transfer | Financial data must not reach third-party storage |
-| Permissions | none (no `INTERNET`) | "Nothing leaves the device". `USE_BIOMETRIC` arrives with the app lock (H1) |
+| Permissions | only `USE_BIOMETRIC` (normal, install-time; no `INTERNET`) | The app lock's platform prompt needs it (PFT-H1b). Nothing else: "Nothing leaves the device". `ManifestHardeningTest` fails on any other permission |
 | Cleartext traffic | `usesCleartextTraffic="false"` | Defence in depth; there is no network code |
 | Exported components | only `MainActivity` (launcher) | Smallest attack surface |
 | Screen capture | `FLAG_SECURE` set in `MainActivity.onCreate` before `enableEdgeToEdge()` and any content | No screenshots, screen recording or recents preview |
@@ -243,16 +246,19 @@ Design, key file format and the fail-closed table: [`docs/architecture/persisten
 | `DatabaseStartup` (`Ready(database)`, `KeyUnavailable(reason)`), `DatabaseStartup.open(factory)` | How opening ended; only `DbKeyUnavailable` becomes a result. Logs `db_opened schema=<n> ms=<n>` or `db_key_unavailable reason=<code>` through `SafeLog` (nothing else) |
 | `ui/startup/DataUnavailableScreen(cause)`, `DataUnavailableCause` (`KeyUnavailable(reason)`, `IdentityCorrupt`) | The fail-closed screen (A4b's `KeyUnavailableScreen`, generalised in A5b): the shared title, a warning not to clear storage or uninstall, and `Code: <code>`. The cause fixes the explanation string and the code (an enum name or a constant), so the screen cannot be given user content or exception text. No path, key, name or exception detail; no reset action |
 
-#### App lock (H1a; not wired yet)
+#### App lock (H1a rules, H1b wiring)
 
-The rules of the app lock (plan HD2, HD3, HD6). **Nothing builds or calls these yet, so the app does not lock**; H1b adds the container wiring, the platform prompt, the gate and the lock screen. The lock is a gate for the UI, not encryption.
+The app lock (plan HD2 to HD5; product doc [security-and-app-lock.md](../docs/features/security-and-app-lock.md)). It is a gate for the UI, not encryption: the database key is not tied to it. "Lock after" is fixed at its default until the Settings screen (PFT-H1c); quick add (PFT-H1d) is not built.
 
 | Symbol | What it is |
 |---|---|
 | `AppLock(availability, elapsedRealtime, timeout, onForegroundUnlocked)` | A process-lifecycle observer holding `state: StateFlow<LockState>`. `beginAuth()` returns true only from `Locked` on a phone that can authenticate; then report exactly once, with `authSucceeded()` or `authEnded(result)`. Only `authSucceeded` while a prompt shows unlocks. `setTimeout` is safe from any thread; everything else is main-thread. Logs nothing |
 | `LockState` | `Locked(lastResult)`, `Authenticating`, `Unlocked`, `Unavailable`; only `Unlocked` may show content |
-| `DeviceAuthenticator` (`availability(context)`, `authenticate(activity, onResult)`), `Availability`, `AuthResult` | The boundary over the platform prompt, with fixed outcomes and no platform error text. `FakeDeviceAuthenticator` (test sources) is the only implementation so far |
-| `AutoLockTimeout` (`IMMEDIATELY`, `S30`, `M1`, `M5`, `M15`), `parse`, `format` | "Lock after". `parse` treats the stored value as untrusted: null is `M1`, anything `format` would not write is `IMMEDIATELY` |
+| `DeviceAuthenticator` (`availability(context)`, `authenticate(activity, onResult)`), `Availability`, `AuthResult` | The boundary over the platform prompt, with fixed outcomes and no platform error text. Implementations: `PlatformDeviceAuthenticator` and `FakeDeviceAuthenticator` (test sources). `PftApplication.authenticator` owns the app's one |
+| `PlatformDeviceAuthenticator` | The platform `BiometricPrompt`, titled "Unlock Personal Finance Tracker", allowing a strong biometric or the screen-lock credential (no `androidx.biometric`). Canceled, user-canceled and timeout are `CANCELLED`; both lockouts `LOCKED_OUT`; hardware unavailable or absent, no biometrics and no device credential `UNAVAILABLE`; anything else `FAILED`. If the activity is destroyed it cancels the prompt and reports `CANCELLED` itself; only the first outcome counts. `errString` is never read or logged |
+| `LockGate(lock, authenticator, modifier, content)` (`ui/lock`) | Composes `content` only while `Unlocked`, inside a saveable-state holder so what the content keeps in `rememberSaveable` returns. Asks for the prompt once per `Locked(null)` while resumed; afterwards only "Unlock" asks. A prompt that throws is `FAILED`. Needs an activity |
+| `LockScreen`, `lockTitle`, `lockMessage` (`ui/lock`, internal) | What shows otherwise: fixed strings only, "Unlock" or "Open security settings" (`ACTION_SECURITY_SETTINGS`, no data or extras) |
+| `AutoLockTimeout` (`IMMEDIATELY`, `S30`, `M1`, `M5`, `M15`), `parse`, `format`, `SETTING_KEY` | "Lock after". `parse` treats the stored value as untrusted: null is `M1`, anything `format` would not write is `IMMEDIATELY` |
 
 The lock rules:
 
@@ -261,7 +267,8 @@ The lock rules:
 - While a prompt is showing, start and stop change nothing.
 - A success while the app is stopped is trusted only if the next start comes within the longer of "Lock after" and 30 s (a constant, the hand-back from a credential screen).
 - `onForegroundUnlocked` runs only while the app is started and unlocked.
-- With no secure screen lock the state is `Unavailable`, and the app stays closed.
+- With no secure screen lock the state is `Unavailable`, and the app stays closed. A removed screen lock is noticed at the next start or prompt, not while the app stays on screen.
+- The fail-closed screens are not gated (no data); Setup on a fresh install is.
 - The caller must report every prompt, also when `authenticate` throws (`AuthResult.FAILED`) or the activity is destroyed (cancel the `CancellationSignal`); otherwise the lock stays `Authenticating`.
 
 ### `di` and startup (A5b)
@@ -271,18 +278,20 @@ Package `dev.imagh.pft.app.di`, plus `ui/LaunchViewModel` and `ui/PftRoot`. Conc
 | Symbol | What it is |
 |---|---|
 | `AppServices(database, clock, auditLog = RoomAuditLog(..), zone = ZoneId.systemDefault())` | The production object graph over an **open** `PftDatabase`: `ids`, `runner`, `identityRepository`, `accountRepository`, `accounts` (`AccountService`), `categoryRepository`, `categories` (`CategoryService`), `tagRepository`, `tags` (`TagService`), `transactionRepository`, `transactionLineRepository`, `transactions` (`TransactionService`, over `TransactionLines`), `transfers` (`TransferService`, over the same `TransactionLines`), `settingsRepository`, `recorder`, `identity`, `settings`, `writer`, `firstRun` (`FirstRunService`: the identity plus the default categories in one transaction), `transactionQueries` (`RoomTransactionQueries`: month list, search, balances), `emiRules` and `loanSchedules` (F5a, the loan's EMI rule and the app's one entry for a loan's lifecycle), `goalRepository`, `goals` (`GoalService`, G2) and `goalLinks` (`GoalLinks`, G3: the only writer of a transaction's goal link), `loanLinks` (`LoanLinks`, F3a: the only writer of a transaction's two loan-link fields; core's catch-up and the transaction detail's ViewModel (F7a) call it), `spendingQueries` (the same object seen through core's `SpendingQueries`, D2a), `budgetProgress` (`BudgetProgressService` over `spendingQueries`, D2c: overview, detail, history and Home's cards, one read per call) and `auditQueries` (`RoomAuditQueries`), and `zone`, the zone months and dates are read in (config from the environment; `RoomTestKit` pins `Asia/Kolkata`). Does no I/O. `RoomTestKit` builds exactly this, so Room integration tests run the production wiring. The clock must be a whole-millisecond clock (`EpochMillis.clock`); `AppContainer` guarantees that |
-| `AppContainer(openDatabase, baseClock, io)`, `AppContainer.forApp(context)` | Owns *when* the database opens. `suspend fun open(): AppStart` opens it once, on `io` (`Dispatchers.IO`), never on the caller's thread and without blocking it; every caller, concurrent or later, shares the one result. The open belongs to the container, so a cancelled caller does not abort it. A key failure is the value `AppStart.KeyUnavailable`; any other failure is rethrown to every caller and never cached as `Ready` (the container does not retry). `openDatabase: () -> DatabaseStartup` is a function, a test seam for a slow or failing open, not an interface |
-| `AppContainer(..., attachCatchUp)`, `ForegroundCatchUp` (E4a, `recurring/`) | The app's **only background writer**. `ForegroundCatchUp` is a `DefaultLifecycleObserver` on `ProcessLifecycleOwner`; `AppContainer` registers it once the database is open and setup is done (never before: `attachCatchUp: (ForegroundCatchUp) -> Unit`, default `attachToProcessLifecycle`, posts `addObserver` to the main looper). On every `ON_START` (the cold-start replay included) it runs core's `RecurringCatchUp.catchUp(today, zone)` on the container's IO scope, unless there is no identity yet (first run not finished) or a run is already in flight (single-flight through `Mutex.tryLock`). `runs: StateFlow<Int>` ticks after a run that wrote anything (created, pending or blocked above 0); Home and the Recurring screen collect it and reload (core has no `Flow`, ED14). Logs `RecurringCatchUpRan(created, pending, blocked, failedRules, took)` and, for a failure outside core's per-rule boundary, `RecurringCatchUpFailed` (counts and a duration only, SEC-5). **Every test that builds an `AppContainer` passes its own no-op `attachCatchUp`**: the default registers a real observer on the process-wide owner, which lingers across Robolectric tests in one JVM; `ContainerCatchUpScanTest` enforces it. `ForegroundCatchUpTest`, `AppContainerTest`. H1 forward: run only after unlock |
-| `AppStart` (`Ready(services, catchUpRuns: StateFlow<Int>)`, `KeyUnavailable(reason)`) | How `AppContainer.open()` ended. `Ready.catchUpRuns` is the foreground catch-up's `runs` counter (E4b), so a screen can reload when a run wrote rows |
-| `LaunchViewModel(container, io)` + `LaunchState` (`Opening`, `KeyUnavailable(reason)`, `IdentityCorrupt`, `Ready(services, hasIdentity, catchUpRuns)`) | Maps `AppStart` plus `identity.currentIdentity()` to the launch state. `LedgerError.IdentityCorrupt` becomes `LaunchState.IdentityCorrupt` (one `identity_corrupt` log line), never "no identity". Its work runs on an injected IO dispatcher so Robolectric tests can wait for the state from the main thread. Anything unexpected is not caught: it ends the start |
-| `PftRoot(container)` | The root composable: `Opening` draws nothing (the window background already equals the canvas, so no flash), the two fail-closed states draw `DataUnavailableScreen`, `Ready` draws `PftNavHost(services, hasIdentity, catchUpRuns)`: `AppStart.Ready.catchUpRuns` to `LaunchState.Ready.catchUpRuns` to `PftRoot` to `PftNavHost` to `recurringRoutes` to `RecurringRoute` (E4b; the last hop is tested, the `PftRoot` pass-through is not) |
+| `AppContainer(openDatabase, baseClock, io, attachLock, availability, elapsedRealtime)`, `AppContainer.forApp(context, authenticator)` | Owns *when* the database opens. `suspend fun open(): AppStart` opens it once, on `io` (`Dispatchers.IO`), never on the caller's thread and without blocking it; every caller, concurrent or later, shares the one result. The open belongs to the container, so a cancelled caller does not abort it. A key failure is the value `AppStart.KeyUnavailable`; any other failure is rethrown to every caller and never cached as `Ready` (the container does not retry). `openDatabase: () -> DatabaseStartup` is a function, a test seam for a slow or failing open, not an interface |
+| `AppContainer(..., attachLock, availability, elapsedRealtime)` | After the open it reads `auto_lock_seconds` (on `io`), builds the process's one `AppLock` and hands it to `attachLock` (default `attachToProcessLifecycle`, which posts `addObserver` to the main looper). `availability` defaults to `UNAVAILABLE`, so a container built without one never unlocks. **Every test that builds a container passes its own `attachLock`**; `ContainerLockScanTest` enforces it |
+| `ForegroundCatchUp` (E4a, `recurring/`) | The app's **only background writer**. `start()` is called only by the lock: after a successful unlock in the foreground, and at each return that stays unlocked. It runs core's `RecurringCatchUp.catchUp(today, zone)` on the container's IO scope, unless there is no identity yet or a run is already in flight (single-flight through `Mutex.tryLock`). `runs: StateFlow<Int>` ticks after a run that wrote anything (created, pending or blocked above 0); Home and the Recurring screen collect it and reload (core has no `Flow`, ED14). Logs `RecurringCatchUpRan(created, pending, blocked, failedRules, took)` and, for a failure outside core's per-rule boundary, `RecurringCatchUpFailed` (counts and a duration only, SEC-5) |
+| `AppStart` (`Ready(services, catchUpRuns: StateFlow<Int>, lock: AppLock)`, `KeyUnavailable(reason)`) | How `AppContainer.open()` ended. `Ready.catchUpRuns` is the foreground catch-up's `runs` counter (E4b); `Ready.lock` is what the UI gate asks |
+| `LaunchViewModel(container, io)` + `LaunchState` (`Opening`, `KeyUnavailable(reason)`, `IdentityCorrupt`, `Ready(services, hasIdentity, catchUpRuns, lock)`) | Maps `AppStart` plus `identity.currentIdentity()` to the launch state. `LedgerError.IdentityCorrupt` becomes `LaunchState.IdentityCorrupt` (one `identity_corrupt` log line), never "no identity". Its work runs on an injected IO dispatcher so Robolectric tests can wait for the state from the main thread. Anything unexpected is not caught: it ends the start |
+| `PftRoot(container, authenticator)` | The root composable: `Opening` draws nothing (the window background already equals the canvas, so no flash), the two fail-closed states draw `DataUnavailableScreen`, `Ready` draws `LockGate` around `PftNavHost(services, hasIdentity, navController, catchUpRuns)`. The `NavController` is held above the gate, created at the first unlock (a `NavHost` never stops observing the activity for a controller, and a controller restored while locked would save no back stack): `AppStart.Ready.catchUpRuns` to `LaunchState.Ready.catchUpRuns` to `PftRoot` to `PftNavHost` to `recurringRoutes` to `RecurringRoute` (E4b) |
 
 **Startup.** `MainActivity.onCreate` sets `FLAG_SECURE`, enables edge-to-edge and calls `setContent`
 before any database work. `PftRoot` obtains `LaunchViewModel` (state `Opening`), which calls
 `container.open()` on IO: key, backup, SQLCipher open, `db_opened` log, then the `AppServices`.
+The lock screen shows while the app is locked; the open does not wait for the unlock.
 M1b's SMS receiver will call the same `container.open()`. `PftApplication.startup`, which opened the
 database lazily on the calling (main) thread, is gone. `PftApplication` and its `container` are `open`
-only so `MainActivityOpeningTest` can substitute a held-open opener.
+only so Robolectric tests can substitute a held-open opener or a fake authenticator.
 
 ### `ui/setup` and the UiState convention (A5e)
 
@@ -740,7 +749,12 @@ release signing key installs as a new app with an empty database; plan §12 Q4),
 target/compile SDK 35, JDK 17. Pinned versions are in `gradle/libs.versions.toml`.
 Runtime appearance (`ThemePrefs`: mode, dynamic colour, light palette, dark palette, background, header glow, display font, type pairing) is a plain value that defaults to
 `SYSTEM` + dynamic colour off + Cobalt for both light and dark + tonal background + no header glow + Manrope sans + Bricolage Grotesque display font + hero-only type (the Cobalt look, K4); the settings screen and its `app_setting` storage arrive in AP1, so today
-nothing reads or writes a setting. Colours, like all design tokens, are static code constants, and screens never hardcode them: `ThemeLiteralScanTest` (over the shared `SourceScan`) fails on any `Color(...)`, named `Color.*` (except `Transparent` and `Unspecified`), `FontFamily` or `R.font.*` outside `ui/theme`.
+no appearance setting is read or written. Colours, like all design tokens, are static code constants, and screens never hardcode them: `ThemeLiteralScanTest` (over the shared `SourceScan`) fails on any `Color(...)`, named `Color.*` (except `Transparent` and `Unspecified`), `FontFamily` or `R.font.*` outside `ui/theme`.
+
+Per-user, in the database (`app_setting`, through `SettingsService`, so changes are audited): `auto_lock_seconds`
+("Lock after"; one of 0, 30, 60, 300, 900). Absent means 60; any other text means 0, the strictest. It is read once, when
+the database opens. Nothing writes it until the Settings screen (PFT-H1c). The 30 s allowance for the return from a
+credential screen is a code constant.
 
 ## Dependencies
 
@@ -896,8 +910,17 @@ Robolectric does not run on Jupiter. Robolectric downloads its `android-all` SDK
 Central on first use (cached in `~/.m2`); this download is outside Gradle's dependency
 verification (see `docs/learnings/README.md`).
 
+**App lock tests (H1a, H1b).** `AppLockTest` and `AutoLockTimeoutTest` (the rules), `PlatformPromptTest` (error
+mapping, one outcome, activity destroy), `LockGateTest`, `LockScreenScreenshotTest` (13 goldens),
+`LockRestoreFlowTest` (back stack and typed text after a relock, recreation and process death while locked, no observer
+left on the activity), `MainActivityLockTest` (recreation),
+`PftApplicationTest`, `ContainerLockScanTest`. Whole-app flow tests use `testing/UnlockedPftRoot` (a granting fake,
+no lifecycle observer). The body of `PlatformDeviceAuthenticator.authenticate`, the allowed-authenticator flags and
+`forApp`'s availability wiring are not covered by JVM tests.
+
 **Instrumented tests (A4b).** `src/androidTest` holds only what the JVM cannot run: the Android
-Keystore (`DbKeyManagerTest`) and SQLCipher's native library (`EncryptedDatabaseTest`). They are not
+Keystore (`DbKeyManagerTest`), SQLCipher's native library (`EncryptedDatabaseTest`) and the platform's authentication
+availability (`PlatformDeviceAuthenticatorTest`, emulator only; it sets and clears a PIN and skips if one is set). They are not
 part of `check`; run them on the `pft35` emulator (boot recipe in `docs/guides/local-setup.md` and
 `docs/learnings`) with `ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest`. The
 runner is `androidx.test:runner` 1.6.2 (same AndroidX Test release as `androidx.test:core` 1.6.1)
