@@ -1293,3 +1293,10 @@ each entry short: what we learned, why it matters, and how to apply it next time
 - **Why:** §6.2 holds single deferred items; these are multi-PR phases that will collect items.
 - **How to apply:** plan a phase with its own architect plan, link it from its §6.3 row, and mark (not delete) any §6.2 item that moves into it.
 - **Decisions beyond the plan:** none. The owner approved the plan with its §12 defaults.
+
+### 2026-12-26 — G-final: slice G (goals) to `main` (T0)
+- **Learning:** every plan §11.3 step passed on `pft35`, and the feature doc matched the app. A transfer is one row in Transactions and there is no per-account list, so "open it from the HDFC row and the SBI row" cannot be driven on the device; `GoalLinksTest` covers both leg ids.
+- **Why:** the plan's script assumed a row per leg.
+- **How to apply:** write walk-through steps against screens that exist; leave per-leg checks to core tests.
+- **Decisions beyond the plan:** none. The merge of `main` (roadmap improvement phases) conflicted only in this file; both sides kept.
+- **Counts:** see the PR description.

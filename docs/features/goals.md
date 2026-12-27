@@ -1,6 +1,6 @@
 # Goals
 
-Status: **In progress (plan slice G, M1a).** A goal can be created, opened, changed, archived and deleted, and a
+Status: **Built (plan slice G, M1a).** A goal can be created, opened, changed, archived and deleted, and a
 transaction can be added to it from the transaction's detail.
 PRD: G-1, G-2. Plan: [2026-12-22-m1a-slice-g-goals.md](../plans/2026-12-22-m1a-slice-g-goals.md).
 
