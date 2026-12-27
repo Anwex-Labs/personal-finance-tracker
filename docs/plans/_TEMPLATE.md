@@ -71,7 +71,7 @@ merges the base branch → the default branch once the feature is complete.
 | PR | Scope (which steps) | Target | Depends on | Tier (CLAUDE.md §8) | Why it's independently reviewable |
 |----|---------------------|--------|------------|---------------------|-----------------------------------|
 | PFT-<code> | <steps / slice> | `feat/pft-<letter>-<slug>` (or default branch if small) | — | T1 <why> | <a coherent, self-contained slice> |
-| PFT-<code> | <steps / slice> | `feat/pft-<letter>-<slug>` | PR above | T2 <why> | <builds on PR 1; own concern> |
+| PFT-<code> | <steps / slice> | `feat/pft-<letter>-<slug>` | PR above | T2 <why> | <builds on the PR above; own concern> |
 | PFT-<letter>-final | integrate the feature | default branch | all above | T0 | one coherent feature PR (larger features only) |
 
 ## 7. Test plan
