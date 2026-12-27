@@ -1300,3 +1300,9 @@ each entry short: what we learned, why it matters, and how to apply it next time
 - **How to apply:** write walk-through steps against screens that exist; leave per-leg checks to core tests.
 - **Decisions beyond the plan:** none. The merge of `main` (roadmap improvement phases) conflicted only in this file; both sides kept.
 - **Counts:** see the PR description.
+
+### 2026-12-26 — H0: slice H plan (docs only)
+- **Learning:** slice H's outline no longer matched the code. `check` already builds `assembleRelease`, so failing that build without signing values would break every run; `androidx.biometric` needs a `FragmentActivity` that `MainActivity` is not; and the Settings screen the timeout row was to join does not exist yet.
+- **Why:** the outline was written before slices A to G were built.
+- **How to apply:** review an outline against the code before building it (the plan's §2.2 lists every change). Brief slice H from the new plan, not from the M1a plan's H1 to H3.
+- **Decisions beyond the plan:** the owner keeps app lock and added quick add without unlocking (PRD decision 40).
