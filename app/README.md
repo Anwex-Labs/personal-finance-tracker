@@ -243,6 +243,27 @@ Design, key file format and the fail-closed table: [`docs/architecture/persisten
 | `DatabaseStartup` (`Ready(database)`, `KeyUnavailable(reason)`), `DatabaseStartup.open(factory)` | How opening ended; only `DbKeyUnavailable` becomes a result. Logs `db_opened schema=<n> ms=<n>` or `db_key_unavailable reason=<code>` through `SafeLog` (nothing else) |
 | `ui/startup/DataUnavailableScreen(cause)`, `DataUnavailableCause` (`KeyUnavailable(reason)`, `IdentityCorrupt`) | The fail-closed screen (A4b's `KeyUnavailableScreen`, generalised in A5b): the shared title, a warning not to clear storage or uninstall, and `Code: <code>`. The cause fixes the explanation string and the code (an enum name or a constant), so the screen cannot be given user content or exception text. No path, key, name or exception detail; no reset action |
 
+#### App lock (H1a; not wired yet)
+
+The rules of the app lock (plan HD2, HD3, HD6). **Nothing builds or calls these yet, so the app does not lock**; H1b adds the container wiring, the platform prompt, the gate and the lock screen. The lock is a gate for the UI, not encryption.
+
+| Symbol | What it is |
+|---|---|
+| `AppLock(availability, elapsedRealtime, timeout, onForegroundUnlocked)` | A process-lifecycle observer holding `state: StateFlow<LockState>`. `beginAuth()` returns true only from `Locked` on a phone that can authenticate; then report exactly once, with `authSucceeded()` or `authEnded(result)`. Only `authSucceeded` while a prompt shows unlocks. `setTimeout` is safe from any thread; everything else is main-thread. Logs nothing |
+| `LockState` | `Locked(lastResult)`, `Authenticating`, `Unlocked`, `Unavailable`; only `Unlocked` may show content |
+| `DeviceAuthenticator` (`availability(context)`, `authenticate(activity, onResult)`), `Availability`, `AuthResult` | The boundary over the platform prompt, with fixed outcomes and no platform error text. `FakeDeviceAuthenticator` (test sources) is the only implementation so far |
+| `AutoLockTimeout` (`IMMEDIATELY`, `S30`, `M1`, `M5`, `M15`), `parse`, `format` | "Lock after". `parse` treats the stored value as untrusted: null is `M1`, anything `format` would not write is `IMMEDIATELY` |
+
+The lock rules:
+
+- A new lock is `Locked`.
+- A return after at least the "Lock after" time in the background locks again; a shorter one stays unlocked. Time is a monotonic ticker, never the wall clock.
+- While a prompt is showing, start and stop change nothing.
+- A success while the app is stopped is trusted only if the next start comes within the longer of "Lock after" and 30 s (a constant, the hand-back from a credential screen).
+- `onForegroundUnlocked` runs only while the app is started and unlocked.
+- With no secure screen lock the state is `Unavailable`, and the app stays closed.
+- The caller must report every prompt, also when `authenticate` throws (`AuthResult.FAILED`) or the activity is destroyed (cancel the `CancellationSignal`); otherwise the lock stays `Authenticating`.
+
 ### `di` and startup (A5b)
 
 Package `dev.imagh.pft.app.di`, plus `ui/LaunchViewModel` and `ui/PftRoot`. Concrete classes, no DI framework.

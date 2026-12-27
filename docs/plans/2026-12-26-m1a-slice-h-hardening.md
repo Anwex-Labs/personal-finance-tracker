@@ -118,12 +118,19 @@ Direction is unchanged: `app → core`.
 - **Availability** is checked at every `ON_START` and before a prompt. With no secure lock screen the state is `Unavailable` and stays locked (fail closed). The lock screen says "Set a screen lock on this phone to open the app" and offers to open the phone's security settings (`Settings.ACTION_SECURITY_SETTINGS`, an implicit system intent with no data).
 - "Immediately" is a timeout of 0. `ProcessLifecycleOwner` reports `ON_STOP` about 700 ms after the last activity stops, so a switch back within that window is not a background trip (written in the feature doc).
 
+*As built (H1a), in addition to the rules above:*
+1. A success that arrives while the app is stopped is trusted only until the next start, and that start must come within max("Lock after", 30 s). The 30 s is a constant, not a setting.
+2. `onForegroundUnlocked` never runs while the app is stopped: after a success while stopped it runs at the next start.
+3. `authEnded(SUCCESS)` records `FAILED`; only `authSucceeded` unlocks.
+
 **HD3 — `DeviceAuthenticator`: the platform prompt behind a small interface.**
 - `interface DeviceAuthenticator { fun availability(context): Availability; fun authenticate(activity, onResult: (AuthResult) -> Unit) }`.
 - `PlatformDeviceAuthenticator` uses `android.hardware.biometrics.BiometricPrompt.Builder(...).setAllowedAuthenticators(BIOMETRIC_STRONG or DEVICE_CREDENTIAL)`. With a device credential allowed there is no negative button. Availability comes from `BiometricManager.canAuthenticate(same flags)`. Errors map to a fixed `AuthResult` enum (`SUCCESS`, `CANCELLED`, `LOCKED_OUT`, `UNAVAILABLE`, `FAILED`); the platform's `errString` is never shown or logged.
 - Permission: `USE_BIOMETRIC` (a normal, install-time permission).
 - **Abstraction check:** the platform service is an external boundary that JVM tests cannot reach, the same reason `KekSource` is an interface. It has two implementations: the platform one, and `FakeDeviceAuthenticator` in `app/src/test`. No factory.
 - `PftApplication` gains `open val authenticator: DeviceAuthenticator` (lazy, platform), so Robolectric activity tests substitute the fake, as they substitute `container`.
+
+*As built (H1a):* the caller reports each prompt exactly once: `authEnded(FAILED)` if `authenticate` throws, and the `CancellationSignal` is cancelled when the activity is destroyed.
 
 **HD4 — The gate.** `PftRoot`'s `Ready` branch becomes `LockGate(lock, authenticator) { PftNavHost(...) }`.
 - **While the state is not `Unlocked`, the content is not composed**, so no semantics tree is exposed to accessibility services.
@@ -332,6 +339,12 @@ Its parsing functions have unit tests (`tools/release/test_smoke.py`), run by a 
   - the launch-failure screen for each code.
 
   Build only after the owner approves, and record the decisions here and in the memory.
+- **To do, carried from H1a:**
+  - On `pft35` and the S24 (PIN, "Immediately"), check whether `ProcessLifecycleOwner` sends `ON_STOP` while the prompt and PIN entry show. If it does not, make `onStop` while `Authenticating` give `Locked(CANCELLED)` and delete the 30 s allowance.
+  - `LockGateTest` cases for a prompt that throws and for activity recreation while a prompt is held; each ends `Locked` with the "Unlock" button.
+  - `AppLock` has no timeout accessor, if the Settings or container tests need one.
+  - There is no `auto_lock_seconds` key constant yet.
+  - `Locked(null)` means prompt automatically; `Locked(result)` means show "Unlock" and a message.
 - **Red:**
   - `LockGateTest` (Robolectric Compose, fake lock and authenticator):
     - while `Locked`, `Authenticating` or `Unavailable`, the content's text and test tags **do not exist** in the tree;
