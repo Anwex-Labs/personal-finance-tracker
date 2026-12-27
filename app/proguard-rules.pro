@@ -10,17 +10,15 @@
 # that PftDatabase_Impl really survives under its own name. Room entities and DAOs are reached
 # through generated code that R8 can see, so they need no rule.
 #
-# SQLCipher (A4b, sqlcipher-android 4.7.2). libsqlcipher.so finds its Java classes, methods and
-# fields by name through JNI, where R8 cannot see the callers, so renaming or removing anything there
-# fails only at runtime. The AAR ships consumer rules (keep net.zetetic.** classes with their native
-# methods, constructors and the fields JNI reads), which AGP merges automatically, and the emulator
-# release smoke test ran clean on those alone (opening, keying and reopening the database). The rule
-# below is the conservative blanket the plan asks for on top of them; H3 narrows it once a release
-# smoke test covers the whole database surface.
-#
-# Why each part:
-#   class net.zetetic.database.** : JNI looks the classes up by their original names.
-#   { *; }                        : JNI calls back and reads members by their original names too
-#                                   (for example SQLiteCustomFunction.dispatchCallback, CursorWindow
-#                                   and statistics fields), so none may be renamed or removed.
+# SQLCipher (A4b; sqlcipher-android 4.17.0 since H-pins). libsqlcipher.so finds its Java classes,
+# methods and fields by name through JNI, where R8 cannot see the callers. The AAR's own proguard.txt,
+# which AGP merges automatically, already covers that:
+#   -keep,includedescriptorclasses class|interface net.zetetic.database.** { *; }
+#   -keepclasseswithmembernames class net.zetetic.database.** { native <methods>; }
+#   -dontwarn net.zetetic.database.**  : hides R8's missing-class warnings for SQLCipher, so only a
+#                                        runtime test can show a missing class.
+#   -keepattributes *Annotation*       : applies to the whole app, not only to SQLCipher.
+# So the rule below is redundant. It costs 0 bytes (classes.dex is byte-identical without it, checked
+# 2026-12-27), narrowing it cannot shrink anything, and measuring its cost in H3 will read 0. It stays
+# as the app's own statement of what must survive if the library's rules change.
 -keep class net.zetetic.database.** { *; }

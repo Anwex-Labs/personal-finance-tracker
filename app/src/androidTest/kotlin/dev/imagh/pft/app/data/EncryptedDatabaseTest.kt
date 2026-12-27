@@ -28,8 +28,10 @@ import java.util.concurrent.Executors
 /**
  * The encrypted app database on the `pft35` emulator (PRD SEC-1): [DatabaseFactory] over the real
  * SQLCipher native library, a real Keystore KEK and [PftDatabase]. This is what proves the
- * Room 2.7.1 and sqlcipher-android 4.7.2 pairing, the audit triggers on an encrypted file, and that
- * a database reopens with the managed key through a fresh manager and a fresh [PftDatabase].
+ * Room 2.7.1 and sqlcipher-android 4.17.0 pairing, the audit triggers on an encrypted file, and that
+ * a database reopens with the managed key through a fresh manager and a fresh [PftDatabase]. It also
+ * pins what the bundled library is made of (SQLite floor, crypto provider), so a downgrade fails here:
+ * the dependency scan cannot see inside a native library.
  *
  * The tests run inside the app's process, so they use their own database name, Keystore alias and a
  * subdirectory of `noBackupFilesDir`, and never touch the app's real `pft.db` or key.
@@ -90,6 +92,12 @@ class EncryptedDatabaseTest {
             }
         }
 
+    private fun SupportSQLiteDatabase.firstString(sql: String): String =
+        query(sql).use {
+            it.moveToFirst()
+            it.getString(0)
+        }
+
     private fun header(file: File): ByteArray =
         ByteArray(16).also { file.inputStream().use { input -> input.read(it) } }
 
@@ -124,6 +132,29 @@ class EncryptedDatabaseTest {
             "the value must not be readable in the file",
             databaseFile.readBytes().containsRun(PLAINTEXT_MARKER.toByteArray()),
         )
+    }
+
+    /**
+     * SQLite before 3.51.3 can corrupt a WAL database when two connections write or checkpoint at once
+     * (https://www.sqlite.org/wal.html). The floor also excludes the 3.50.7 and 3.44.6 backports.
+     */
+    @Test
+    fun theBundledSqliteHasTheWalResetFix() {
+        val version = open().openHelper.writableDatabase.firstString("SELECT sqlite_version()")
+        val (major, minor, patch) = version.split('.').map(String::toInt)
+
+        assertTrue(
+            "SQLite $version is older than the WAL-reset fix",
+            major * MAJOR_STEP + minor * MINOR_STEP + patch >= WAL_RESET_FIX_VERSION,
+        )
+    }
+
+    /** A change of crypto provider changes what protects the file and what an open costs. */
+    @Test
+    fun theCryptoProviderIsLibTomCrypt() {
+        val provider = open().openHelper.writableDatabase.firstString("PRAGMA cipher_provider")
+
+        assertEquals("libtomcrypt", provider)
     }
 
     @Test
@@ -365,6 +396,10 @@ class EncryptedDatabaseTest {
         }
 
     private companion object {
+        /** SQLite's own version numbering: major * 1_000_000 + minor * 1_000 + patch. */
+        const val MAJOR_STEP = 1_000_000
+        const val MINOR_STEP = 1_000
+        const val WAL_RESET_FIX_VERSION = 3_051_003
         const val TAG = "EncryptedDatabaseTest"
         const val NANOS_PER_MILLI = 1_000_000
         const val MODE_BITS = 0b111_111_111
