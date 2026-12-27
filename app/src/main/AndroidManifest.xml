@@ -3,12 +3,16 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!--
-        M1a requests no permissions at all (no INTERNET, nothing else): the strongest form of
-        "nothing leaves the device". androidx.core adds a signature-level permission for
+        M1a's only permission is USE_BIOMETRIC: a normal, install-time permission that the app
+        lock's platform prompt (BiometricPrompt with a strong biometric or the screen-lock
+        credential) requires. No INTERNET and nothing else: the strongest form of "nothing leaves
+        the device". androidx.core adds a signature-level permission for
         ContextCompat.registerReceiver on API < 33; with minSdk 33 the platform handles
         RECEIVER_NOT_EXPORTED natively, so it is stripped from the merged manifest.
-        ManifestHardeningTest fails if a library re-introduces a permission.
+        ManifestHardeningTest fails if any other permission appears.
     -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+
     <permission
         android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
         tools:node="remove" />

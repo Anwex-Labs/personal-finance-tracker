@@ -20,9 +20,10 @@ interface DeviceAuthenticator {
      *
      * **Contract:** the lock must hear of each prompt exactly once, or it stays closed with no way to prompt again.
      * So the implementation calls [onResult] exactly once, also when [activity] is destroyed: it cancels the
-     * prompt's `CancellationSignal`, and the platform's `ERROR_CANCELED` becomes [AuthResult.CANCELLED]. If this call
-     * throws, the caller reports [AuthResult.FAILED] itself. [onResult] must reach the process's [AppLock], never
-     * anything held by the old activity.
+     * prompt's `CancellationSignal` and reports [AuthResult.CANCELLED] at once, without waiting for the platform,
+     * and ignores whatever the platform says about that prompt afterwards. If this call throws, the caller reports
+     * [AuthResult.FAILED] itself. [onResult] must reach the process's [AppLock], never anything held by the old
+     * activity.
      */
     fun authenticate(
         activity: Activity,
@@ -50,7 +51,7 @@ enum class AuthResult {
     /** Too many wrong attempts; the platform refuses for now. */
     LOCKED_OUT,
 
-    /** The prompt could not be shown because the phone has no usable credential. */
+    /** The prompt could not be shown: the phone has no usable credential, or its hardware is unavailable for now. */
     UNAVAILABLE,
 
     /** Any other error. */

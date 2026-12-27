@@ -805,4 +805,7 @@
     <!-- More: the Goals row and its second line. -->
     <string name="more_goals">Goals</string>
     <string name="more_goals_supporting">Savings targets</string>
+
+    <!-- App lock (slice H): the title of the phone's own authentication prompt. -->
+    <string name="lock_prompt_title">Unlock Personal Finance Tracker</string>
 </resources>
