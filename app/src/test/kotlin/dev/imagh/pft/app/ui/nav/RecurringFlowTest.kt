@@ -24,6 +24,7 @@ import dev.imagh.pft.app.testing.TestDatabase
 import dev.imagh.pft.app.testing.awaitMain
 import dev.imagh.pft.app.testing.awaitSettled
 import dev.imagh.pft.app.testing.closeWhenIdle
+import dev.imagh.pft.app.testing.testAppLock
 import dev.imagh.pft.app.ui.HostedComposeRule
 import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.app.ui.theme.ThemePrefs
@@ -158,6 +159,7 @@ class RecurringFlowTest {
                     PftNavHost(
                         AppServices(database, EpochMillis.clock(), auditLog),
                         hasIdentity = true,
+                        lock = testAppLock(),
                         navController = navController,
                         clock = { now },
                         catchUpRuns = runs,

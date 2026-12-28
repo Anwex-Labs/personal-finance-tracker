@@ -64,6 +64,9 @@ Part of the digest (`docs/learnings/DIGEST.md` is the index). Each bullet ends w
 - `ledger_transaction.goal_id` is written by `GoalLinks` only; a transfer's goal is on its incoming leg and a converted purchase is never a contribution (`LedgerTransaction.init` and the mapper refuse both); `linkedToGoal` mirrors `linkedToLoan`, and `RoomTransactionRepository` is back at the function limit (ten) [2026-12-24]
 - A new audited link column also goes into the history mapper's transfer `incomingLeg` if it can sit there; a `NotFound`/`Deleted` naming a referenced record (`what`) is matched before the generic "transaction gone" branch [2026-12-26]
 
+## ViewModel writes
+- A ViewModel that writes and then updates process-scoped state (a setting, then `AppLock`) does both in one `NonCancellable` block; `SettingsService.set` skips only an equal stored value, so "choosing the default on an unset key writes nothing" is the caller's check [2026-12-27]
+
 ## Logging and privacy
 - `AppLock` is the process-lifecycle observer and the only trigger of `ForegroundCatchUp`: nothing is written while the app is locked, and a new background writer must be gated the same way (M1b's receiver is the planned exception) [2026-12-27]
 - Log only through `SafeLog.event` with a sealed `LogEvent` subclass of numbers, enums or durations; never a `String` field or overload; add its sample to `LogEventShapeTest`; the event is added by the PR that first emits it (`EntitySaveFailed` came with B2b, not B2a) [2026-11-01, 2026-11-14]

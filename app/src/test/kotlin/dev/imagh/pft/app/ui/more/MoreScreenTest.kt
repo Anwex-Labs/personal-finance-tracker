@@ -55,6 +55,7 @@ class MoreScreenTest {
         withRecurring: Boolean = false,
         withLoans: Boolean = false,
         withGoals: Boolean = false,
+        withSettings: Boolean = false,
     ) = compose.setContent {
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
             PftTheme(ThemePrefs(dynamicColor = false)) {
@@ -67,6 +68,7 @@ class MoreScreenTest {
                         onOpenRecurring = if (withRecurring) ({ taps += "recurring" }) else null,
                         onOpenLoans = if (withLoans) ({ taps += "loans" }) else null,
                         onOpenGoals = if (withGoals) ({ taps += "goals" }) else null,
+                        onOpenSettings = if (withSettings) ({ taps += "settings" }) else null,
                     )
                 }
             }
@@ -163,6 +165,32 @@ class MoreScreenTest {
 
         compose.onAllNodesWithText("Goals").fetchSemanticsNodes().size shouldBe 0
         compose.onAllNodesWithText("Savings targets").fetchSemanticsNodes().size shouldBe 0
+    }
+
+    @Test
+    fun `a Settings row with its words opens settings, below Goals, and is at least 48dp tall`() {
+        show(withRecurring = true, withLoans = true, withGoals = true, withSettings = true)
+
+        compose.onNodeWithText("App lock and diagnostics").assertIsDisplayed()
+        (top("Settings") > top("Goals")) shouldBe true
+        val height =
+            compose
+                .onNodeWithText("Settings")
+                .fetchSemanticsNode()
+                .size.height
+        assertTrue("the Settings row is $height px tall", height >= 48 * density)
+
+        compose.onNodeWithText("Settings").performClick()
+
+        taps shouldBe listOf("settings")
+    }
+
+    @Test
+    fun `without a place to go there is no Settings row, so no control does nothing`() {
+        show(withRecurring = true, withLoans = true, withGoals = true)
+
+        compose.onAllNodesWithText("Settings").fetchSemanticsNodes().size shouldBe 0
+        compose.onAllNodesWithText("App lock and diagnostics").fetchSemanticsNodes().size shouldBe 0
     }
 
     @Test

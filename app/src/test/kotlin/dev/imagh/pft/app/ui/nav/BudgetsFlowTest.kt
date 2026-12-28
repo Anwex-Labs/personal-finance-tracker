@@ -24,6 +24,7 @@ import dev.imagh.pft.app.testing.RoomTestKit
 import dev.imagh.pft.app.testing.TestDatabase
 import dev.imagh.pft.app.testing.awaitMain
 import dev.imagh.pft.app.testing.closeWhenIdle
+import dev.imagh.pft.app.testing.testAppLock
 import dev.imagh.pft.app.ui.HostedComposeRule
 import dev.imagh.pft.app.ui.common.GroupedSectionTags
 import dev.imagh.pft.app.ui.common.ProgressMeterTags
@@ -158,6 +159,7 @@ class BudgetsFlowTest {
                     PftNavHost(
                         AppServices(database, EpochMillis.clock()),
                         hasIdentity = true,
+                        lock = testAppLock(),
                         navController = navController,
                         clock = { now },
                     )

@@ -2,7 +2,7 @@
 
 Status: palettes and dynamic colour are built in the M1a premium-look slice DS6b, the background
 in DS6c, the header glow in DS6d, the type pairing in DS6g, the sans fonts in DS6h and DS6i and Manrope and Bricolage Grotesque
-as choices in K2 of the Cobalt redesign; the settings screen that lets you change them arrives in AP1,
+as choices in K2 of the Cobalt redesign; the Appearance section of Settings that lets you change them arrives in AP1,
 so until then the app always uses the defaults below (the debug catalogue can already try every
 combination).
 PRD: UI-11, UI-12, UI-13, UI-15, UI-16, UI-2, UI-8, UI-18.
