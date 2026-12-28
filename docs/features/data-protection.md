@@ -36,6 +36,9 @@ What it guarantees:
 What to do: do **not** clear the app's storage or uninstall it (that erases the data for good).
 Restart the phone and try again. If it keeps happening, note the code and tell the owner.
 
+The same screen also appears if the start fails for another reason (`BACKUP_FAILED`, `DATABASE_UNOPENABLE`,
+`START_FAILED`): see [diagnostics.md](diagnostics.md).
+
 | Code | Meaning |
 |---|---|
 | `KEK_MISSING` | The phone has no key for this app any more (for example after a factory reset or a reinstall) |
@@ -58,6 +61,4 @@ real users; there are none with an older database.
 
 - A restore from the pre-migration copies in the UI (they exist for manual recovery; none are made
   until the first schema change, B1).
-- A screen for a database that exists but cannot be opened for another reason, and for a failed
-  backup (the app stops without touching the data).
 - An encrypted export and import of your data (planned), which is the real answer to "I lost the key".

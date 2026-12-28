@@ -159,7 +159,7 @@ Direction is unchanged: `app → core`.
 - Every row is at least 48dp; the choice sheet reads the selected option.
 
 **HD8 — The launch-failure screen (roadmap R-3).**
-- `LaunchViewModel` catches `Exception` from `container.open()` and from `currentIdentity()`. It never catches `CancellationException` (rethrown) or an `Error` (it propagates, as in `ForegroundCatchUp`).
+- `LaunchViewModel` catches `Exception` from `container.open()` and from `currentIdentity()`. An `Error` propagates, as in `ForegroundCatchUp`. A `CancellationException` is rethrown only when the caller's own coroutine was cancelled (`ensureActive()`); one thrown by the open or the identity read while the caller is still active is `START_FAILED`, or the app would stay on `Opening` with nothing logged (owner approved, 2026-12-28; the plan first said it is always rethrown).
 - `StartFailure.of(e)` is a pure classifier into the enum `BACKUP_FAILED` (`PreMigrationBackupFailed`), `DATABASE_UNOPENABLE` (the SQLite exception type SQLCipher throws for a damaged or wrongly keyed file, confirmed by the H2a developer against `EncryptedDatabaseTest`'s damaged-header case) and `START_FAILED` (anything else).
 - The new state is `LaunchState.StartFailed(code)`. `PftRoot` draws `DataUnavailableScreen(DataUnavailableCause.StartFailed(code))`, with one explanation string per code and `Code: <enum name>`.
 - It logs `LogEvent.StartFailed(code)` once.
@@ -443,12 +443,20 @@ Its parsing functions have unit tests (`tools/release/test_smoke.py`), run by a 
     - an opener that throws each type gives `StartFailed(code)` and one `start_failed code=<CODE>` line;
     - a `currentIdentity()` that throws an unexpected exception gives `StartFailed(START_FAILED)`;
     - `IdentityCorrupt` stays `IdentityCorrupt`;
-    - a `CancellationException` is not mapped;
+    - a `CancellationException` is rethrown, and nothing logged, when the caller is cancelled; with the caller still active it gives `StartFailed(START_FAILED)` (owner approved, 2026-12-28);
     - **the opener is called once**, even after a second `LaunchViewModel` on the same container (no second open over a failed attempt).
   - `PftRootTest`: each code shows the fail-closed title, its explanation and `Code: <CODE>`.
   - `DataUnavailableScreenTest`: for a failure built from an exception whose message holds a path and a payee, neither appears on the screen.
 - **Green:** `ui/startup/StartFailure.kt`; `DataUnavailableCause.StartFailed`; `LaunchState.StartFailed`; the `LaunchViewModel` catch; `LogEvent.StartFailed` and its sample; three explanation strings; the KDoc on `DatabaseStartup`, `AppStart` and `LaunchViewModel` updated ("not turned into a screen yet" goes).
 - **Phases:** one build phase (state and screen); goldens (one per code); docs.
+- **As built (H2a):**
+  - `SQLiteNotADatabaseException` and `SQLiteDatabaseCorruptException` map to `DATABASE_UNOPENABLE`; other SQLite errors map to `START_FAILED`. The first extends `SQLiteException`, not the corrupt exception, so both are named.
+  - A version record that cannot be written (`PreMigrationBackup.recordOpened`) throws its own `SchemaVersionNotRecorded`, so it is `START_FAILED`: it happens after the open and migration, where the `BACKUP_FAILED` copy ("did not update anything") would be false. `BACKUP_FAILED` is `backUpIfOlder` only.
+  - The mapping is a top-level `internal suspend fun launchState(container)`, using `runCatching` (detekt). It rethrows an `Error`, and a `CancellationException` only when the caller's own coroutine was cancelled (`currentCoroutineContext().ensureActive()`); otherwise that exception is `START_FAILED`. The owner approved this change to HD8 on 2026-12-28.
+  - The cause is `DataUnavailableCause.StartFailed(failure)`. `start_failed` is logged once per `LaunchViewModel`, so the app and quick add each log it. Quick add shows the same screen.
+  - Six goldens (light and dark per code). The copy follows the H1b mockup.
+  - Device (`pft35`, `EncryptedDatabaseTest`, 16 passed): the damaged header was confirmed through `DatabaseFactory.open()`, the wrong and zero keys through SQLCipher `openDatabase` directly; `SQLiteDatabaseCorruptException` was not produced on the device.
+  - Also fixed: the fail-closed screen's title, explanation and warning were black on the dark canvas (`KeyUnavailable` and `IdentityCorrupt` too, before this PR).
 
 ### Step H2b — Diagnostics reads. Uses HD9, HD10
 - **Red:**

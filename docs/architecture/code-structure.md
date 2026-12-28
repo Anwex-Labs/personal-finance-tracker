@@ -101,7 +101,7 @@ app/                    # thin Android layer (Compose, Room/SQLCipher impls, Key
     ui/lock/                             # H1b: LockGate (composes the app only while unlocked), LockScreen, LockTexts
     ui/quickadd/                         # H1d: QuickAddRoot (the transaction form without unlocking), QuickAddBlockedScreen
     ui/settings/                         # H1c: SettingsViewModel (+ SettingsUiState), SettingsScreen (+ SettingsRoute, the "Lock after" sheet); pushed from More
-    ui/startup/                          # DataUnavailableScreen (the fail-closed screen: key unavailable, identity corrupt)
+    ui/startup/                          # DataUnavailableScreen (the fail-closed screen: key unavailable, identity corrupt, failed start), DataUnavailableCause, StartFailure (H2a)
     PftApplication, MainActivity, QuickAddActivity   # PftApplication.container is the AppContainer; MainActivity sets FLAG_SECURE, then shows PftRoot; QuickAddActivity (H1d) locks, then shows QuickAddRoot
   src/main/res/values{,-night}/          # window theme + colours (day/night; no light flash on a dark launch)
   src/main/res/font/                     # bundled Newsreader (cut per role by `newsreader(weight, size)`), Figtree (default sans) and Plus Jakarta Sans (second sans option; weights declared by `sansFamily()`) variable fonts (OFL-1.1, unmodified upstream)
@@ -184,7 +184,7 @@ One shared piece per layer, extracted only when the plan names at least two cons
 | app data | `DbKeyManager.useKey` (the only way to get the database key; wipes it after the block) | `DatabaseFactory` (A4b); M1c sync and the export/import key wrapping later | A4b |
 | app DI | `AppServices` (the core services wired over an open `PftDatabase`, on a millisecond clock, with an injectable `AuditLog`) | `AppContainer` (the app) and `RoomTestKit` (every Room integration test) | A5b |
 | app DI | `AppContainer.open()` (opens the database once, off the caller's thread; callers share the result) | `LaunchViewModel`; M1b's SMS receiver | A5b |
-| app UI (`ui/startup`) | `DataUnavailableScreen(cause)` + `DataUnavailableCause` | key unavailable (A4b), identity corrupt (A5b) | A5b |
+| app UI (`ui/startup`) | `DataUnavailableScreen(cause)` + `DataUnavailableCause` | key unavailable (A4b), identity corrupt (A5b), failed start (`StartFailure`, H2a) | A5b, H2a |
 | app UI (`ui/setup`) | `SetupViewModel` + `SetupUiState`, `SetupScreen`, `SetupRoute` | `PftNavHost` (Setup destination) | A5e |
 | app UI (`ui/nav`) | `PftNavHost(services, hasIdentity, lock)` + `Routes` + `PftTabBar` + `Tab` (the one navigation host, its nested tab graphs, the floating tab bar and its string routes; C4a added the Transactions tab at position 2 and D4b the Budgets tab at position 3; later slices add their routes here) | `PftRoot` (Ready); the debug catalogue joins through `devRoutes()` | A5f |
 | app UI (`ui/home`) | `HomeScreen`, `HomeRoute`, `GreetingHeader`, `HomeViewModel` (the dashboard: this month's `Totals` and `recent(5)` through core's `TransactionQueries`; E4f adds the Upcoming section from `RecurringOverview.home`, `UpcomingSection`, `UpcomingState`, `UpcomingRowMapper`, `UpcomingWords`, the shared `HomeSectionHeader`, and the confirm sheet over Home through `ConfirmSheetDriver`) | `PftNavHost` (Home tab root, `homeTabRoot`) | A5f, C4d, E4f |

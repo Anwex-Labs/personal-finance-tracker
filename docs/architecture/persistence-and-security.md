@@ -14,10 +14,11 @@ PftApplication.container (AppContainer)          di/AppContainer: open() once, o
       PreMigrationBackup.backUpIfOlder()         data/PreMigrationBackup
       PftDatabase.create(ctx, "pft.db", SQLCipher factory(copy of key))   data/PftDatabase
       database.openHelper.writableDatabase       migrations + audit triggers run here
-      PreMigrationBackup.recordOpened()
+      PreMigrationBackup.recordOpened()          after the open, on every open
   Ready(db)  ->  AppServices(db, EpochMillis.clock())  ->  the app
   KeyUnavailable(reason)  ->  AppStart.KeyUnavailable  ->  DataUnavailableScreen(KeyUnavailable(reason))
   LaunchViewModel then reads the identity: LedgerError.IdentityCorrupt  ->  DataUnavailableScreen(IdentityCorrupt)
+  any other Exception from the open or that read   ->  DataUnavailableScreen(StartFailed(code))
 ```
 
 **Where the open runs (A5b).** `AppContainer.open()` is the only caller of `DatabaseStartup.open` in the
@@ -150,6 +151,28 @@ fail-closed row of the same table: the app never treats a damaged database as a 
 Setup is offered and nothing is created or overwritten. `LaunchViewModel` logs one `identity_corrupt`
 line (no fields).
 
+**A failed start (PFT-H2a).** Any other `Exception` from `AppContainer.open()` or from the identity read is also a
+fail-closed row: `LaunchViewModel` maps it through `StartFailure.of` to `LaunchState.StartFailed`, and the same screen
+shows that code's explanation. Quick add shows it too.
+
+| Thrown | Code |
+|---|---|
+| `PreMigrationBackupFailed` | `BACKUP_FAILED` |
+| SQLCipher's `SQLiteNotADatabaseException` (wrong key, damaged header) or `SQLiteDatabaseCorruptException` (damage found later) | `DATABASE_UNOPENABLE` |
+| anything else, other SQLite errors such as a full disk included | `START_FAILED` |
+
+`SchemaVersionNotRecorded` (the version record could not be written, a full disk for one) is in the last row on
+purpose: it is thrown after the database opened and migrated, on any open, so `BACKUP_FAILED`, which says nothing was
+updated, would be false.
+
+An `Error` is not mapped: it propagates. A `CancellationException` propagates only when the caller's own coroutine was
+cancelled; one thrown by the open or the identity read while the caller is still active is `START_FAILED`, so the app
+cannot stay on the opening screen with nothing logged. `LaunchViewModel` logs one
+`start_failed code=<CODE>` line (once per ViewModel, so the app and quick add each log their own) and keeps nothing
+else of the failure. There is no retry of the open: the container keeps a failed open for the life of the process.
+The identity read is not kept, so a new `LaunchViewModel` in the same process reads it again. Nothing is deleted,
+replaced or rekeyed.
+
 **Residual risk: a power cut before the directory sync.** On first run the key file is renamed into
 place and the directory is then fsynced. If power is lost between the rename and the directory
 sync, the file's directory entry may not survive. By then no database exists yet (the key is created
@@ -233,7 +256,8 @@ database created through `DatabaseFactory` does not open with 32 zero bytes.
 Before Room runs a migration, `PreMigrationBackup` copies the **still-encrypted** database file to
 `noBackupFilesDir/backups/pre-migration-v{n}.db`, where `n` is the **old** schema version (the
 version the copy holds). It keeps the newest three. The last-opened schema version is recorded in
-`noBackupFilesDir/pft_schema_version` (a single integer) after each successful open.
+`noBackupFilesDir/pft_schema_version` (a single integer) after each successful open. If that write fails, the start
+fails with `START_FAILED` (`SchemaVersionNotRecorded`), though the database may already be migrated.
 
 - **Why a file and not a setting.** The version must be known before the database opens, and a
   SQLCipher file cannot be read without opening it, so it cannot be in the database (CLAUDE.md §3.5
@@ -254,7 +278,7 @@ version the copy holds). It keeps the newest three. The last-opened schema versi
   the emulator. It is under `noBackupFilesDir`, outside backup and device transfer. A backup is as
   encrypted as the original and useless without the wrapped key and the Keystore KEK.
 - **Fail closed.** If a needed backup cannot be made, `PreMigrationBackupFailed` ends the start
-  before the database is opened (and migrated).
+  before the database is opened (and migrated), on the fail-closed screen with `BACKUP_FAILED`.
 - **When nothing is copied.** Fresh install, equal versions, or a stored version newer than the app
   (Room refuses a downgrade by itself).
 
@@ -321,7 +345,7 @@ reopen). Tamper-resistance against someone holding the key is out of scope.
 ## What logs may contain
 
 Nothing in this layer logs key material, amounts, payees, message text or account identifiers.
-`DbKeyUnavailable` and `PreMigrationBackupFailed` carry fixed codes.
+`DbKeyUnavailable`, `PreMigrationBackupFailed` and `SchemaVersionNotRecorded` carry fixed messages and codes.
 
 The app logs only through `SafeLog.event(LogEvent)` (A5a). A `LogEvent` can hold only numbers,
 booleans, enums and durations, so no text can reach logcat. `DatabaseStartup.open` writes
@@ -329,12 +353,18 @@ booleans, enums and durations, so no text can reach logcat. `DatabaseStartup.ope
 key or exception text). Direct `android.util.Log` is banned by detekt `ForbiddenImport` (one exception,
 `SafeLog.kt`), and `LoggingScanTest` rejects `println`, `System.out/err` and `printStackTrace` in
 `app` and `core` sources. Details: `app/README.md` "`log`". SQLCipher itself logs one line
-per connection, `Database keying operation returned:<code>` (the status, never the key), at INFO.
+per connection, `Database keying operation returned:<code>` (the status, never the key), at INFO. At ERROR it also
+logs `Failed to open database '<path>'.` with the throwable on any failed open, and `Corruption reported by sqlite on
+database: <path>` on corruption. Those lines hold the app-private database path and SQLite's own error text, no user
+content, and predate PFT-H2a. Silencing SQLCipher's logger is a possible follow-up, not done.
 
 ## Corruption handling
 
 SQLCipher's `DefaultDatabaseErrorHandler` deletes a corrupt plain SQLite file, but returns without
 deleting when the library has a codec (`hasCodec()`, true for SQLCipher). `EncryptedDatabaseTest`
 damages the header and asserts the open fails and the file is left in place, so "never delete files
-to recover" holds. A damaged or unopenable database is not turned into a screen yet (it ends the
-start); that and a user-facing restore from `backups/` are later work.
+to recover" holds. A damaged or unopenable database ends on the fail-closed screen with
+`DATABASE_UNOPENABLE` (see *Fail closed*); a user-facing restore from `backups/` is later work.
+Confirmed on `pft35` (`EncryptedDatabaseTest`): a damaged header through `DatabaseFactory.open()`, and a wrong and
+an all-zero key through SQLCipher's `openDatabase` directly, each throw exactly `SQLiteNotADatabaseException`;
+`SQLiteDatabaseCorruptException` was not produced on the device.
