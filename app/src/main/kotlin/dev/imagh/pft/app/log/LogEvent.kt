@@ -74,9 +74,9 @@ sealed interface LogEvent {
     }
 
     /**
-     * Saving a [kind] of record from its create or edit form failed unexpectedly; the form keeps what
-     * the user typed and asks them to try again. Enum only: not the exception, and never a name, an
-     * identifier or an amount (SEC-5). First emitted by the account form.
+     * Saving a [kind] of record from its create or edit form, or a setting from the Settings screen, failed
+     * unexpectedly; the screen keeps what it had and asks the user to try again. Enum only: not the exception,
+     * and never a name, an identifier, a value or an amount (SEC-5). First emitted by the account form.
      */
     data class EntitySaveFailed(
         val kind: EntityKind,
@@ -146,6 +146,9 @@ enum class EntityKind {
 
     /** A savings goal (slice G, first emitted by the goal form's failed save). */
     GOAL,
+
+    /** An app setting (slice H, first emitted by the Settings screen's failed "Lock after" save). */
+    SETTING,
 }
 
 /**
