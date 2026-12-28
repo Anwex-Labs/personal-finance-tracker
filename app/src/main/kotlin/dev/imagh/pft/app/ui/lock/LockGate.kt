@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import dev.imagh.pft.app.QuickAddActivity
 import dev.imagh.pft.app.security.AppLock
 import dev.imagh.pft.app.security.AuthResult
 import dev.imagh.pft.app.security.DeviceAuthenticator
@@ -34,6 +35,10 @@ private const val CONTENT_KEY = "lock-gate-content"
  * sheet or menu, an expanded section, the saved state of each navigation entry) returns at the next unlock, also
  * across an activity recreation while locked. ViewModels live in the activity's store and are not touched. The
  * navigation back stack is not the holder's: the caller keeps its navigation controller above the gate.
+ *
+ * **Quick add.** The lock screen's "Add transaction" starts [QuickAddActivity] by name, with nothing in the intent,
+ * and leaves [lock] as it is (plan HD17). It is offered only once a prompt has ended, so no prompt is due or showing
+ * when it is tapped, and coming back from it asks for none.
  *
  * **Prompting.** Each time the app becomes locked ([LockState.Locked] with no result) the prompt is asked for, once,
  * when the screen is resumed. After a prompt ends without unlocking, only the "Unlock" button asks again.
@@ -71,6 +76,7 @@ fun LockGate(
             state,
             onUnlock = { prompt(lock, authenticator, activity) },
             onOpenSecuritySettings = { activity.openSecuritySettings() },
+            onAddTransaction = { activity.openQuickAdd(lock) },
             modifier = modifier,
         )
     }
@@ -98,6 +104,15 @@ private fun reportTo(lock: AppLock): (AuthResult) -> Unit =
 /** The activity this context belongs to, or null. */
 private fun Context.activity(): Activity? =
     generateSequence(this) { (it as? ContextWrapper)?.baseContext }.filterIsInstance<Activity>().firstOrNull()
+
+/**
+ * Starts quick add. Nothing while a prompt is showing: a tap on "Add transaction" that lands before the screen has
+ * redrawn after "Unlock" must not open a screen over the prompt.
+ */
+private fun Context.openQuickAdd(lock: AppLock) {
+    if (lock.state.value !is LockState.Locked) return
+    startActivity(Intent(this, QuickAddActivity::class.java))
+}
 
 /**
  * Opens the phone's security settings, where a screen lock is set. An implicit system intent with no data and no

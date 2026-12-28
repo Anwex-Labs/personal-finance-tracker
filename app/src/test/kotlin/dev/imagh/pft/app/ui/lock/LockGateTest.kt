@@ -1,6 +1,7 @@
 package dev.imagh.pft.app.ui.lock
 
 import android.app.Application
+import android.content.ComponentName
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.material3.AlertDialog
@@ -30,6 +31,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -41,6 +43,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
+import dev.imagh.pft.app.QuickAddActivity
 import dev.imagh.pft.app.security.AppLock
 import dev.imagh.pft.app.security.AuthResult
 import dev.imagh.pft.app.security.AutoLockTimeout
@@ -63,8 +66,9 @@ import org.robolectric.shadows.ShadowDialog
 private const val SECRET = "Balance of the secret account"
 private const val SECRET_TAG = "secret-content"
 
-/** The lock screen's own button, by its words. */
+/** The lock screen's own buttons, by their words. */
 private const val UNLOCK = "Unlock"
+private const val QUICK_ADD = "Add transaction"
 
 /**
  * [LockGate] shows its content only while the real [AppLock] says [LockState.Unlocked], asks the (fake) authenticator
@@ -317,7 +321,7 @@ class LockGateTest {
     fun `each way a prompt fails has its own fixed words, and the screen shows nothing else`() {
         device.result = AuthResult.CANCELLED
         show()
-        textsOnScreen() shouldBe listOf("App locked", "Unlock cancelled.", UNLOCK)
+        textsOnScreen() shouldBe listOf("App locked", "Unlock cancelled.", UNLOCK, QUICK_ADD)
         val messages =
             mapOf(
                 AuthResult.LOCKED_OUT to "Too many attempts. Wait a moment, then try again.",
@@ -333,7 +337,7 @@ class LockGateTest {
             compose.onNodeWithText(UNLOCK).performClick()
             compose.waitForIdle()
 
-            textsOnScreen() shouldBe listOf("App locked", message, UNLOCK)
+            textsOnScreen() shouldBe listOf("App locked", message, UNLOCK, QUICK_ADD)
             assertNoContent()
         }
     }
@@ -345,7 +349,7 @@ class LockGateTest {
         show()
 
         lock.state.value shouldBe LockState.Locked(AuthResult.FAILED)
-        textsOnScreen() shouldBe listOf("App locked", "That didn't work. Try again.", UNLOCK)
+        textsOnScreen() shouldBe listOf("App locked", "That didn't work. Try again.", UNLOCK, QUICK_ADD)
         assertNoContent()
         device.prompts shouldBe 1
 
@@ -393,6 +397,82 @@ class LockGateTest {
 
         compose.onNodeWithText("Open security settings").assertIsDisplayed()
         assertNoContent()
+    }
+
+    private fun application() = ApplicationProvider.getApplicationContext<Application>()
+
+    private fun clickOf(label: String): () -> Boolean =
+        checkNotNull(
+            compose
+                .onNodeWithText(label)
+                .fetchSemanticsNode()
+                .config[SemanticsActions.OnClick]
+                .action,
+        )
+
+    @Test
+    fun `Add transaction starts quick add by name, hands it nothing and leaves the app locked`() {
+        device.result = AuthResult.CANCELLED
+        show()
+
+        compose.onNodeWithText(QUICK_ADD).performClick()
+        compose.waitForIdle()
+
+        val started = checkNotNull(shadowOf(application()).nextStartedActivity) { "nothing was started" }
+        started.component shouldBe ComponentName(application(), QuickAddActivity::class.java)
+        started.action shouldBe null
+        started.data shouldBe null
+        started.extras shouldBe null
+        started.flags shouldBe 0
+        lock.state.value shouldBe LockState.Locked(AuthResult.CANCELLED)
+        device.prompts shouldBe 1
+        assertNoContent()
+    }
+
+    @Test
+    fun `Add transaction is a full-size target below Unlock`() {
+        device.result = AuthResult.CANCELLED
+        show()
+
+        compose.onNodeWithText(QUICK_ADD).assertHeightIsAtLeast(56.dp)
+        val unlock = compose.onNodeWithText(UNLOCK).getUnclippedBoundsInRoot()
+        val quickAdd = compose.onNodeWithText(QUICK_ADD).getUnclippedBoundsInRoot()
+        (quickAdd.top > unlock.bottom) shouldBe true
+    }
+
+    @Test
+    fun `back from quick add nothing prompts by itself, and Unlock still works`() {
+        device.result = AuthResult.CANCELLED
+        show()
+        compose.onNodeWithText(QUICK_ADD).performClick()
+
+        // What happens next on a phone: this screen pauses, quick add locks the app, and this screen resumes.
+        onUi { owner.lifecycle.currentState = Lifecycle.State.STARTED }
+        onUi { lock.lock() }
+        device.result = AuthResult.SUCCESS
+        onUi { owner.lifecycle.currentState = Lifecycle.State.RESUMED }
+
+        device.prompts shouldBe 1
+        assertNoContent()
+        compose.onNodeWithText(UNLOCK).performClick()
+        compose.onNodeWithText(SECRET).assertIsDisplayed()
+    }
+
+    @Test
+    fun `Add transaction tapped before the screen redraws after Unlock opens nothing over the prompt`() {
+        device.result = AuthResult.CANCELLED
+        show()
+        device.result = null
+        val unlock = clickOf(UNLOCK)
+        val quickAdd = clickOf(QUICK_ADD)
+
+        onUi {
+            unlock()
+            quickAdd()
+        }
+
+        lock.state.value shouldBe LockState.Authenticating
+        shadowOf(application()).nextStartedActivity shouldBe null
     }
 
     @OptIn(ExperimentalMaterial3Api::class)
