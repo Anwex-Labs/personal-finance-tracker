@@ -38,19 +38,34 @@ import dev.imagh.pft.ledger.category.Category
 import dev.imagh.pft.ledger.ids.AccountId
 import dev.imagh.pft.ledger.transaction.TransactionType
 
-/** The open picker sheet, if any. */
+/** The open picker sheet, if any. With [accountNamesOnly] the account pickers list names alone. */
 @Composable
 internal fun Sheets(
     state: TransactionEditUiState,
     actions: TransactionEditActions,
     sheet: Sheet,
+    accountNamesOnly: Boolean,
     close: () -> Unit,
 ) {
     val picks = actions.picks
     when (sheet) {
         Sheet.NONE -> Unit
-        Sheet.ACCOUNT -> AccountPicker(state.choices.accounts, state.accountId, picks.onAccountPick, close)
-        Sheet.TO_ACCOUNT -> AccountPicker(state.choices.accounts, state.toAccountId, picks.onToAccountPick, close)
+        Sheet.ACCOUNT ->
+            AccountPicker(
+                state.choices.accounts,
+                state.accountId,
+                picks.onAccountPick,
+                close,
+                namesOnly = accountNamesOnly,
+            )
+        Sheet.TO_ACCOUNT ->
+            AccountPicker(
+                state.choices.accounts,
+                state.toAccountId,
+                picks.onToAccountPick,
+                close,
+                namesOnly = accountNamesOnly,
+            )
         Sheet.CATEGORY ->
             CategoryPicker(categoriesFor(state), state.categoryId, picks.onCategoryPick, close)
         Sheet.TAGS -> TagPicker(state.choices.tags, state.tagIds, picks.onTagsDone, close)

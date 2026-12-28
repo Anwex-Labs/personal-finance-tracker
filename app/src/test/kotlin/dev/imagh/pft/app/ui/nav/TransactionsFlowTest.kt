@@ -26,6 +26,8 @@ import dev.imagh.pft.app.testing.testAppLock
 import dev.imagh.pft.app.ui.HostedComposeRule
 import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.app.ui.theme.ThemePrefs
+import dev.imagh.pft.ledger.account.AccountDraft
+import dev.imagh.pft.ledger.account.AccountType
 import dev.imagh.pft.ledger.ids.TransactionId
 import dev.imagh.pft.ledger.transaction.LineDraft
 import dev.imagh.pft.ledger.transaction.TransactionDraft
@@ -180,6 +182,21 @@ class TransactionsFlowTest {
         awaitProbe()
 
         rowCount() shouldBe 1
+    }
+
+    @Test
+    fun `the app's own form still tells accounts apart by type, issuer and last digits`() {
+        runBlocking {
+            world.start()
+            kit.accounts.create(AccountDraft("Rainy day", AccountType.CREDIT_CARD, Paise(0), "9876", "Axis"))
+        }
+        showHost()
+        awaitText("No transactions this month")
+        openAddForm()
+
+        compose.onNodeWithContentDescription("Account", substring = true).performClick()
+
+        awaitText("Credit card \u00b7 Axis \u00b7 \u2022\u20229876")
     }
 
     @Test

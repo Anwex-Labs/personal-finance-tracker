@@ -59,6 +59,7 @@ import java.time.Clock
  * @param onBack called when Back is tapped.
  * @param sharedKey the shared-element key the form's container is paired with (the add button it grows from), or
  *   null for none; see `sharedContainer`.
+ * @param accountNamesOnly true for the account pickers to list names alone (quick add).
  */
 @Composable
 internal fun TransactionEditScreen(
@@ -67,6 +68,7 @@ internal fun TransactionEditScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     sharedKey: String? = null,
+    accountNamesOnly: Boolean = false,
 ) {
     var sheet by rememberSaveable { mutableStateOf(Sheet.NONE) }
     var sheetItem by rememberSaveable { mutableIntStateOf(0) }
@@ -115,7 +117,7 @@ internal fun TransactionEditScreen(
         if (state.budgetRefused) item { Notice(stringResource(R.string.transaction_budgets_refused), error = true) }
         if (state.saveFailed) item { Notice(stringResource(R.string.form_save_failed), error = true) }
     }
-    Sheets(state, actions, sheet) { sheet = Sheet.NONE }
+    Sheets(state, actions, sheet, accountNamesOnly) { sheet = Sheet.NONE }
     actions.onItems?.let { ItemSheets(state, sheet, sheetItem, it) { sheet = Sheet.NONE } }
 }
 
@@ -215,6 +217,7 @@ internal val TAG_ORDER: Comparator<String> = String.CASE_INSENSITIVE_ORDER.thenB
  * @param clock gives the clock for "now" and the zone, read when the form opens.
  * @param request what the route opened the form with (untrusted text).
  * @param navigation where the form goes when it is done, not found or left.
+ * @param accountNamesOnly true for the account pickers to leave out type, issuer and masked digits (quick add).
  */
 @Composable
 internal fun TransactionEditRoute(
@@ -223,6 +226,7 @@ internal fun TransactionEditRoute(
     request: TransactionEditRequest,
     navigation: TransactionEditNavigation,
     modifier: Modifier = Modifier,
+    accountNamesOnly: Boolean = false,
 ) {
     val factory = remember(services, request) { TransactionEditViewModel.factory(services, clock, request) }
     val viewModel: TransactionEditViewModel = viewModel(factory = factory)
@@ -254,5 +258,6 @@ internal fun TransactionEditRoute(
         onBack = { latest.onBack() },
         modifier = modifier,
         sharedKey = SharedElements.ADD.takeIf { request.id == null },
+        accountNamesOnly = accountNamesOnly,
     )
 }
