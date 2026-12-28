@@ -194,7 +194,7 @@ class DatabaseFactoryTest {
     fun `a version record that cannot be written stops the start with the fixed failure and wipes the key`() {
         File(dir, "schema_version.tmp").mkdirs() // a directory where the record's temp file must go
 
-        val failure = shouldThrow<PreMigrationBackupFailed> { factory().open() }
+        val failure = shouldThrow<SchemaVersionNotRecorded> { factory().open() }
 
         failure.stackTraceToString().contains(context.noBackupFilesDir.path) shouldBe false
         handoffs.single().key.all { it == 0.toByte() } shouldBe true
@@ -216,7 +216,7 @@ class DatabaseFactoryTest {
         helperFactory = ThrowingCloseFactory()
         File(dir, "schema_version.tmp").mkdirs()
 
-        shouldThrow<PreMigrationBackupFailed> { factory().open() }
+        shouldThrow<SchemaVersionNotRecorded> { factory().open() }
     }
 
     /** An open helper whose close throws, as a broken connection pool might. */

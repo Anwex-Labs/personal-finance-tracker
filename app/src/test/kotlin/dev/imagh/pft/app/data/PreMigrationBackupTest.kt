@@ -282,7 +282,7 @@ class PreMigrationBackupTest {
         // A directory where the temp file must go: opening it for writing fails with a path in its message.
         File(versionFile.path + ".tmp").mkdirs()
 
-        val failure = shouldThrow<PreMigrationBackupFailed> { backup(currentVersion = 2).recordOpened() }
+        val failure = shouldThrow<SchemaVersionNotRecorded> { backup(currentVersion = 2).recordOpened() }
 
         failure.cause.shouldBeNull()
         failure.message.orEmpty() shouldNotContain temp.root.path
@@ -294,7 +294,7 @@ class PreMigrationBackupTest {
     fun `a version record whose directory cannot be created fails closed without a path`() {
         versionFile.parentFile!!.writeBytes(byteArrayOf(0)) // a plain file where the directory must go
 
-        val failure = shouldThrow<PreMigrationBackupFailed> { backup(currentVersion = 2).recordOpened() }
+        val failure = shouldThrow<SchemaVersionNotRecorded> { backup(currentVersion = 2).recordOpened() }
 
         failure.stackTraceToString() shouldNotContain temp.root.path
     }
