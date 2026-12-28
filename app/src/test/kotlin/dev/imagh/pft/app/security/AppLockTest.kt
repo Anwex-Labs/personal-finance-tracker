@@ -494,4 +494,76 @@ class AppLockTest {
 
         lock.shouldBeIn(LockState.Locked())
     }
+
+    // --- lock(): closing on demand, for quick add ---
+
+    @Test
+    fun `lock() from unlocked gives locked, to be prompted again`() {
+        val lock = lock()
+        lock.unlock()
+
+        lock.lock()
+
+        lock.shouldBeIn(LockState.Locked())
+    }
+
+    @Test
+    fun `lock() before the start that follows a short trip keeps the foreground callback from running`() {
+        val lock = lock()
+        lock.unlock()
+        lock.stop()
+        now += 1_000L
+
+        lock.lock()
+        lock.start()
+
+        lock.shouldBeIn(LockState.Locked())
+        foregroundCalls shouldBe 1
+    }
+
+    @Test
+    fun `lock() while a prompt is showing means that prompt can no longer unlock`() {
+        val lock = lock()
+        lock.beginAuth()
+
+        lock.lock()
+        lock.shouldBeIn(LockState.Locked(AuthResult.CANCELLED))
+        lock.authSucceeded()
+
+        lock.shouldBeIn(LockState.Locked(AuthResult.CANCELLED))
+        foregroundCalls shouldBe 0
+    }
+
+    @Test
+    fun `lock() leaves a locked app and its message as they are`() {
+        val lock = lock()
+        lock.beginAuth()
+        lock.authEnded(AuthResult.LOCKED_OUT)
+
+        lock.lock()
+
+        lock.shouldBeIn(LockState.Locked(AuthResult.LOCKED_OUT))
+    }
+
+    @Test
+    fun `lock() on a phone with no screen lock is unavailable`() {
+        val lock = unstartedLock()
+        device.deviceAvailability = Availability.UNAVAILABLE
+
+        lock.lock()
+
+        lock.shouldBeIn(LockState.Unavailable)
+    }
+
+    @Test
+    fun `lock() after a screen lock is set again gives locked, never unlocked`() {
+        device.deviceAvailability = Availability.UNAVAILABLE
+        val lock = lock()
+        lock.shouldBeIn(LockState.Unavailable)
+        device.deviceAvailability = Availability.AVAILABLE
+
+        lock.lock()
+
+        lock.shouldBeIn(LockState.Locked())
+    }
 }

@@ -71,6 +71,9 @@ class AppContainer(
     // failed open reaches callers through await() and nothing else.
     private val scope = CoroutineScope(SupervisorJob() + io)
 
+    // The lock once the open has built it, for [lockNow], which cannot wait for [open].
+    @Volatile private var builtLock: AppLock? = null
+
     // `lazy` is synchronized, so concurrent first callers start exactly one open.
     private val opening: Deferred<AppStart> by lazy {
         scope.async {
@@ -80,6 +83,7 @@ class AppContainer(
                     val timeout = AutoLockTimeout.parse(services.settings.get(AutoLockTimeout.SETTING_KEY))
                     val catchUp = ForegroundCatchUp(services.recurringCatchUp, services.identity, scope)
                     val lock = AppLock(availability, elapsedRealtime, timeout, onForegroundUnlocked = catchUp::start)
+                    builtLock = lock
                     attachLock(lock)
                     AppStart.Ready(services, catchUp.runs, lock)
                 }
@@ -96,6 +100,15 @@ class AppContainer(
      *   `PreMigrationBackupFailed`); every caller gets it and the database stays untouched.
      */
     suspend fun open(): AppStart = opening.await()
+
+    /**
+     * Locks the app before it returns, if the lock exists ([AppLock.lock]). It opens nothing and never waits: a lock
+     * not built yet needs nothing, because it starts locked. For quick add, which must close the app before the process
+     * hears that it is in the foreground again. Call it on the main thread.
+     */
+    fun lockNow() {
+        builtLock?.lock()
+    }
 
     companion object {
         /**

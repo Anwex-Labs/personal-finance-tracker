@@ -20,7 +20,7 @@ private const val CREDENTIAL_RETURN_GRACE_MILLIS = 30_000L
  *
  * Meant to be one per process, observing the process lifecycle, so that recreating an activity never relocks.
  * [LockState.Unlocked] is reached only by [authSucceeded] while a prompt started by [beginAuth] is showing; every
- * other call either leaves the app closed or keeps an unlock that already happened.
+ * other call either leaves the app closed or keeps an unlock that already happened. [lock] closes it on demand.
  *
  * - A new lock is [LockState.Locked].
  * - A return from the background after at least the "Lock after" time locks again; a shorter one stays unlocked.
@@ -117,6 +117,28 @@ class AppLock(
     fun authEnded(result: AuthResult) {
         if (current.value != LockState.Authenticating) return
         current.value = LockState.Locked(if (result == AuthResult.SUCCESS) AuthResult.FAILED else result)
+    }
+
+    /**
+     * Closes the app now, for a screen that runs beside it while it stays closed (quick add, plan HD17). It only ever
+     * closes: an unlock ends, so the next start runs no foreground callback; a prompt that is showing is given up
+     * ([LockState.Locked] with [AuthResult.CANCELLED], so nothing prompts again by itself, and its late success is
+     * ignored); a locked app keeps its message. One caveat: the prompt itself is not cancelled here, so if a second
+     * prompt is started before the first one reports (Unlock tapped again), the first one's success unlocks. That
+     * still takes a real authentication. It also asks whether the phone can authenticate, so afterwards [state] is
+     * [LockState.Unavailable] exactly when the phone has no secure screen lock.
+     */
+    fun lock() {
+        current.value =
+            if (availability() == Availability.UNAVAILABLE) {
+                LockState.Unavailable
+            } else {
+                when (val now = current.value) {
+                    is LockState.Locked -> now
+                    LockState.Authenticating -> LockState.Locked(AuthResult.CANCELLED)
+                    LockState.Unlocked, LockState.Unavailable -> LockState.Locked()
+                }
+            }
     }
 
     /** The app left the foreground: notes when, if it was unlocked. */
