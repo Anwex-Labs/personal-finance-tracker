@@ -12,6 +12,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.imagh.pft.app.security.AndroidKeystoreKek
 import dev.imagh.pft.app.security.DbKeyManager
 import net.zetetic.database.sqlcipher.SQLiteDatabase
+import net.zetetic.database.sqlcipher.SQLiteNotADatabaseException
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -101,6 +102,15 @@ class EncryptedDatabaseTest {
     private fun header(file: File): ByteArray =
         ByteArray(16).also { file.inputStream().use { input -> input.read(it) } }
 
+    /**
+     * [block] fails with exactly this type, unwrapped: the launch screen's `StartFailure.of` reads the thrown type
+     * to report a damaged or wrongly keyed file (PFT-H2a).
+     */
+    private fun assertNotADatabase(block: () -> Unit) {
+        val thrown = assertThrows(SQLiteException::class.java) { block() }
+        assertEquals(SQLiteNotADatabaseException::class.java, thrown.javaClass)
+    }
+
     private fun cleanUp() {
         opened.forEach { if (it.isOpen) it.close() }
         opened.clear()
@@ -174,7 +184,7 @@ class EncryptedDatabaseTest {
         val before = databaseFile.readBytes()
         val wrong = keyCopy().also { it[0] = (it[0].toInt() xor 1).toByte() }
 
-        assertThrows(SQLiteException::class.java) { openDirectly(databaseFile, wrong) }
+        assertNotADatabase { openDirectly(databaseFile, wrong) }
 
         assertArrayEquals(before, databaseFile.readBytes())
     }
@@ -184,7 +194,7 @@ class EncryptedDatabaseTest {
         open().apply { openHelper.writableDatabase.putSetting("k", "v") }.close()
         val before = databaseFile.readBytes()
 
-        assertThrows(SQLiteException::class.java) { openDirectly(databaseFile, ByteArray(32)) }
+        assertNotADatabase { openDirectly(databaseFile, ByteArray(32)) }
 
         assertArrayEquals(before, databaseFile.readBytes())
     }
@@ -342,7 +352,7 @@ class EncryptedDatabaseTest {
         val damaged = databaseFile.readBytes().also { for (i in 0 until 16) it[i] = (it[i].toInt() xor 0x5A).toByte() }
         databaseFile.writeBytes(damaged)
 
-        assertThrows(SQLiteException::class.java) { open() }
+        assertNotADatabase { open() }
 
         assertTrue(databaseFile.exists())
         assertArrayEquals(damaged, databaseFile.readBytes())
