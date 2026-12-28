@@ -97,7 +97,7 @@ class AppContainer(
      * return the same one.
      *
      * @throws Exception whatever the open threw other than a key failure (for example
-     *   `PreMigrationBackupFailed`); every caller gets it and the database stays untouched.
+     *   `PreMigrationBackupFailed`); every caller gets it and nothing is deleted or replaced.
      */
     suspend fun open(): AppStart = opening.await()
 

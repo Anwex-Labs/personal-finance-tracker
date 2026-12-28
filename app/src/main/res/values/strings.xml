@@ -7,6 +7,10 @@
     <string name="key_unavailable_explanation">Personal Finance Tracker could not get the key that protects your data on this phone, so it stopped instead of risking it. Your data has not been changed or deleted, and nothing was started over.</string>
     <!-- The identity-cause explanation for DataUnavailableScreen (DataUnavailableCause.IdentityCorrupt). -->
     <string name="identity_corrupt_explanation">Personal Finance Tracker found that the record of who uses this phone does not match the rest of your data, so it stopped instead of risking it. Your data has not been changed or deleted, and no new profile was created.</string>
+    <!-- The explanations for a failed start (DataUnavailableCause.StartFailed), one per StartFailure code. -->
+    <string name="start_failed_backup_explanation">Personal Finance Tracker could not make its safety copy before updating your data, so it did not update anything. Your data has not been changed or deleted. Check that the phone has free space.</string>
+    <string name="start_failed_database_explanation">Personal Finance Tracker could not open its database: the file looks damaged or the key does not match it. Nothing has been deleted or replaced.</string>
+    <string name="start_failed_other_explanation">Personal Finance Tracker could not start safely. Your data has not been deleted or replaced.</string>
     <string name="data_unavailable_warning">Do not clear the app\'s storage or uninstall it: that would erase your data for good. Restart the phone and try again. If this keeps happening, note the code below.</string>
     <string name="data_unavailable_code">Code: %1$s</string>
     <!-- Spoken labels for the ‹ › stepper in a Dashboard header. -->

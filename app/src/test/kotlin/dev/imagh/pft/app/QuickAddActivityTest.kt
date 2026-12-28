@@ -21,6 +21,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import dev.imagh.pft.app.data.DatabaseStartup
 import dev.imagh.pft.app.data.PftDatabase
+import dev.imagh.pft.app.data.PreMigrationBackupFailed
 import dev.imagh.pft.app.data.QueryWorld
 import dev.imagh.pft.app.di.AppContainer
 import dev.imagh.pft.app.di.AppStart
@@ -419,6 +420,26 @@ class QuickAddActivityTest {
     }
 
     @Test
+    fun `after a failed start there is no form, each start of it returns, and no second open is tried`() {
+        app.openFailure = PreMigrationBackupFailed("IOException")
+
+        val scenario = launchQuickAdd()
+        awaitText("Code: BACKUP_FAILED")
+        assertNoForm()
+
+        // Every start locks the app, here one that never got a lock.
+        scenario.recreate()
+        awaitText("Code: BACKUP_FAILED")
+        scenario.close()
+        launchQuickAdd()
+        awaitText("Code: BACKUP_FAILED")
+        assertNoForm()
+
+        app.opens.get() shouldBe 1
+        app.locks.size shouldBe 0
+    }
+
+    @Test
     fun `with an inconsistent stored identity there is no form`() {
         setUpHousehold()
         runBlocking {
@@ -583,6 +604,9 @@ class QuickAddApplication : PftApplication() {
     /** Set before [container] is first used: the open then finds no database key. */
     var keyUnavailable = false
 
+    /** Set before [container] is first used: the open then throws this. */
+    var openFailure: Exception? = null
+
     /** How many times the database was opened. */
     val opens = AtomicInteger()
 
@@ -617,6 +641,7 @@ class QuickAddApplication : PftApplication() {
         AppContainer(
             openDatabase = {
                 opens.incrementAndGet()
+                openFailure?.let { throw it }
                 if (keyUnavailable) {
                     DatabaseStartup.KeyUnavailable(DbKeyUnavailable.Reason.KEK_MISSING)
                 } else {

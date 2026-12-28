@@ -1,6 +1,7 @@
 package dev.imagh.pft.app.log
 
 import dev.imagh.pft.app.security.DbKeyUnavailable
+import dev.imagh.pft.app.ui.startup.StartFailure
 import java.time.Duration
 
 /**
@@ -43,6 +44,16 @@ sealed interface LogEvent {
      */
     data object IdentityCorrupt : LogEvent {
         override fun line(): String = render("identity_corrupt")
+    }
+
+    /**
+     * The start failed, so the app shows the fail-closed screen. [code] is all there is: not the exception, its
+     * message, its class name or a path.
+     */
+    data class StartFailed(
+        val code: StartFailure,
+    ) : LogEvent {
+        override fun line(): String = render("start_failed", "code" to LogValue(code))
     }
 
     /**

@@ -11,8 +11,9 @@ import java.time.Duration
  * [KeyUnavailable] is the fail-closed outcome (plan decision 9): the database key cannot be
  * produced, so the app shows `DataUnavailableScreen` and does nothing else: no new key, no new
  * database over existing data, no file deleted. Any other failure (a backup that could not be made,
- * a database SQLCipher cannot open) is not caught here and ends the start, which also leaves the
- * data untouched; it is not turned into a screen yet.
+ * a database SQLCipher cannot open, a schema version that could not be recorded after the open) is not
+ * caught here: it reaches `LaunchViewModel` through `AppContainer.open` and ends on the same screen with
+ * a fixed code, nothing deleted or replaced.
  */
 sealed interface DatabaseStartup {
     /** The database is open and migrated. */

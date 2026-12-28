@@ -11,6 +11,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import dev.imagh.pft.app.data.DatabaseStartup
 import dev.imagh.pft.app.data.PftDatabase
+import dev.imagh.pft.app.data.PreMigrationBackupFailed
 import dev.imagh.pft.app.data.QueryWorld
 import dev.imagh.pft.app.di.AppContainer
 import dev.imagh.pft.app.security.AppLock
@@ -39,6 +40,7 @@ import dev.imagh.pft.recurring.schedule.RecurrenceSchedule
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import kotlinx.coroutines.runBlocking
+import net.zetetic.database.sqlcipher.SQLiteNotADatabaseException
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -134,6 +136,46 @@ class PftRootTest {
         compose.onNodeWithText("Your data can't be opened").assertIsDisplayed()
         compose.onNode(hasText("could not get the key", substring = true)).assertIsDisplayed()
     }
+
+    private fun assertStartFailureShown(
+        failure: Exception,
+        code: String,
+        explanation: String,
+    ) {
+        show(container { throw failure })
+        waitForText("Code: $code")
+
+        compose.onNodeWithText("Your data can't be opened").assertIsDisplayed()
+        compose.onNodeWithText(explanation).assertIsDisplayed()
+        compose.onNode(hasText("Restart the phone and try again", substring = true)).assertIsDisplayed()
+        compose.tabCount() shouldBe 0
+    }
+
+    @Test
+    fun `a failed backup shows the fail-closed screen with its explanation and code`() =
+        assertStartFailureShown(
+            PreMigrationBackupFailed("IOException"),
+            "BACKUP_FAILED",
+            "Personal Finance Tracker could not make its safety copy before updating your data, so it did not " +
+                "update anything. Your data has not been changed or deleted. Check that the phone has free space.",
+        )
+
+    @Test
+    fun `a database that cannot be read shows the fail-closed screen with its explanation and code`() =
+        assertStartFailureShown(
+            SQLiteNotADatabaseException("file is not a database"),
+            "DATABASE_UNOPENABLE",
+            "Personal Finance Tracker could not open its database: the file looks damaged or the key does not " +
+                "match it. Nothing has been deleted or replaced.",
+        )
+
+    @Test
+    fun `any other failed start shows the fail-closed screen with its explanation and code`() =
+        assertStartFailureShown(
+            IllegalStateException("cannot open"),
+            "START_FAILED",
+            "Personal Finance Tracker could not start safely. Your data has not been deleted or replaced.",
+        )
 
     @Test
     fun `a lock that is not passed draws the lock screen, and nothing of the app`() {

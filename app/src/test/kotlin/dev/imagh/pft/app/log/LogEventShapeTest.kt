@@ -1,6 +1,7 @@
 package dev.imagh.pft.app.log
 
 import dev.imagh.pft.app.security.DbKeyUnavailable.Reason
+import dev.imagh.pft.app.ui.startup.StartFailure
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -20,6 +21,7 @@ class LogEventShapeTest {
             LogEvent.DbOpened(schemaVersion = 1, took = Duration.ofMillis(12)),
             LogEvent.DbKeyUnavailable(Reason.KEK_MISSING),
             LogEvent.IdentityCorrupt,
+            LogEvent.StartFailed(StartFailure.DATABASE_UNOPENABLE),
             LogEvent.SetupCompleted,
             LogEvent.SetupFailed,
             LogEvent.EntityActionFailed(EntityKind.ACCOUNT, EntityAction.ARCHIVE),
@@ -53,6 +55,7 @@ class LogEventShapeTest {
             is LogEvent.DbOpened -> Unit
             is LogEvent.DbKeyUnavailable -> Unit
             is LogEvent.IdentityCorrupt -> Unit
+            is LogEvent.StartFailed -> Unit
             is LogEvent.SetupCompleted -> Unit
             is LogEvent.SetupFailed -> Unit
             is LogEvent.EntityActionFailed -> Unit

@@ -19,6 +19,7 @@ import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.app.ui.theme.ThemePrefs
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.Rule
 import org.junit.Test
@@ -111,6 +112,30 @@ class DataUnavailableScreenTest {
     fun `each cause carries its own fixed code, derived from an enum name or a constant`() {
         DataUnavailableCause.KeyUnavailable(Reason.KEY_FILE_IO).code shouldBe "KEY_FILE_IO"
         DataUnavailableCause.IdentityCorrupt.code shouldBe "IDENTITY_CORRUPT"
+    }
+
+    @Test
+    fun `a failed start shows neither the path nor the payee of the exception behind it`() {
+        val failure = IllegalStateException("/data/user/0/dev.imagh.pft/databases/pft.db: paid Ramesh")
+        compose.setContent {
+            PftTheme(ThemePrefs(dynamicColor = false)) {
+                DataUnavailableScreen(DataUnavailableCause.StartFailed(StartFailure.of(failure)))
+            }
+        }
+
+        val shown = compose.onRoot().printToString()
+        shown shouldContain "Code: START_FAILED"
+        shown shouldNotContain "Ramesh"
+        shown shouldNotContain "/data/"
+        shown shouldNotContain "Exception"
+    }
+
+    @Test
+    fun `each start failure has its own name as its code and its own explanation`() {
+        val causes = StartFailure.entries.map { DataUnavailableCause.StartFailed(it) }
+
+        causes.map { it.code }.toSet() shouldBe setOf("BACKUP_FAILED", "DATABASE_UNOPENABLE", "START_FAILED")
+        causes.map { it.explanation }.toSet().size shouldBe causes.size
     }
 
     @Test

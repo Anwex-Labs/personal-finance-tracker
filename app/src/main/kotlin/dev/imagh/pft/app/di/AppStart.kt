@@ -7,8 +7,8 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * How [AppContainer.open] ended, as the rest of the app needs to know it: the services to use, or the
  * fail-closed reason. Only [DbKeyUnavailable] becomes a value; any other failure to open (a backup
- * that could not be made, a database SQLCipher cannot open) is thrown to the caller and ends the
- * start without touching data, as `DatabaseStartup` documents.
+ * that could not be made, a database SQLCipher cannot open) is thrown to every caller, and
+ * `LaunchViewModel` turns it into the fail-closed screen without touching data.
  */
 sealed interface AppStart {
     /**

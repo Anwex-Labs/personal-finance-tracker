@@ -12,9 +12,13 @@ import dev.imagh.pft.app.log.LogEvent
 import dev.imagh.pft.app.log.SafeLog
 import dev.imagh.pft.app.security.AppLock
 import dev.imagh.pft.app.security.DbKeyUnavailable
+import dev.imagh.pft.app.ui.startup.StartFailure
 import dev.imagh.pft.ledger.validation.LedgerError
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,6 +36,11 @@ sealed interface LaunchState {
 
     /** Fail closed: the stored identity is inconsistent. Never treated as a new install. */
     data object IdentityCorrupt : LaunchState
+
+    /** Fail closed: the start failed; [code] is a fixed code safe to show. The failure itself is not kept. */
+    data class StartFailed(
+        val code: StartFailure,
+    ) : LaunchState
 
     /**
      * The database is open. [hasIdentity] is false only on a fresh install (first-run setup is due);
@@ -52,9 +61,11 @@ sealed interface LaunchState {
  *
  * An inconsistent identity ([LedgerError.IdentityCorrupt]) becomes [LaunchState.IdentityCorrupt]
  * (and one `identity_corrupt` log line) instead of "no identity", so a damaged database is never
- * mistaken for a new install and set up over. Anything else that goes wrong while opening is not
- * caught: it is thrown in the ViewModel's coroutine, which has no handler, so it ends the start
- * without touching data, exactly as `DatabaseStartup` documents.
+ * mistaken for a new install and set up over. Any other `Exception` from the open or from the
+ * identity read becomes [LaunchState.StartFailed] with its [StartFailure] code (and one
+ * `start_failed` log line); nothing else of it is kept or logged. There is no retry of the open: the
+ * container keeps a failed open for the life of the process. The identity read is not kept, so a new
+ * LaunchViewModel in the same process reads it again.
  *
  * The work runs on [io] rather than the main dispatcher, so a test can wait for the state from the
  * (Robolectric) main thread without deadlocking the looper.
@@ -69,27 +80,8 @@ class LaunchViewModel(
     val state: StateFlow<LaunchState> = mutableState.asStateFlow()
 
     init {
-        viewModelScope.launch(io) {
-            mutableState.value =
-                when (val start = container.open()) {
-                    is AppStart.KeyUnavailable -> LaunchState.KeyUnavailable(start.reason)
-                    is AppStart.Ready -> readyOrCorrupt(start)
-                }
-        }
+        viewModelScope.launch(io) { mutableState.value = launchState(container) }
     }
-
-    private suspend fun readyOrCorrupt(start: AppStart.Ready): LaunchState =
-        try {
-            LaunchState.Ready(
-                start.services,
-                hasIdentity = start.services.identity.currentIdentity() != null,
-                catchUpRuns = start.catchUpRuns,
-                lock = start.lock,
-            )
-        } catch (_: LedgerError.IdentityCorrupt) {
-            SafeLog.event(LogEvent.IdentityCorrupt)
-            LaunchState.IdentityCorrupt
-        }
 
     companion object {
         /** A factory that builds the ViewModel over [container] (there is no DI framework). */
@@ -99,3 +91,36 @@ class LaunchViewModel(
         ): ViewModelProvider.Factory = viewModelFactory { initializer { LaunchViewModel(container, io) } }
     }
 }
+
+/**
+ * The launch state for [container]'s one open, once it has ended: what [LaunchViewModel] publishes, and its class doc
+ * says how each outcome is mapped. An `Error` is rethrown. A `CancellationException` is rethrown only when the caller's
+ * own coroutine was cancelled; one thrown by the open or the identity read while the caller is still active is a failed
+ * start like any other `Exception`, so the app cannot stay on [LaunchState.Opening] with nothing logged.
+ */
+internal suspend fun launchState(container: AppContainer): LaunchState =
+    runCatching {
+        when (val start = container.open()) {
+            is AppStart.KeyUnavailable -> LaunchState.KeyUnavailable(start.reason)
+            is AppStart.Ready -> readyOrCorrupt(start)
+        }
+    }.getOrElse { failure ->
+        if (failure !is Exception) throw failure
+        if (failure is CancellationException) currentCoroutineContext().ensureActive()
+        val code = StartFailure.of(failure)
+        SafeLog.event(LogEvent.StartFailed(code))
+        LaunchState.StartFailed(code)
+    }
+
+private suspend fun readyOrCorrupt(start: AppStart.Ready): LaunchState =
+    try {
+        LaunchState.Ready(
+            start.services,
+            hasIdentity = start.services.identity.currentIdentity() != null,
+            catchUpRuns = start.catchUpRuns,
+            lock = start.lock,
+        )
+    } catch (_: LedgerError.IdentityCorrupt) {
+        SafeLog.event(LogEvent.IdentityCorrupt)
+        LaunchState.IdentityCorrupt
+    }
