@@ -59,6 +59,7 @@ fun PftRoot(
                     PftNavHost(
                         current.services,
                         current.hasIdentity,
+                        current.lock,
                         modifier,
                         navController = navController,
                         catchUpRuns = current.catchUpRuns,

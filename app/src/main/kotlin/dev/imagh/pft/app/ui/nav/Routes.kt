@@ -83,6 +83,12 @@ object Routes {
      */
     const val GOALS = "goals"
 
+    /**
+     * Settings (slice H1c, plan HD7). A direct child of [MAIN], opened from More; it is not a tab, so the tab bar is
+     * hidden on it. It takes no argument.
+     */
+    const val SETTINGS = "settings"
+
     /** The argument name of an entity's id in the edit routes. */
     const val ARG_ID = "id"
 

@@ -25,6 +25,7 @@ import androidx.navigation.compose.rememberNavController
 import dev.imagh.pft.app.DevHeaderActions
 import dev.imagh.pft.app.devRoutes
 import dev.imagh.pft.app.di.AppServices
+import dev.imagh.pft.app.security.AppLock
 import dev.imagh.pft.app.ui.common.LocalTabBarClearance
 import dev.imagh.pft.app.ui.common.NEVER_TICKS
 import dev.imagh.pft.app.ui.more.MoreRoute
@@ -98,6 +99,8 @@ import java.time.Clock
  *
  * - **More to Goals** is a push (see [goalRoutes]) of the same shape.
  *
+ * - **More to Settings** is a push (see [settingsRoutes]) of the same shape.
+ *
  * - **Transactions to search** is a push (see [transactionsTabRoot], [searchRoute]) from the tab's Search action; the
  *   bar is hidden on it. A result's row tap pushes the detail, Back from the detail returns to the search with its
  *   text and results, and Back again to the Transactions tab. A delete from the detail pops back here with Undo.
@@ -108,6 +111,7 @@ import java.time.Clock
  *
  * @param services the open object graph the screens' ViewModels are built over.
  * @param hasIdentity whether setup has already happened (from `LaunchState.Ready`).
+ * @param lock the process's app lock (from `LaunchState.Ready`): Settings hands it a saved "Lock after" choice.
  * @param navController the controller; tests pass their own to drive a tab switch the bar does not
  *   offer (from a form, where the bar is hidden).
  * @param clock gives the clock for each read of the Transactions tab: its instant is "now" and its zone is the
@@ -121,6 +125,7 @@ import java.time.Clock
 fun PftNavHost(
     services: AppServices,
     hasIdentity: Boolean,
+    lock: AppLock,
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
     clock: () -> Clock = { Clock.systemDefaultZone() },
@@ -140,7 +145,7 @@ fun PftNavHost(
 
     Box(modifier) {
         CompositionLocalProvider(LocalTabBarClearance provides clearance) {
-            SharedElementHost { PftNavGraph(navController, services, hasIdentity, clock, catchUpRuns) }
+            SharedElementHost { PftNavGraph(navController, OpenApp(services, lock), hasIdentity, clock, catchUpRuns) }
         }
         if (barShown && selected != null) {
             PftTabBar(
@@ -153,15 +158,22 @@ fun PftNavHost(
     }
 }
 
+/** What the launch opened for the screens: the object graph and the process's lock. */
+private class OpenApp(
+    val services: AppServices,
+    val lock: AppLock,
+)
+
 /** The navigation graph itself; see [PftNavHost] for the shape and the behaviour. */
 @Composable
 private fun PftNavGraph(
     navController: NavHostController,
-    services: AppServices,
+    app: OpenApp,
     hasIdentity: Boolean,
     clock: () -> Clock,
     catchUpRuns: StateFlow<Int>,
 ) {
+    val services = app.services
     NavHost(
         navController = navController,
         startDestination = if (hasIdentity) Routes.MAIN else Routes.SETUP,
@@ -201,6 +213,7 @@ private fun PftNavGraph(
                         onOpenRecurring = { navController.navigate(Routes.RECURRING) },
                         onOpenLoans = { navController.navigate(Routes.LOANS) },
                         onOpenGoals = { navController.navigate(Routes.GOALS) },
+                        onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                     )
                 }
                 categoryRoutes(navController, services)
@@ -212,6 +225,7 @@ private fun PftNavGraph(
             recurringRoutes(navController, services, clock, catchUpRuns)
             loanRoutes(navController, services, clock)
             goalRoutes(navController, services, clock)
+            settingsRoutes(navController, services, app.lock)
         }
     }
 }
