@@ -13,11 +13,12 @@ import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.app.ui.theme.SyncWindowBackground
 
 /**
- * The single activity. Every screen is hosted here, so setting [WindowManager.LayoutParams.FLAG_SECURE]
- * once covers all of them: no screenshots, no screen recording, and a blank card in the recents
- * switcher (SEC-2). The flag is set before anything else, so no frame is ever capturable;
- * edge-to-edge and the content come after it. Inside the theme, [SyncWindowBackground] keeps the window
- * colour equal to the canvas (UI-18).
+ * The app's activity. Every screen of the app is hosted here, so setting
+ * [WindowManager.LayoutParams.FLAG_SECURE] once covers all of them: no screenshots, no screen recording, and a
+ * blank card in the recents switcher (SEC-2). The only other activity, [QuickAddActivity], sets the flag itself.
+ *
+ * The flag is set before anything else, so no frame is ever capturable; edge-to-edge and the content come after it.
+ * Inside the theme, [SyncWindowBackground] keeps the window colour equal to the canvas (UI-18).
  *
  * What it shows is [PftRoot]'s business: it asks the process-wide [PftApplication.container] to open the
  * encrypted database off the main thread, then draws the app behind the app lock (which asks
