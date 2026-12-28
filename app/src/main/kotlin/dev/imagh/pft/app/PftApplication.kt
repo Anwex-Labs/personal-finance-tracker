@@ -9,6 +9,8 @@ import dev.imagh.pft.app.security.PlatformDeviceAuthenticator
  * The application class. It owns the process-wide [container], which opens the encrypted database
  * (off the main thread, once) and builds the services on it.
  *
+ * [MainActivity] and [QuickAddActivity] ask the same one, so there is one open and one app lock for both.
+ *
  * [container] is created on first use but opens nothing until someone calls `container.open()`, so a
  * process started for another reason (a test, and later M1b's SMS receiver, which will call the same
  * `open()`) opens the database at most once, and only when it needs it.

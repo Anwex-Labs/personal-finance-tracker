@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher's long-press entry for quick add (slice H plan HD17): a transaction without unlocking.
+
+     It names its activity outright, so it needs no intent filter and QuickAddActivity stays unexported: the system
+     starts a static shortcut as this app. A resource file takes no manifest placeholder, so targetPackage repeats the
+     applicationId; a build variant with a suffix would need its own copy of this file. ManifestHardeningTest checks
+     both. The action is required by the format and read by nothing. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:icon="@drawable/ic_shortcut_add"
+        android:shortcutId="add_transaction"
+        android:shortcutShortLabel="@string/quick_add_title">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="dev.imagh.pft.app.QuickAddActivity"
+            android:targetPackage="dev.imagh.pft" />
+    </shortcut>
+</shortcuts>

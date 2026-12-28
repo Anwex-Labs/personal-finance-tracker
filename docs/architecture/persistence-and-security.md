@@ -161,7 +161,7 @@ rule above applies and the app ends in `KEY_FILE_MISSING`, never in a new key ov
 is credential-encrypted storage: it is unreadable after a reboot until the user first unlocks the
 phone (Direct Boot). The SMS receiver must not assume it can open the database before that first
 unlock; M1b has to either wait for `ACTION_USER_UNLOCKED` or queue to device-protected storage. Not
-needed in M1a (the only entry point is the launcher activity).
+needed in M1a (the only entry points are the two activities, which need an unlocked phone).
 
 ## App lock (PFT-H1a, PFT-H1b)
 
@@ -185,6 +185,15 @@ AppLock  Unlocked and in the foreground  ->  ForegroundCatchUp.start()
   `USE_BIOMETRIC`. Outcomes are a fixed enum; platform text is never read, shown or logged. Lock events are not logged.
 - **Fail closed:** no secure screen lock means `Unavailable`; a container built without an availability check never
   unlocks; an unrecognised stored timeout means "Immediately"; a prompt that throws is a failure.
+
+**Quick add (PFT-H1d, plan HD17), the one way past the gate.** `QuickAddActivity` (not exported, `FLAG_SECURE`, its
+own task, out of recents, no `showWhenLocked`) hosts the create-mode transaction form alone, so it shows account,
+category, tag and budget names and no balances or past entries (an account is its name alone: no type, issuer or
+masked digits). It never unlocks: it calls `AppLock.lock()` (through `AppContainer.lockNow()`) synchronously in
+`onStart`, which closes an app left unlocked in the background before the process lifecycle's start (dispatched after
+`onStart` returns) could run the catch-up, and again at each resume. It reads nothing from its intent, and
+shows no form before first-run setup, with no screen lock, without the database key or with an inconsistent
+identity. Its write is audited like any other.
 
 **What it does not protect.** Anyone who can run code as the app, or who knows the phone's credential, is not stopped.
 The KEK stays unbound from authentication (above), so encryption at rest does not depend on the lock. A removed screen

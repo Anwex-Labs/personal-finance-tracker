@@ -427,6 +427,35 @@ class AppContainerTest {
         }
 
     @Test
+    fun `lockNow opens nothing`() {
+        val opens = AtomicInteger()
+        val container =
+            container {
+                opens.incrementAndGet()
+                DatabaseStartup.Ready(newDatabase())
+            }
+
+        container.lockNow()
+
+        opens.get() shouldBe 0
+        attached.size shouldBe 0
+    }
+
+    @Test
+    fun `lockNow locks an unlocked app at once`() =
+        runSuspending {
+            val database = databaseWithTimeout(null)
+            val container = container { DatabaseStartup.Ready(database) }
+            container.open()
+            val lock = attached.single()
+            lock.unlock()
+
+            container.lockNow()
+
+            lock.state.value shouldBe LockState.Locked()
+        }
+
+    @Test
     fun `catch-up writes nothing while the app is locked and runs once it is unlocked`() =
         runSuspending {
             val database = newDatabase()

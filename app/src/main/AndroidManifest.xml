@@ -61,6 +61,22 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- The launcher reads an app's static shortcuts from its launcher activity: quick add's (HD17). -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- Quick add (slice H plan HD17): the transaction form without unlocking. Not exported: only this app (its
+             shortcut and its lock screen) starts it. It has a task of its own, because a static shortcut starts with
+             the clear-task flag, which must never clear the app's task; singleTask keeps it in that task however it is
+             started; and it is left out of recents. No showWhenLocked: the phone itself must be unlocked. -->
+        <activity
+            android:name=".app.QuickAddActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/quick_add_title"
+            android:launchMode="singleTask"
+            android:taskAffinity="${applicationId}.quickadd" />
     </application>
 </manifest>

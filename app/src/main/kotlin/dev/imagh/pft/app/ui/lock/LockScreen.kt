@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,25 +46,27 @@ private val SYMBOL_SIZE = 40.dp
 
 /**
  * What is drawn instead of the app while it is locked: a lock tile, the title, a fixed line about how the last prompt
- * ended, and at the bottom (the thumb zone) the one action the state offers. It holds **no app data**: every word is a
- * fixed resource ([lockTitle], [lockMessage]).
+ * ended, and at the bottom (the thumb zone) what the state offers. It holds **no app data**: every word is a fixed
+ * resource ([lockTitle], [lockMessage]).
  *
  * - [LockState.Locked] with no result and [LockState.Authenticating]: title only; the phone's own prompt is over it, or
  *   about to be.
- * - [LockState.Locked] with a result: the outcome and "Unlock".
+ * - [LockState.Locked] with a result: the outcome, "Unlock" and, below it, "Add transaction" (quick add, plan HD17).
  * - [LockState.Unavailable]: what to do and "Open security settings".
  *
- * The middle scrolls, so large text never pushes the button off the screen.
+ * The middle scrolls, so large text never pushes the buttons off the screen.
  *
  * @param state why the app is closed; [LockState.Unlocked] is never drawn here (the gate draws the app).
  * @param onUnlock asks for a new prompt.
  * @param onOpenSecuritySettings opens the phone's security settings.
+ * @param onAddTransaction opens quick add, which adds a transaction and leaves the app locked.
  */
 @Composable
 internal fun LockScreen(
     state: LockState,
     onUnlock: () -> Unit,
     onOpenSecuritySettings: () -> Unit,
+    onAddTransaction: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = PftTheme.spacing
@@ -97,7 +100,7 @@ internal fun LockScreen(
                 )
             }
         }
-        LockActions(state, onUnlock, onOpenSecuritySettings)
+        LockActions(state, onUnlock, onOpenSecuritySettings, onAddTransaction)
     }
 }
 
@@ -126,14 +129,19 @@ private fun LockActions(
     state: LockState,
     onUnlock: () -> Unit,
     onOpenSecuritySettings: () -> Unit,
+    onAddTransaction: () -> Unit,
 ) {
     val spacing = PftTheme.spacing
     val button = Modifier.fillMaxWidth().heightIn(min = spacing.huge + spacing.sm)
-    Column(Modifier.fillMaxWidth().padding(start = spacing.gutter, end = spacing.gutter, bottom = spacing.xxl)) {
+    Column(
+        Modifier.fillMaxWidth().padding(start = spacing.gutter, end = spacing.gutter, bottom = spacing.xxl),
+        verticalArrangement = Arrangement.spacedBy(spacing.md),
+    ) {
         if (state == LockState.Unavailable) {
             Button(onOpenSecuritySettings, button) { Text(stringResource(R.string.lock_security_settings)) }
         } else if (state is LockState.Locked && state.lastResult != null) {
             Button(onUnlock, button) { Text(stringResource(R.string.lock_unlock)) }
+            OutlinedButton(onAddTransaction, button) { Text(stringResource(R.string.quick_add_title)) }
         }
     }
 }
@@ -143,7 +151,12 @@ private fun LockActions(
 internal fun LockScreenPreview() {
     PftTheme(ThemePrefs(dynamicColor = false)) {
         Surface(color = PftTheme.surfaces.canvas) {
-            LockScreen(LockState.Locked(AuthResult.CANCELLED), onUnlock = {}, onOpenSecuritySettings = {})
+            LockScreen(
+                LockState.Locked(AuthResult.CANCELLED),
+                onUnlock = {},
+                onOpenSecuritySettings = {},
+                onAddTransaction = {},
+            )
         }
     }
 }

@@ -311,7 +311,7 @@ persisted names, permanent like the palettes: `TONAL` (the default) and `FLAT`.
   dynamic canvas, island and surface, stay within `WINDOW_FLASH_MAX_TONE_DELTA` (8 tones of CIE L*) of it in the
   same mode (`WindowFlashToneTest`, `ThemeResolutionTest`): a palette change can shift the first frame by a barely
   visible step, never light to dark. `SyncWindowBackground(window)` (a `SideEffect` in `ui/theme/WindowBackground.kt`,
-  called once inside `PftTheme` from `MainActivity`) then sets the window background to the live canvas, so predictive
+  called once inside `PftTheme` from `MainActivity` and from `QuickAddActivity`) then sets the window background to the live canvas, so predictive
   back, IME gaps and configuration changes show the canvas. `FLAG_SECURE` stays the first line of `onCreate`,
   followed by `enableEdgeToEdge()`. A forced light or dark mode against the system's night mode is AP1's
   `setApplicationNightMode` item.

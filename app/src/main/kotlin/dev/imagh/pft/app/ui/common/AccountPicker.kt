@@ -39,7 +39,8 @@ private val CHECK_SIZE = 24.dp
  * - **Rows.** The list is one selectable group (TalkBack presents the rows as a set of choices) and each
  *   account is a radio-style row: its type badge (the same symbol and colour as the accounts list, from
  *   `AccountRowMapper`, silent because the supporting line speaks the type), its name, and the supporting line of the
- *   list ("Bank · HDFC · ••1234") so two similar names can be told apart.
+ *   list ("Bank · HDFC · ••1234") so two similar names can be told apart. With [namesOnly] (quick add, which
+ *   runs without unlocking) there is no supporting line: the badge stays, still silent, so the type is not spoken.
  * - **Selection.** The row of [selected] has `selected` semantics (TalkBack says "selected") and a
  *   check mark. A [selected] id that is not among [accounts] (the transaction's account was archived
  *   since) marks nothing.
@@ -56,6 +57,7 @@ private val CHECK_SIZE = 24.dp
  * @param selected the id of the account that is chosen now, or null for none.
  * @param onPick called with the tapped account's id.
  * @param onDismiss called once when the sheet has closed, whether or not something was picked.
+ * @param namesOnly true to leave out each row's type, issuer and masked digits.
  */
 @Composable
 fun AccountPicker(
@@ -64,6 +66,7 @@ fun AccountPicker(
     onPick: (AccountId) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    namesOnly: Boolean = false,
 ) {
     PftBottomSheet(
         title = stringResource(R.string.account_picker_title),
@@ -76,7 +79,7 @@ fun AccountPicker(
             var picked by remember { mutableStateOf(false) }
             LazyColumn(Modifier.selectableGroup()) {
                 items(accounts, key = { it.meta.id.value }) { account ->
-                    AccountPickerRow(account, selected = account.meta.id == selected) {
+                    AccountPickerRow(account, selected = account.meta.id == selected, namesOnly = namesOnly) {
                         if (!picked) {
                             picked = true
                             onPick(account.meta.id)
@@ -93,6 +96,7 @@ fun AccountPicker(
 private fun AccountPickerRow(
     account: Account,
     selected: Boolean,
+    namesOnly: Boolean,
     onClick: () -> Unit,
 ) {
     val typeLabel = stringResource(typeLabelRes(account.type))
@@ -100,9 +104,12 @@ private fun AccountPickerRow(
     ListItem(
         headlineContent = { Text(account.name) },
         modifier = Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
-        supportingContent = {
-            Text(AccountRowMapper.supporting(typeLabel, account.issuer, account.maskedIdentifier))
-        },
+        supportingContent =
+            if (namesOnly) {
+                null
+            } else {
+                { Text(AccountRowMapper.supporting(typeLabel, account.issuer, account.maskedIdentifier)) }
+            },
         leadingContent = { CategoryGlyph(GlyphSource.Symbol(badge.symbol), name = null, colourKey = badge.colourKey) },
         trailingContent =
             if (selected) {

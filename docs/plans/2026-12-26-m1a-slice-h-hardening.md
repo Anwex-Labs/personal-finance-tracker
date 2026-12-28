@@ -424,6 +424,18 @@ Its parsing functions have unit tests (`tools/release/test_smoke.py`), run by a 
 - **Green:** `QuickAddActivity`; `res/xml/shortcuts.xml` and its manifest `meta-data`; `AppLock.lock()`; the lock-screen button; the strings.
 - **Walk-through (`pft35`):** long-press the icon, add an entry without a PIN, open the app: the lock shows, and the entry is there after unlocking.
 
+*As built (H1d):*
+- `AppContainer.lockNow()` (new) locks synchronously without waiting for the open; `QuickAddActivity.onStart` calls it, and `QuickAddRoot` calls `lock()` again at each resume.
+- Start order, verified against the library by the reviewer (so not on the device to-do list): `ProcessLifecycleOwner` (lifecycle-process 2.8.7, API 29+) dispatches `ON_START` from `onActivityPostStarted`, after `onStart` returns. A lock anywhere in `onStart` is in time; one in a coroutine or an effect is too late.
+- Account names only (owner decision in review; PRD decision 40): `AccountPicker(namesOnly)`, passed through `TransactionEditRoute(accountNamesOnly)`, drops the type, issuer and masked digits in quick add. The silent type badge stays. The app's own form is unchanged.
+- The activity has its own `taskAffinity` (`.quickadd`), `singleTask` and `excludeFromRecents`: a static shortcut starts with the clear-task flag.
+- Blocked states (before setup, no screen lock) are one line and Close; a missing database key or an inconsistent identity shows the existing `DataUnavailableScreen`; any other failure to open still ends the process until H2a. The new copy was not in the approved mockups.
+- "Add transaction" is on the lock screen only in `Locked` with a result, not while a prompt is due or showing, nor when `Unavailable`; the handler checks the state again. The reverse order (Add, then Unlock before quick add covers the screen) is unguarded and fails closed.
+- "Saved" is a toast. The shortcut has a new adaptive icon, in neither this plan nor the mockup. `shortcuts.xml` repeats the `applicationId` as `targetPackage`, because resources take no placeholder.
+- Known edges: a quick add left open and reopened keeps its draft or message; a save that lands in the background shows "Saved" when next forward; in split screen it locks the app beside it.
+- **Walk-through on `pft35`, 2026-12-28 (debug build), all passed:** the launcher shortcut starts the non-exported activity (HD17's check), so nothing is exported; it closes back to where it was opened from; quick add has its own task, stays out of recents, locks an app left unlocked without losing its screen, and shows no form with no screen lock. Not checked on a real phone.
+- If H2a merges after this, its new `LaunchState` case must be handled in `QuickAddRoot`'s `when`.
+
 ### Step H2a — The launch-failure screen (roadmap R-3). Uses HD8. Parallel with H1a..H1c
 - **Red:**
   - `StartFailureTest` (JVM): `PreMigrationBackupFailed` gives `BACKUP_FAILED`; the SQLite exception type gives `DATABASE_UNOPENABLE`; `IllegalStateException`, `RuntimeException` and `IOException` give `START_FAILED`.

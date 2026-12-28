@@ -48,7 +48,7 @@ class LockScreenScreenshotTest {
             PftTheme(ThemePrefs(dynamicColor = false)) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                     Surface(Modifier.fillMaxSize().testTag("screen"), color = PftTheme.surfaces.canvas) {
-                        LockScreen(state, onUnlock = {}, onOpenSecuritySettings = {})
+                        LockScreen(state, onUnlock = {}, onOpenSecuritySettings = {}, onAddTransaction = {})
                     }
                 }
             }
