@@ -4,4 +4,9 @@
          (Cobalt, the default palette; the default background is tonal); WindowThemeTest fails if the two drift.
          SyncWindowBackground makes it exact once Compose runs, and WindowFlashToneTest bounds every other palette. -->
     <color name="pft_window_background">#F5F7FB</color>
+
+    <!-- The launcher shortcut's icon, which the launcher draws and no theme reaches: Cobalt light's primaryContainer
+         and onPrimaryContainer, the colours of the lock screen's tile. -->
+    <color name="pft_shortcut_background">#E7EDFF</color>
+    <color name="pft_shortcut_foreground">#2251FF</color>
 </resources>

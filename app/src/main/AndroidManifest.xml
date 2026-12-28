@@ -61,6 +61,10 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- The launcher reads an app's static shortcuts from its launcher activity: quick add's (HD17). -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
 
         <!-- Quick add (slice H plan HD17): the transaction form without unlocking. Not exported: only this app (its

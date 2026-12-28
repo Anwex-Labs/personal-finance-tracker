@@ -155,6 +155,47 @@ class ManifestHardeningTest {
     }
 
     @Test
+    fun `the launcher's one static shortcut opens quick add in this app and carries nothing`() {
+        val packages = context.packageManager
+        val launcher =
+            packages.getActivityInfo(ComponentName(context, MainActivity::class.java), PackageManager.GET_META_DATA)
+        val resource = launcher.metaData?.getInt("android.app.shortcuts") ?: 0
+        assertTrue("MainActivity must declare the static shortcuts", resource != 0)
+
+        // Every element of the file with its android: attributes, in order.
+        val elements = mutableListOf<Pair<String, Map<String, String>>>()
+        val parser = context.resources.getXml(resource)
+        var event = parser.eventType
+        while (event != XmlPullParser.END_DOCUMENT) {
+            if (event == XmlPullParser.START_TAG) {
+                val attributes =
+                    (0 until parser.attributeCount).associate {
+                        parser.getAttributeName(it) to parser.getAttributeValue(it)
+                    }
+                elements += parser.name to attributes
+            }
+            event = parser.next()
+        }
+        // No extra, no category and no second shortcut.
+        assertEquals(listOf("shortcuts", "shortcut", "intent"), elements.map { it.first })
+        val (shortcut, intent) = elements.drop(1).map { it.second }
+        assertEquals("add_transaction", shortcut["shortcutId"])
+        assertEquals(setOf("action", "targetPackage", "targetClass"), intent.keys)
+        assertEquals("android.intent.action.VIEW", intent["action"])
+        // A resource file takes no manifest placeholder, so the package is written out: it must be this variant's.
+        assertEquals(packageName, intent["targetPackage"])
+        val target = ComponentName(checkNotNull(intent["targetPackage"]), checkNotNull(intent["targetClass"]))
+        val resolved = packages.getActivityInfo(target, 0)
+        assertEquals(QuickAddActivity::class.java.name, resolved.name)
+        assertFalse("the shortcut must not need an exported activity", resolved.exported)
+        assertEquals("Add transaction", context.getString(shortcut.resourceId("shortcutShortLabel")))
+        assertTrue("the shortcut has an icon", context.getDrawable(shortcut.resourceId("icon")) != null)
+    }
+
+    /** A compiled resource reference, which the parser reads as "@" and the id. */
+    private fun Map<String, String>.resourceId(name: String): Int = getValue(name).removePrefix("@").toInt()
+
+    @Test
     fun `no activity asks to be shown over the phone's own lock screen`() {
         val activities = mergedManifest().getElementsByTagName("activity")
         val elements = (0 until activities.length).map { activities.item(it) as Element }
