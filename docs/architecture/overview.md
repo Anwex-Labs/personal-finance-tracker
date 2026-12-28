@@ -61,6 +61,18 @@ production wiring of the core services over Room; the test kit `RoomTestKit` bui
 in a constructor, and the main thread never waits for the database. Details: [persistence-and-security.md](persistence-and-security.md)
 and `app/README.md` "`di` and startup".
 
+### Quick add, the second entry (PFT-H1d)
+
+```
+launcher shortcut, or the lock screen's "Add transaction"  ->  QuickAddActivity (not exported, own task)
+  onCreate     FLAG_SECURE first, then setContent { QuickAddRoot(app.container) }
+  onStart      container.lockNow()  synchronous; the process lifecycle's start comes after onStart returns
+  Ready        lock() at each resume, then TransactionEditRoute (create only, account names only); never PftNavHost
+```
+
+It shares the container, so there is one open and one `AppLock`. The write goes the usual way (ViewModel, core
+service, repository), so it is audited and attributed. It never unlocks and never starts catch-up.
+
 ### Foreground catch-up (E4a, gated on the lock in PFT-H1b)
 
 Recurring rules generate their transactions through core's `RecurringCatchUp.catchUp(today, zone)`. The only
