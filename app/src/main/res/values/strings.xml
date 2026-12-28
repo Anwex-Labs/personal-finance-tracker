@@ -805,4 +805,17 @@
     <!-- More: the Goals row and its second line. -->
     <string name="more_goals">Goals</string>
     <string name="more_goals_supporting">Savings targets</string>
+
+    <!-- App lock (slice H): the title of the phone's own authentication prompt. -->
+    <string name="lock_prompt_title">Unlock Personal Finance Tracker</string>
+    <!-- The lock screen (ui/lock). Fixed words only: the screen holds no app data. -->
+    <string name="lock_title">App locked</string>
+    <string name="lock_title_no_screen_lock">Set a screen lock</string>
+    <string name="lock_no_screen_lock">Set a screen lock on this phone to open the app.</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_security_settings">Open security settings</string>
+    <string name="lock_cancelled">Unlock cancelled.</string>
+    <string name="lock_locked_out">Too many attempts. Wait a moment, then try again.</string>
+    <string name="lock_failed">That didn\'t work. Try again.</string>
+    <string name="lock_unavailable">Unlock isn\'t available right now. Try again.</string>
 </resources>

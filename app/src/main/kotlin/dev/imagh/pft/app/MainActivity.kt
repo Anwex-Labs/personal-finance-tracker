@@ -20,20 +20,23 @@ import dev.imagh.pft.app.ui.theme.SyncWindowBackground
  * colour equal to the canvas (UI-18).
  *
  * What it shows is [PftRoot]'s business: it asks the process-wide [PftApplication.container] to open the
- * encrypted database off the main thread, then draws the app or, failing closed, the data-unavailable
- * screen. The activity itself does no database work, so the first frame is never blocked.
+ * encrypted database off the main thread, then draws the app behind the app lock (which asks
+ * [PftApplication.authenticator]) or, failing closed, the data-unavailable screen. The activity itself does no
+ * database work, so the first frame is never blocked.
  */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        val container = (application as PftApplication).container
+        val app = application as PftApplication
+        val container = app.container
+        val authenticator = app.authenticator
         setContent {
             PftTheme {
                 SyncWindowBackground(window)
                 Surface(modifier = Modifier.fillMaxSize(), color = PftTheme.surfaces.canvas) {
-                    PftRoot(container)
+                    PftRoot(container, authenticator)
                 }
             }
         }

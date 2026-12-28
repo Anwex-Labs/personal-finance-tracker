@@ -20,10 +20,10 @@ import java.util.Properties
 import javax.xml.parsers.DocumentBuilderFactory
 
 /**
- * Pins the security posture of the merged manifest (SEC-2, SEC-3, SEC-6, plan §8):
- * no backup, no permissions, nothing exported except the launcher, and FLAG_SECURE on the
- * single activity. Runs against the real merged manifest through Robolectric (JUnit 4 runner,
- * executed on the JUnit Vintage engine).
+ * Pins the security posture of the merged manifest (SEC-2, SEC-3, SEC-6, plan §8): no backup, no permission but
+ * USE_BIOMETRIC (the app lock's prompt, slice H plan HD3), nothing exported except the launcher, and FLAG_SECURE
+ * on the single activity. Runs against the real merged manifest through Robolectric (JUnit 4 runner, executed on
+ * the JUnit Vintage engine).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -110,10 +110,10 @@ class ManifestHardeningTest {
     }
 
     @Test
-    fun `merged manifest requests no permissions`() {
+    fun `the merged manifest requests only USE_BIOMETRIC`() {
         val info = context.packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
         val requested = info.requestedPermissions?.toList().orEmpty()
-        assertTrue("unexpected permissions: $requested", requested.isEmpty())
+        assertEquals(listOf("android.permission.USE_BIOMETRIC"), requested.sorted())
     }
 
     @Test

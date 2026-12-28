@@ -1,19 +1,23 @@
 package dev.imagh.pft.app.di
 
 import android.os.Looper
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.ProcessLifecycleOwner
 import dev.imagh.pft.app.data.DatabaseStartup
 import dev.imagh.pft.app.data.PftDatabase
 import dev.imagh.pft.app.data.QueryWorld
-import dev.imagh.pft.app.recurring.ForegroundCatchUp
+import dev.imagh.pft.app.security.AppLock
+import dev.imagh.pft.app.security.AutoLockTimeout
+import dev.imagh.pft.app.security.Availability
 import dev.imagh.pft.app.security.DbKeyUnavailable.Reason
+import dev.imagh.pft.app.security.LockState
 import dev.imagh.pft.app.testing.RoomTestKit
 import dev.imagh.pft.app.testing.TestDatabase
+import dev.imagh.pft.app.testing.closeWhenIdle
 import dev.imagh.pft.app.testing.runSuspending
 import dev.imagh.pft.ledger.fakes.TestClock
+import dev.imagh.pft.ledger.settings.AppSetting
 import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.money.Paise
 import dev.imagh.pft.recurring.OccurrenceState
@@ -26,13 +30,13 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
-import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -43,17 +47,24 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSystemClock
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.coroutines.CoroutineContext
 
 /**
  * [AppContainer] opens the database once, off the caller's thread, without blocking the caller, and
  * fails closed. The test thread is Robolectric's main thread, so "not the test thread" is "not the
  * main thread". Slow and failing opens are driven through the container's `openDatabase` seam.
+ *
+ * The app lock the container builds is captured through `attachLock` and driven by hand; time away is a test-owned
+ * ticker, and "catch-up did not run" is read after joining every coroutine the container's dispatcher was given.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -64,15 +75,74 @@ class AppContainerTest {
     private fun newDatabase(): PftDatabase = TestDatabase.create().also { databases += it }
 
     @After
-    fun closeDatabases() = databases.forEach { it.close() }
+    fun closeDatabases() = databases.forEach { it.closeWhenIdle() }
 
-    /** Every trigger the container attached, in order; the container's default would add it to the process. */
-    private val attached = CopyOnWriteArrayList<ForegroundCatchUp>()
+    /** Every lock the container attached, in order; the container's default would add it to the process. */
+    private val attached = CopyOnWriteArrayList<AppLock>()
+
+    /** The lock's ticker, in milliseconds; tests move it. */
+    private var ticker = 1_000L
+
+    /** Stands in for the process lifecycle's owner in the lock's callbacks. */
+    private val owner =
+        object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry.createUnsafe(this)
+        }
+
+    /** Runs on IO and remembers each coroutine it was handed, so a test can wait for all of them to finish. */
+    private class RecordingDispatcher : CoroutineDispatcher() {
+        private val jobs: MutableSet<Job> = ConcurrentHashMap.newKeySet()
+
+        override fun dispatch(
+            context: CoroutineContext,
+            block: Runnable,
+        ) {
+            context[Job]?.let(jobs::add)
+            Dispatchers.IO.dispatch(context, block)
+        }
+
+        suspend fun settle() = withTimeout(10_000) { jobs.toList().joinAll() }
+    }
 
     private fun container(
         baseClock: java.time.Clock = TestClock(),
+        io: CoroutineDispatcher = Dispatchers.IO,
         openDatabase: () -> DatabaseStartup,
-    ) = AppContainer(openDatabase, baseClock, attachCatchUp = { attached += it })
+    ) = AppContainer(
+        openDatabase,
+        baseClock,
+        io,
+        attachLock = { attached += it },
+        availability = { Availability.AVAILABLE },
+        elapsedRealtime = { ticker },
+    )
+
+    /** Brings the app to the foreground and passes a prompt. */
+    private fun AppLock.unlock() {
+        onStart(owner)
+        beginAuth() shouldBe true
+        authSucceeded()
+        state.value shouldBe LockState.Unlocked
+    }
+
+    /** Sends the app to the background for [millis] and brings it back; says what the lock then says. */
+    private fun AppLock.afterAway(millis: Long): LockState {
+        onStop(owner)
+        ticker += millis
+        onStart(owner)
+        return state.value
+    }
+
+    /** A database that is set up, with [stored] as the "Lock after" value (nothing stored when null). */
+    private suspend fun databaseWithTimeout(stored: String?): PftDatabase {
+        val database = newDatabase()
+        val kit = RoomTestKit(database)
+        kit.initialise()
+        if (stored != null) {
+            kit.settingsRepository.put(AppSetting("auto_lock_seconds", stored, kit.clock.instant()))
+        }
+        return database
+    }
 
     /** Waits up to ten seconds, so a regression fails the test instead of hanging the build. */
     private fun CountDownLatch.awaitOrFail() = await(10, TimeUnit.SECONDS) shouldBe true
@@ -217,7 +287,7 @@ class AppContainerTest {
         }
 
     @Test
-    fun `a ready open attaches exactly one catch-up trigger however many callers`() =
+    fun `a ready open attaches exactly one lock however many callers, and it starts locked`() =
         runSuspending {
             val container = container { DatabaseStartup.Ready(newDatabase()) }
             attached.size shouldBe 0
@@ -227,10 +297,11 @@ class AppContainerTest {
             container.open()
 
             attached.size shouldBe 1
+            attached.single().state.value shouldBe LockState.Locked()
         }
 
     @Test
-    fun `the trigger is attached before open returns, so the first foreground cannot be missed`() =
+    fun `the lock is attached before open returns, so the first foreground cannot be missed`() =
         runSuspending {
             val container = container { DatabaseStartup.Ready(newDatabase()) }
 
@@ -240,17 +311,17 @@ class AppContainerTest {
         }
 
     @Test
-    fun `Ready carries the run counter of the one trigger the container attached`() =
+    fun `Ready carries the one lock the container attached`() =
         runSuspending {
             val container = container { DatabaseStartup.Ready(newDatabase()) }
 
             val start = container.open() as AppStart.Ready
 
-            start.catchUpRuns shouldBeSameInstanceAs attached.single().runs
+            start.lock shouldBeSameInstanceAs attached.single()
         }
 
     @Test
-    fun `no trigger is attached when the key cannot be produced`() =
+    fun `no lock is attached when the key cannot be produced`() =
         runSuspending {
             val container = container { DatabaseStartup.KeyUnavailable(Reason.KEK_MISSING) }
 
@@ -260,7 +331,7 @@ class AppContainerTest {
         }
 
     @Test
-    fun `no trigger is attached when the open throws`() =
+    fun `no lock is attached when the open throws`() =
         runSuspending {
             val container = container { error("backup failed") }
 
@@ -270,13 +341,99 @@ class AppContainerTest {
         }
 
     @Test
-    fun `the attached trigger catches up the database the container opened`() =
+    fun `a stored Lock after of 300 seconds is read when the container opens`() =
+        runSuspending {
+            val database = databaseWithTimeout("300")
+            container { DatabaseStartup.Ready(database) }.open()
+            val lock = attached.single()
+            lock.unlock()
+
+            lock.afterAway(299_999) shouldBe LockState.Unlocked
+            lock.afterAway(300_000) shouldBe LockState.Locked()
+        }
+
+    @Test
+    fun `with no stored Lock after the lock uses one minute`() =
+        runSuspending {
+            val database = databaseWithTimeout(null)
+            container { DatabaseStartup.Ready(database) }.open()
+            val lock = attached.single()
+            lock.unlock()
+
+            lock.afterAway(59_999) shouldBe LockState.Unlocked
+            lock.afterAway(60_000) shouldBe LockState.Locked()
+        }
+
+    @Test
+    fun `a garbled stored Lock after locks on any trip to the background`() =
+        runSuspending {
+            val database = databaseWithTimeout("3000000")
+            container { DatabaseStartup.Ready(database) }.open()
+            val lock = attached.single()
+            lock.unlock()
+
+            lock.afterAway(0) shouldBe LockState.Locked()
+        }
+
+    @Test
+    fun `a container given no availability never lets a prompt start`() =
+        runSuspending {
+            val container = AppContainer({ DatabaseStartup.Ready(newDatabase()) }, attachLock = { attached += it })
+            container.open()
+            val lock = attached.single()
+
+            lock.beginAuth() shouldBe false
+
+            lock.state.value shouldBe LockState.Unavailable
+        }
+
+    @Test
+    fun `the lock asks the container's availability at each return`() =
+        runSuspending {
+            var available = Availability.AVAILABLE
+            val container =
+                AppContainer(
+                    { DatabaseStartup.Ready(newDatabase()) },
+                    attachLock = { attached += it },
+                    availability = { available },
+                )
+            container.open()
+            val lock = attached.single()
+            lock.unlock()
+
+            available = Availability.UNAVAILABLE
+
+            lock.afterAway(0) shouldBe LockState.Unavailable
+        }
+
+    @Test
+    fun `with no ticker passed, time the phone slept through counts toward Lock after`() =
+        runSuspending {
+            val container =
+                AppContainer(
+                    { DatabaseStartup.Ready(newDatabase()) },
+                    attachLock = { attached += it },
+                    availability = { Availability.AVAILABLE },
+                )
+            container.open()
+            val lock = attached.single()
+            lock.unlock()
+
+            lock.onStop(owner)
+            ShadowSystemClock.simulateDeepSleep(Duration.ofSeconds(60))
+            lock.onStart(owner)
+
+            lock.state.value shouldBe LockState.Locked()
+        }
+
+    @Test
+    fun `catch-up writes nothing while the app is locked and runs once it is unlocked`() =
         runSuspending {
             val database = newDatabase()
             val kit = RoomTestKit(database)
             val world = QueryWorld(kit)
             world.start()
-            val yesterday = LocalDate.now().minusDays(1)
+            val today = LocalDate.now()
             val rule =
                 kit.recurring.create(
                     RecurringRuleDraft(
@@ -288,45 +445,38 @@ class AppContainerTest {
                         toAccountId = null,
                         categoryId = world.groceries.meta.id,
                         tagIds = emptySet(),
-                        schedule = RecurrenceSchedule(Frequency.DAILY, 1, yesterday, null, null),
+                        schedule = RecurrenceSchedule(Frequency.DAILY, 1, today, null, null),
                         mode = RuleMode.CONFIRM,
                     ),
-                    yesterday,
+                    today,
                 )
-            val container = container { DatabaseStartup.Ready(database) }
-            val runs = (container.open() as AppStart.Ready).catchUpRuns
-            val trigger = attached.single()
-            val owner =
-                object : LifecycleOwner {
-                    override val lifecycle = LifecycleRegistry.createUnsafe(this)
-                }
-            (owner.lifecycle as LifecycleRegistry).apply {
-                addObserver(trigger)
-                handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
-                handleLifecycleEvent(Lifecycle.Event.ON_START)
-            }
 
-            withTimeout(10_000) { runs.first { it > 0 } }
+            suspend fun rows() = kit.occurrenceRepository.forRule(rule.meta.id).map { it.dueDate to it.state }
+            val io = RecordingDispatcher()
+            val start = container(io = io) { DatabaseStartup.Ready(database) }.open() as AppStart.Ready
+            val lock = attached.single()
 
-            kit.occurrenceRepository
-                .forRule(rule.meta.id)
-                .map { it.dueDate to it.state }
-                .sortedBy { it.first } shouldBe
-                listOf(
-                    yesterday to OccurrenceState.PENDING,
-                    yesterday.plusDays(1) to OccurrenceState.PENDING,
-                )
+            lock.onStart(owner)
+            io.settle()
+            lock.state.value shouldBe LockState.Locked()
+            rows() shouldBe emptyList()
+
+            lock.beginAuth() shouldBe true
+            lock.authSucceeded()
+            io.settle()
+
+            rows() shouldBe listOf(today to OccurrenceState.PENDING)
+            start.catchUpRuns.value shouldBe 1
         }
 
     @Test
-    fun `the process attach adds the observer on the main thread even when called from another`() =
+    fun `the process attach adds the lock on the main thread even when called from another`() =
         runSuspending {
-            val kit = RoomTestKit(newDatabase())
-            val trigger = ForegroundCatchUp(kit.recurringCatchUp, kit.identity, CoroutineScope(Job()))
+            val lock = AppLock({ Availability.AVAILABLE }, { ticker }, AutoLockTimeout.M1) {}
             val process = ProcessLifecycleOwner.get().lifecycle as LifecycleRegistry
             val before = process.observerCount
             try {
-                withContext(Dispatchers.Default) { attachToProcessLifecycle(trigger) }
+                withContext(Dispatchers.Default) { attachToProcessLifecycle(lock) }
                 // Posted, not added on the caller's thread: nothing happens until the main looper runs.
                 process.observerCount shouldBe before
 
@@ -334,7 +484,7 @@ class AppContainerTest {
 
                 process.observerCount shouldBe before + 1
             } finally {
-                process.removeObserver(trigger)
+                process.removeObserver(lock)
             }
         }
 }

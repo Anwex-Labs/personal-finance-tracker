@@ -11,7 +11,8 @@ migration). Technical design: [persistence-and-security.md](../architecture/pers
   never see it, type it or manage it, and it is not tied to your screen lock, so automatic logging
   of bank messages can keep working while the phone is locked (M1b).
 - **Nothing leaves the phone.** The database and its key are excluded from Android's cloud backup
-  and phone-to-phone transfer. The app asks for no permissions and has no network access.
+  and phone-to-phone transfer. The app asks for one permission, to show the phone's unlock
+  prompt for the [app lock](security-and-app-lock.md), and has no network access.
 - **A safety copy before an upgrade changes the database.** When a new version of the app needs to
   change how data is stored, it first makes a copy of the (still encrypted) database, and keeps the
   last three. The copies are private to the app and encrypted like the original.

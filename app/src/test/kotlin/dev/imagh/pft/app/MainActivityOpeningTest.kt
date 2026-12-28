@@ -11,6 +11,7 @@ import androidx.test.core.app.ApplicationProvider
 import dev.imagh.pft.app.data.DatabaseStartup
 import dev.imagh.pft.app.di.AppContainer
 import dev.imagh.pft.app.security.DbKeyUnavailable
+import dev.imagh.pft.app.testing.FakeDeviceAuthenticator
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.Rule
@@ -70,6 +71,8 @@ class SlowOpeningApplication : PftApplication() {
     @Volatile
     var finished = false
 
+    override val authenticator = FakeDeviceAuthenticator()
+
     override val container: AppContainer by lazy {
         AppContainer(
             openDatabase = {
@@ -78,7 +81,8 @@ class SlowOpeningApplication : PftApplication() {
                 finished = true
                 DatabaseStartup.KeyUnavailable(DbKeyUnavailable.Reason.KEK_MISSING)
             },
-            attachCatchUp = {},
+            attachLock = {},
+            availability = { authenticator.deviceAvailability },
         )
     }
 }

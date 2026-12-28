@@ -7,15 +7,13 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import dev.imagh.pft.app.data.DatabaseStartup
 import dev.imagh.pft.app.data.PftDatabase
-import dev.imagh.pft.app.di.AppContainer
 import dev.imagh.pft.app.testing.RoomTestKit
 import dev.imagh.pft.app.testing.TestDatabase
+import dev.imagh.pft.app.testing.UnlockedPftRoot
 import dev.imagh.pft.app.testing.awaitMain
 import dev.imagh.pft.app.testing.closeWhenIdle
 import dev.imagh.pft.app.ui.HostedComposeRule
-import dev.imagh.pft.app.ui.PftRoot
 import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.app.ui.theme.ThemePrefs
 import io.kotest.matchers.shouldBe
@@ -64,7 +62,7 @@ class DevRouteTest {
         compose.setContent {
             activity = LocalContext.current as ComponentActivity
             PftTheme(ThemePrefs(dynamicColor = false)) {
-                PftRoot(AppContainer({ DatabaseStartup.Ready(database) }, attachCatchUp = {}))
+                UnlockedPftRoot(database)
             }
         }
         compose.awaitHomeLoaded()

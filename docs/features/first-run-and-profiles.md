@@ -30,7 +30,9 @@ Status: **Built** (plan A5, finished in A5f; default categories added in slice B
 - **Who is using this phone is on the More tab.** Open **More**: under its title it says who is using this
   phone ("Akash · Pixel 8"). This is how you can see the mark that every later entry will carry. It used to
   be on Home; it moved when the tab bar arrived.
-- **Every later launch goes straight to Home.** You are never asked again. Pressing Back (or the
+- **Every later launch goes to Home, after you unlock the app.** The [app lock](security-and-app-lock.md) comes first
+  on every fresh start, Setup on a new install included, so the phone needs a screen lock.
+  You are never asked your name again. Pressing Back (or the
   back gesture) on Home leaves the app: Setup is not behind it, so it can never be reached by going
   back. Back on another tab's main screen (Accounts or More) goes to Home first.
 - **The tab bar is not shown on Setup**, nor on forms and on the Categories and Tags lists, so nothing can

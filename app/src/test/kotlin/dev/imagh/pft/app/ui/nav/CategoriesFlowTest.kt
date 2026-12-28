@@ -13,15 +13,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
-import dev.imagh.pft.app.data.DatabaseStartup
 import dev.imagh.pft.app.data.PftDatabase
-import dev.imagh.pft.app.di.AppContainer
 import dev.imagh.pft.app.testing.RoomTestKit
 import dev.imagh.pft.app.testing.TestDatabase
+import dev.imagh.pft.app.testing.UnlockedPftRoot
 import dev.imagh.pft.app.testing.awaitMain
 import dev.imagh.pft.app.testing.closeWhenIdle
 import dev.imagh.pft.app.ui.HostedComposeRule
-import dev.imagh.pft.app.ui.PftRoot
 import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.app.ui.theme.ThemePrefs
 import dev.imagh.pft.ledger.audit.AuditAction
@@ -41,7 +39,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * The categories list end to end (PRD L-2, INT-3): the real [AppContainer] over a real Room database
- * with the default categories, rendered through [PftRoot] and the navigation host, from Home to More
+ * with the default categories, rendered through `PftRoot` and the navigation host, from Home to More
  * to Categories. It asserts what is on screen and what is persisted, never that anything was called.
  *
  * The window is 3000dp tall so that all 31 rows are on screen at once: a row's menu is a popup, and
@@ -73,7 +71,7 @@ class CategoriesFlowTest {
         compose.setContent {
             activity = LocalContext.current as ComponentActivity
             PftTheme(ThemePrefs(dynamicColor = false)) {
-                PftRoot(AppContainer({ DatabaseStartup.Ready(database) }, attachCatchUp = {}))
+                UnlockedPftRoot(database)
             }
         }
         compose.awaitHomeLoaded()

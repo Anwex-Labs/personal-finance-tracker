@@ -6,22 +6,23 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * No test builds an [AppContainer] with the default `attachCatchUp` (plan ED14, digest `testing.md`). The default
- * registers the real foreground catch-up on the process-wide `ProcessLifecycleOwner`, an observer that outlives the
- * test and writes to a database a later test has closed: the known hang. Every test passes its own `attachCatchUp`
- * (a no-op, or one that captures the trigger), and this scan fails a test source that forgets.
+ * No test builds an [AppContainer] with the default `attachLock` (plan ED14 and HD5, digest `testing.md`). The default
+ * registers the real app lock on the process-wide `ProcessLifecycleOwner`, an observer that outlives the test; once
+ * unlocked it starts the recurring catch-up, which writes to a database a later test has closed: the known hang. Every
+ * test passes its own `attachLock` (a no-op, or one that captures the lock), and this scan fails a test source that
+ * forgets.
  *
  * It is a syntactic scan with the limits listed on [SourceScan]: it reads the balanced parentheses of each
- * `AppContainer(` call and wants the word `attachCatchUp` in them, and it refuses `AppContainer.forApp(` outright.
+ * `AppContainer(` call and wants the word `attachLock` in them, and it refuses `AppContainer.forApp(` outright.
  */
-class ContainerCatchUpScanTest {
-    /** The 1-based lines of container constructions in [source] that do not pass `attachCatchUp`, and of `forApp`. */
+class ContainerLockScanTest {
+    /** The 1-based lines of container constructions in [source] that do not pass `attachLock`, and of `forApp`. */
     private fun offences(source: String): List<Int> {
         val code = SourceScan.stripComments(source)
         val forApp = Regex("""\bAppContainer\s*\.\s*forApp\s*\(""").findAll(code).map { it.range.first }
         val constructed =
             Regex("""(?<![\w.])AppContainer\s*\(""").findAll(code).map { it.range.first to code.balancedCall(it) }
-        val without = constructed.filter { (_, call) -> "attachCatchUp" !in call }.map { it.first }
+        val without = constructed.filter { (_, call) -> "attachLock" !in call }.map { it.first }
         return (forApp + without).map { index -> code.take(index).count { it == '\n' } + 1 }.sorted().toList()
     }
 
@@ -39,7 +40,7 @@ class ContainerCatchUpScanTest {
     }
 
     @Test
-    fun `the scan flags a container built without attachCatchUp, on one line or several, and forApp`() {
+    fun `the scan flags a container built without attachLock, on one line or several, and forApp`() {
         val fixture =
             """
             val a = AppContainer({ ready })
@@ -49,11 +50,11 @@ class ContainerCatchUpScanTest {
                     baseClock,
                 )
             val c = AppContainer.forApp(context)
-            val d = AppContainer({ ready }, attachCatchUp = {})
+            val d = AppContainer({ ready }, attachLock = {})
             val e =
                 AppContainer(
                     openDatabase = { x() },
-                    attachCatchUp = { attached += it },
+                    attachLock = { attached += it },
                 )
             // AppContainer({ in a comment })
             """.trimIndent()
@@ -61,11 +62,11 @@ class ContainerCatchUpScanTest {
     }
 
     @Test
-    fun `every test source passes attachCatchUp to the containers it builds`() {
+    fun `every test source passes attachLock to the containers it builds`() {
         val roots = listOf("src/test", "src/testDebug", "src/testRelease").map(::File).filter { it.isDirectory }
         val found =
             // This file's own fixture strings contain the patterns, so it is not scanned.
-            SourceScan.kotlinFiles(roots).filter { it.name != "ContainerCatchUpScanTest.kt" }.flatMap { file ->
+            SourceScan.kotlinFiles(roots).filter { it.name != "ContainerLockScanTest.kt" }.flatMap { file ->
                 offences(file.readText()).map { line -> "${file.path}:$line" }
             }
         assertEquals(emptyList<String>(), found)

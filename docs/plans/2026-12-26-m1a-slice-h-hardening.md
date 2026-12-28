@@ -339,6 +339,14 @@ Its parsing functions have unit tests (`tools/release/test_smoke.py`), run by a 
   - the launch-failure screen for each code.
 
   Build only after the owner approves, and record the decisions here and in the memory.
+
+  *Approved by the owner on 2026-12-27, as drawn:*
+  - lock screen: a lock tile, the title "App locked" ("Set a screen lock" when unavailable), and the buttons at the bottom, "Unlock" above "Add transaction";
+  - "Add transaction" is **not** drawn until H1d;
+  - messages: "Unlock cancelled." / "Too many attempts. Wait a moment, then try again." / "That didn't work. Try again." / "Unlock isn't available right now. Try again.";
+  - no screen lock: "Set a screen lock on this phone to open the app." and only "Open security settings";
+  - Diagnostics: one row per value, "Refresh" at the end, problems shown with an icon and the warning tone;
+  - launch failure: the existing fail-closed layout and warning, with the mockup's explanation for each code.
 - **To do, carried from H1a:**
   - On `pft35` and the S24 (PIN, "Immediately"), check whether `ProcessLifecycleOwner` sends `ON_STOP` while the prompt and PIN entry show. If it does not, make `onStop` while `Authenticating` give `Locked(CANCELLED)` and delete the 30 s allowance.
   - `LockGateTest` cases for a prompt that throws and for activity recreation while a prompt is held; each ends `Locked` with the "Unlock" button.
@@ -374,6 +382,15 @@ Its parsing functions have unit tests (`tools/release/test_smoke.py`), run by a 
   - the strings.
 - **Instrumented (on `pft35`, small):** `PlatformDeviceAuthenticatorTest`. With a PIN set (`adb shell locksettings set-pin 1111`), availability is available; with it cleared, unavailable. The prompt itself is checked by hand in the walk-through.
 - **Phases:** (1) container, catch-up and manifest with their tests; (2) the gate, the lock screen and restore; (3) goldens (the lock screen states, light and dark); (4) docs.
+
+*As built (H1b):*
+- The gate and the prompt appear only **after** the database open: while `Opening`, `PftRoot` draws nothing. HD4 says the open runs while the lock screen shows.
+- The carried check "`ON_STOP` during the prompt, with Immediately" needs a selectable "Immediately", so it **moves to H1c**, with the S24 half. On `pft35` (API 35, PIN, no biometric) the prompt is a SystemUI window and the activity was never paused or stopped during it or during PIN entry; the 30 s allowance stays until the S24 is checked.
+- For H1c, consider locking at `ON_STOP` itself when the timeout is 0 (still ignored while `Authenticating`).
+- `PftRoot` holds the `NavController` above the gate, because navigation-compose 2.8.9's `NavHost` never removes its lifecycle observer (12 observers became 15 after three relocks). It is created only from the first unlock on: a restored controller with no graph saves no back stack, so a second recreation on the lock screen lost the place. The gate's `SaveableStateHolder` still keeps the content's `rememberSaveable` state.
+- Device checks on `pft35`, 2026-12-27, debug build:
+  - **Passed:** `PlatformDeviceAuthenticatorTest` (and it fails when only `BIOMETRIC_STRONG` is allowed); prompt at cold start; PIN unlocks; cancel shows "Unlock cancelled." and Unlock; Home during the prompt and return shows the same; no relock loop at 1 minute; a return after about 12 minutes is locked, and unlocking keeps the form and typed name; `am kill` in the background comes back locked and returns to the same screen, also after a rotation on the lock screen (typed text is lost); no PIN shows "Set a screen lock", whose button opens the security settings, and setting one brings the prompt back.
+  - **Not verified:** "Immediately"; a short trip staying unlocked; no frame of old content on return; the keyboard hiding at a relock; anything on the S24; a biometric.
 
 ### Step H1c — Settings and "Lock after". Uses HD6, HD7
 - **Red:**
@@ -645,6 +662,8 @@ There are no `core/*/README.md` changes (core is untouched) and no data-model or
 2. **H-pins:** the encrypted tests on `pft35` pass against a v11 database written by the old version; `dependencyCheckAggregate` is green; the smoke recipe passes on a minified build; the bundled SQLite version is recorded.
 3. **After H1b..H2c on `pft35` (debug build, PIN 1111 set, `tools/agent/ui.sh`):**
    - a cold start shows the lock prompt; entering the PIN opens Home; a recurring rule due today has its date only after the unlock;
+   - Home during the prompt, return: expect "Unlock cancelled." and Unlock;
+   - screen-record a return after more than 1 minute: no old frame (`FLAG_SECURE` blanks the app in a recording, so on a phone also film the screen with a second camera);
    - Home, wait 30 s, back: no lock. Wait 70 s: locked. Unlock: the same screen, with a half-typed transaction title kept;
    - set "Immediately", leave and come back: locked. Unlock with the PIN (the credential screen does not loop);
    - rotate while locked and while unlocked: no change of state;

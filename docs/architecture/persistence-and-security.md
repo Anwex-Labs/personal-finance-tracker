@@ -3,7 +3,7 @@
 How the app database is encrypted, where its key lives, what happens when the key is lost, and how
 a migration is protected. Built in slice A4b (plan `docs/plans/2026-10-28-m1a-core-ledger.md`,
 decision 9; PRD SEC-1, INT-2, INT-5). Tables and conventions are in [data-model.md](data-model.md);
-the app-lock model joins this file in slice H1.
+the app lock is described under *App lock* below.
 
 ## The pieces
 
@@ -98,7 +98,7 @@ when smoke-testing on real hardware.
   and data-extraction rules that exclude every domain).
 - The KEK is **not user-authentication-bound** (`setUserAuthenticationRequired(false)`) and does not
   require an unlocked device. This is deliberate: M1b's SMS receiver must write transactions while
-  the phone is locked and the app lock is on. App lock (H1) is a UI gate; at-rest protection comes
+  the phone is locked and the app lock is on. The app lock is a UI gate; at-rest protection comes
   from SQLCipher plus the hardware-backed KEK. The trade-off: anyone who can run code as the app
   can get the key, which is the same as for any app-private secret; an attacker with only the file
   (a copied data partition, a backup) gets nothing, because the KEK never leaves the Keystore.
@@ -162,6 +162,41 @@ is credential-encrypted storage: it is unreadable after a reboot until the user 
 phone (Direct Boot). The SMS receiver must not assume it can open the database before that first
 unlock; M1b has to either wait for `ACTION_USER_UNLOCKED` or queue to device-protected storage. Not
 needed in M1a (the only entry point is the launcher activity).
+
+## App lock (PFT-H1a, PFT-H1b)
+
+A **UI gate, not crypto** (plan HD2). The database is opened, and its key used, whether or not the app is unlocked.
+
+```
+AppContainer.open()  reads auto_lock_seconds, builds one AppLock, attaches it to ProcessLifecycleOwner
+PftRoot  Ready  ->  LockGate(lock, DeviceAuthenticator) { PftNavHost }
+AppLock  Unlocked and in the foreground  ->  ForegroundCatchUp.start()
+```
+
+- **States:** `Locked(lastResult)`, `Authenticating`, `Unlocked`, `Unavailable`. A new process is `Locked`. Only a
+  success while a prompt is showing unlocks. The lock is process-scoped, so recreating the activity never relocks.
+- **Content:** composed only while `Unlocked`, so there is no semantics tree behind the lock.
+- **Place kept:** `PftRoot` holds the `NavController` above the gate (the back stack), from the first unlock on; the
+  gate's `SaveableStateHolder` holds what the content keeps in `rememberSaveable`. Not earlier: a restored controller
+  that has no graph yet saves no back stack. Not inside the gate: navigation-compose 2.8.9's `NavHost` never stops
+  observing the activity for a controller, so each unlock would have left one behind.
+- **Time:** `SystemClock.elapsedRealtime()` (counts deep sleep), never the wall clock.
+- **Prompt:** the platform `BiometricPrompt` with a strong biometric or the device credential; permission
+  `USE_BIOMETRIC`. Outcomes are a fixed enum; platform text is never read, shown or logged. Lock events are not logged.
+- **Fail closed:** no secure screen lock means `Unavailable`; a container built without an availability check never
+  unlocks; an unrecognised stored timeout means "Immediately"; a prompt that throws is a failure.
+
+**What it does not protect.** Anyone who can run code as the app, or who knows the phone's credential, is not stopped.
+The KEK stays unbound from authentication (above), so encryption at rest does not depend on the lock. A removed screen
+lock is noticed at the next start or prompt, not while the app stays on screen (split screen).
+
+**On the `pft35` emulator (API 35, PIN):** the prompt is a SystemUI window, and the activity was not paused or stopped
+while it or the PIN entry showed. The prompt appears at the first resume, and after real process death the app is
+locked and returns to the same screen.
+
+**Open, not verified on a device:** the same `ON_STOP` question on the S24 and with "Immediately" (if none arrives, the
+30 s allowance should go, plan step H1c); that no frame of old content is drawn on return; that the keyboard hides at a
+relock; a biometric unlock.
 
 ## The key array and SQLCipher (a trap)
 

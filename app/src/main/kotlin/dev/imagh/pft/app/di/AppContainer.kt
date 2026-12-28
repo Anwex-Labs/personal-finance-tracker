@@ -3,11 +3,16 @@ package dev.imagh.pft.app.di
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import androidx.lifecycle.ProcessLifecycleOwner
 import dev.imagh.pft.app.data.DatabaseFactory
 import dev.imagh.pft.app.data.DatabaseStartup
 import dev.imagh.pft.app.data.common.EpochMillis
 import dev.imagh.pft.app.recurring.ForegroundCatchUp
+import dev.imagh.pft.app.security.AppLock
+import dev.imagh.pft.app.security.AutoLockTimeout
+import dev.imagh.pft.app.security.Availability
+import dev.imagh.pft.app.security.DeviceAuthenticator
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -28,8 +33,11 @@ import java.time.Clock
  *   result (the same [AppServices] instance);
  * - **independent of any one caller:** the open belongs to the container, not to the first caller's
  *   coroutine, so a caller that is cancelled (a screen closed mid-open) does not abort it for the others;
- * - **one background writer, owned here:** once the services exist the container builds the one
- *   [ForegroundCatchUp] of the process, hands it to `attachCatchUp` and surfaces its `runs` counter on
+ * - **one app lock, owned here:** once the services exist the container reads the stored "Lock after" choice (on
+ *   [io]), builds the one [AppLock] of the process, hands it to `attachLock` and surfaces it on [AppStart.Ready.lock].
+ *   It lives as long as the process, so recreating an activity never relocks;
+ * - **one background writer, gated on that lock:** the container builds the one [ForegroundCatchUp] of the process
+ *   and only the lock starts it, so nothing is written while the app is locked. Its `runs` counter is surfaced on
  *   [AppStart.Ready.catchUpRuns] for the screens that reload on it;
  * - **fail closed:** a key that cannot be produced is the value [AppStart.KeyUnavailable]; any other
  *   failure is rethrown to every caller, and nothing is cached as [AppStart.Ready]. The container never
@@ -41,17 +49,23 @@ import java.time.Clock
  * @param baseClock the clock the services are built on, truncated to whole milliseconds (the A4a
  *   criterion); tests pass a fixed clock.
  * @param io where the open runs.
- * @param attachCatchUp registers the foreground catch-up trigger the container builds once the services exist:
- *   the app adds it to the process lifecycle ([attachToProcessLifecycle]). It is a function, not an interface, as
- *   a test seam: **every test that builds a container passes its own** (a no-op, or one that captures the
- *   trigger), so no test gets a background writer it did not ask for. Called once, on [io], only when the open
- *   produced services; never for an unavailable key or a failed open.
+ * @param attachLock registers the app lock the container builds once the services exist: the app adds it to the
+ *   process lifecycle ([attachToProcessLifecycle]). It is a function, not an interface, as a test seam: **every test
+ *   that builds a container passes its own** (a no-op, or one that captures the lock), so no test leaves an observer,
+ *   and through it a background writer, on the process. Called once, on [io], only when the open produced services;
+ *   never for an unavailable key or a failed open.
+ * @param availability whether the phone can authenticate now; the lock asks it ([AppLock]). The app passes its
+ *   [DeviceAuthenticator] ([forApp]). The default says it cannot, so a container built without one never unlocks
+ *   (fail closed).
+ * @param elapsedRealtime the lock's ticker: milliseconds since boot, counting deep sleep, never the wall clock.
  */
 class AppContainer(
     private val openDatabase: () -> DatabaseStartup,
     private val baseClock: Clock = Clock.systemUTC(),
     io: CoroutineDispatcher = Dispatchers.IO,
-    private val attachCatchUp: (ForegroundCatchUp) -> Unit = ::attachToProcessLifecycle,
+    private val attachLock: (AppLock) -> Unit = ::attachToProcessLifecycle,
+    private val availability: () -> Availability = { Availability.UNAVAILABLE },
+    private val elapsedRealtime: () -> Long = SystemClock::elapsedRealtime,
 ) {
     // Process-scoped and never cancelled: the open must outlive any one caller. SupervisorJob so a
     // failed open reaches callers through await() and nothing else.
@@ -63,9 +77,11 @@ class AppContainer(
             when (val started = openDatabase()) {
                 is DatabaseStartup.Ready -> {
                     val services = AppServices(started.database, EpochMillis.clock(baseClock))
+                    val timeout = AutoLockTimeout.parse(services.settings.get(AutoLockTimeout.SETTING_KEY))
                     val catchUp = ForegroundCatchUp(services.recurringCatchUp, services.identity, scope)
-                    attachCatchUp(catchUp)
-                    AppStart.Ready(services, catchUp.runs)
+                    val lock = AppLock(availability, elapsedRealtime, timeout, onForegroundUnlocked = catchUp::start)
+                    attachLock(lock)
+                    AppStart.Ready(services, catchUp.runs, lock)
                 }
                 is DatabaseStartup.KeyUnavailable -> AppStart.KeyUnavailable(started.reason)
             }
@@ -82,23 +98,33 @@ class AppContainer(
     suspend fun open(): AppStart = opening.await()
 
     companion object {
-        /** The app's container: the real encrypted database, `pft.db`, opened on first [open]. */
-        fun forApp(context: Context): AppContainer {
+        /**
+         * The app's container: the real encrypted database, `pft.db`, opened on first [open], and a lock that asks
+         * [authenticator] whether the phone can authenticate.
+         */
+        fun forApp(
+            context: Context,
+            authenticator: DeviceAuthenticator,
+        ): AppContainer {
             val app = context.applicationContext
-            return AppContainer(openDatabase = { DatabaseStartup.open(DatabaseFactory.forApp(app)) })
+            return AppContainer(
+                openDatabase = { DatabaseStartup.open(DatabaseFactory.forApp(app)) },
+                availability = { authenticator.availability(app) },
+            )
         }
     }
 }
 
 /**
- * The container's default `attachCatchUp`: registers [trigger] on the process lifecycle, so it is told at every
- * foreground. `ProcessLifecycleOwner` accepts observers on the main thread only and the container calls this from
- * its IO scope, so the registration is posted to the main looper. A lifecycle replays `ON_START` to an observer
- * added after the process started, so the cold start is covered without a separate trigger.
+ * The container's default `attachLock`: registers [lock] on the process lifecycle, so it sees every trip to the
+ * background and back. `ProcessLifecycleOwner` accepts observers on the main thread only and the container calls this
+ * from its IO scope, so the registration is posted to the main looper. A lifecycle replays `ON_START` to an observer
+ * added after the process started, so the lock learns it is in the foreground without a separate trigger.
  *
- * A test must never reach this: it would leave a real observer on a process-wide singleton, writing to a database
- * a later test has closed (the hang in the digest's `testing.md`). Tests pass their own `attachCatchUp`.
+ * A test must never reach this: it would leave a real observer on a process-wide singleton which, once unlocked,
+ * writes to a database a later test has closed (the hang in the digest's `testing.md`). Tests pass their own
+ * `attachLock`.
  */
-internal fun attachToProcessLifecycle(trigger: ForegroundCatchUp) {
-    Handler(Looper.getMainLooper()).post { ProcessLifecycleOwner.get().lifecycle.addObserver(trigger) }
+internal fun attachToProcessLifecycle(lock: AppLock) {
+    Handler(Looper.getMainLooper()).post { ProcessLifecycleOwner.get().lifecycle.addObserver(lock) }
 }

@@ -1,7 +1,5 @@
 package dev.imagh.pft.app.recurring
 
-import androidx.lifecycle.DefaultLifecycleObserver
-import androidx.lifecycle.LifecycleOwner
 import dev.imagh.pft.app.log.LogEvent
 import dev.imagh.pft.app.log.SafeLog
 import dev.imagh.pft.ledger.identity.IdentityService
@@ -21,13 +19,15 @@ import kotlin.time.TimeSource
 import kotlin.time.toJavaDuration
 
 /**
- * The foreground trigger of recurring catch-up (slice E, plan ED14): every time the app comes to the foreground it
- * writes the dates rules have fallen due on, so a rule's reminder or automatic transaction is there when the user
- * opens the app. It is the **only background writer** of the app so far, which is why it is small and guarded.
+ * The foreground trigger of recurring catch-up (slice E, plan ED14; slice H, plan HD5): each time the app is in the
+ * foreground **and unlocked** it writes the dates rules have fallen due on, so a rule's reminder or automatic
+ * transaction is there when the user opens the app. It is the **only background writer** of the app so far, which is
+ * why it is small and guarded.
  *
- * Registered on the process lifecycle by `AppContainer` once the database is open and set up, so it sees every
- * `ON_START`, including the one a lifecycle replays to an observer added after the process started (the cold
- * start). Nothing here knows about screens; they collect [runs] and reload when it ticks (core has no `Flow`).
+ * [start] is called by the app lock (`AppLock`, built by `AppContainer`) once the database is open: after a successful
+ * unlock, and at each return to the foreground that stays unlocked. It observes no lifecycle itself, so nothing is
+ * written while the app is locked. Nothing here knows about screens; they collect [runs] and reload when it ticks
+ * (core has no `Flow`).
  *
  * - **Not before setup:** with no identity (first run not finished) a start does nothing; there is nobody to
  *   attribute a transaction to.
@@ -50,7 +50,7 @@ class ForegroundCatchUp(
     private val identity: IdentityService,
     private val scope: CoroutineScope,
     private val clock: () -> Clock = { Clock.systemDefaultZone() },
-) : DefaultLifecycleObserver {
+) {
     private val inFlight = Mutex()
     private val ticks = MutableStateFlow(0)
 
@@ -62,10 +62,10 @@ class ForegroundCatchUp(
     val runs: StateFlow<Int> = ticks.asStateFlow()
 
     /**
-     * The app came to the foreground: starts a run on [scope] unless one is in flight (then it does nothing at
-     * all). The lock is taken here, before the launch, so two starts back to back cannot both pass it.
+     * Starts a run on [scope] unless one is in flight (then it does nothing at all). Does not block the caller. The
+     * mutex is taken here, before the launch, so two starts back to back cannot both pass it.
      */
-    override fun onStart(owner: LifecycleOwner) {
+    fun start() {
         if (!inFlight.tryLock()) return
         scope.launch {
             try {

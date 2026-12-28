@@ -13,17 +13,15 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
-import dev.imagh.pft.app.data.DatabaseStartup
 import dev.imagh.pft.app.data.PftDatabase
 import dev.imagh.pft.app.data.common.EpochMillis
-import dev.imagh.pft.app.di.AppContainer
 import dev.imagh.pft.app.di.AppServices
 import dev.imagh.pft.app.testing.RoomTestKit
 import dev.imagh.pft.app.testing.TestDatabase
+import dev.imagh.pft.app.testing.UnlockedPftRoot
 import dev.imagh.pft.app.testing.awaitMain
 import dev.imagh.pft.app.testing.closeWhenIdle
 import dev.imagh.pft.app.ui.HostedComposeRule
-import dev.imagh.pft.app.ui.PftRoot
 import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.app.ui.theme.ThemePrefs
 import io.kotest.matchers.shouldBe
@@ -38,7 +36,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * The tab bar and the nested graphs end to end (Cobalt plan D8, acceptance 5): real in-memory Room,
- * through [PftRoot] and [PftNavHost]. The bar shows on the four tab roots and nowhere else; Back on a
+ * through `PftRoot` and [PftNavHost]. The bar shows on the four tab roots and nowhere else; Back on a
  * tab root goes to Home and Back on Home leaves the app; each tab keeps its own stack across tab
  * switches. The bar is hidden on every screen where a tab switch could strand a stack, so the cases that
  * need a switch from inside a stack (form restore, pop to root) drive [selectTab] on the host's own
@@ -59,12 +57,12 @@ class TabNavigationFlowTest {
     @After
     fun closeDatabase() = database.closeWhenIdle()
 
-    /** The whole app over the database, through [PftRoot], waiting for [ready] to be on screen. */
+    /** The whole app over the database, through `PftRoot`, waiting for [ready] to be on screen. */
     private fun showApp(ready: String) {
         compose.setContent {
             activity = LocalContext.current as ComponentActivity
             PftTheme(ThemePrefs(dynamicColor = false)) {
-                PftRoot(AppContainer({ DatabaseStartup.Ready(database) }, attachCatchUp = {}))
+                UnlockedPftRoot(database)
             }
         }
         if (ready == HOME_MARKER) compose.awaitHomeLoaded() else awaitText(ready)

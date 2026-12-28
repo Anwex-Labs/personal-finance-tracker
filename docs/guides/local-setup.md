@@ -163,7 +163,18 @@ for `sys.boot_completed` = 1 (about 15 s). The tests use their own database name
 folder, so they never touch the app's real data; stop the emulator with `adb emu kill`.
 
 To try the app by hand: `./gradlew :app:installDebug`, then launch "Personal Finance Tracker". It
-shows a blank window for now (slice A1), and screenshots are deliberately blocked by `FLAG_SECURE`.
+opens behind the app lock, and screenshots are deliberately blocked by `FLAG_SECURE`.
+
+**The app will not open without a screen lock** (PFT-H1b). Set a PIN on the emulator before a walk-through:
+
+```bash
+adb shell locksettings set-pin 1111          # a throwaway emulator PIN
+adb shell locksettings clear --old 1111      # remove it again
+```
+
+The app asks for it at every fresh start and after 1 minute or more in the background. `PlatformDeviceAuthenticatorTest`
+skips on an emulator that already has a screen lock, so clear the PIN before running it.
+
 The first start creates the encrypted database and its key. In a debug build you can look at the
 files with `adb shell run-as dev.imagh.pft ls -la databases no_backup`; deleting
 `no_backup/pft_db_key.bin` and restarting shows the "Your data can't be opened" screen
