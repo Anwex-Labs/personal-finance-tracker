@@ -194,8 +194,8 @@ lock is noticed at the next start or prompt, not while the app stays on screen (
 while it or the PIN entry showed. The prompt appears at the first resume, and after real process death the app is
 locked and returns to the same screen.
 
-**Open, not verified on a device:** the same `ON_STOP` question on the S24 and with "Immediately" (if none arrives, the
-30 s allowance should go, plan step H1c); that no frame of old content is drawn on return; that the keyboard hides at a
+**Open, not verified on a device:** the same `ON_STOP` question on the S24 (on `pft35` with "Immediately", selectable
+since PFT-H1c, the activity stays resumed during the prompt; if the S24 also sends none, the 30 s allowance should go); whether to lock at `ON_STOP` itself when the timeout is 0; that no frame of old content is drawn on return; that the keyboard hides at a
 relock; a biometric unlock.
 
 ## The key array and SQLCipher (a trap)

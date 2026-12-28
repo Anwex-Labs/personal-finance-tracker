@@ -1,7 +1,7 @@
 # Security: the app lock
 
-Status: the lock itself is built (M1a slice H, PFT-H1b). **Not built yet:** the Settings screen and the "Lock after"
-choice (PFT-H1c), and adding a transaction without unlocking, "quick add" (PFT-H1d). PRD: SEC-2.
+Status: the lock itself is built (M1a slice H, PFT-H1b). The "Lock after" choice is on the Settings
+screen (PFT-H1c). **Not built yet:** adding a transaction without unlocking, "quick add" (PFT-H1d). PRD: SEC-2.
 Technical design: [persistence-and-security.md](../architecture/persistence-and-security.md), "App lock". How stored
 data is encrypted: [data-protection.md](data-protection.md).
 
@@ -13,14 +13,27 @@ rates as strong), or your screen-lock PIN, pattern or password. The app has no p
 ## When it locks
 
 - Every time the app is started fresh, it is locked. That includes first-run setup on a new install.
-- When you come back after **1 minute or more** away (another app, the home screen, the screen off). A shorter trip
-  stays unlocked. Changing the phone's date or time does not affect this.
+- When you come back after the **"Lock after"** time or more away (another app, the home screen, the screen off;
+  1 minute unless you change it). A shorter trip stays unlocked. Changing the phone's date or time does not affect this.
 - It does not lock while it stays in front of you: there is no idle timeout.
 - Rotating the phone does not lock it.
 
-"Lock after" will offer Immediately, 30 seconds, 1 minute (the default), 5 and 15 minutes. Until the Settings screen
-exists it is always 1 minute. A switch away and back within about 0.7 s does not count as leaving the app, whatever
+The time is counted from when you leave the app. A switch away and back within about 0.7 s does not count as leaving the app, whatever
 the choice.
+
+## Choosing "Lock after"
+
+**More**, then **Settings** (the last row, "App lock and diagnostics"). Under Security, **Lock after** shows the current
+choice; tap it and pick **Immediately**, **30 seconds**, **1 minute** (the default), **5 minutes** or **15 minutes**.
+
+- A saved choice applies from your next return to the app; you do not need to restart it.
+- Each change is recorded in the app's audit trail, with who made it and on which device. Picking the choice already
+  shown records nothing.
+- If it cannot be saved, the old choice stays in force and the screen says "Couldn't save. Try again."
+- If the stored value is ever not one of the five, the app treats it as Immediately, the strictest.
+
+The About section of the same screen shows the app's version, "0.1.0 (1)". A Diagnostics row joins it with the
+diagnostics screen (PFT-H2c).
 
 ## Unlocking
 
@@ -70,5 +83,5 @@ unlocks; cancelling, or going to the home screen during the prompt, leaves "Unlo
 return after several minutes is locked; returning after Android has closed the app starts locked on the same screen;
 and with no screen lock the app stays closed.
 
-**Not yet checked:** anything on a real phone; a fingerprint or face; "Immediately" (not selectable yet); a short trip
-staying unlocked; no glimpse of the old screen on return; and the keyboard hiding when the app locks.
+**Not yet checked:** anything on a real phone; a fingerprint or face; "Immediately" on a phone (on the emulator
+it locks on every return and the PIN unlocks without looping); no glimpse of the old screen on return; and the keyboard hiding when the app locks.

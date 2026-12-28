@@ -406,6 +406,15 @@ Its parsing functions have unit tests (`tools/release/test_smoke.py`), run by a 
 - **Green:** `ui/settings/{SettingsScreen,SettingsViewModel,SettingsUiState}.kt`; `ui/nav/SettingsRoutes.kt` and `Routes.SETTINGS`; the `MoreScreen` row and `onOpenSettings`; `LogEvent.EntityKind.SETTING` and its sample; the strings.
 - **Phases:** ViewModel and state; screen and goldens; docs.
 
+*As built (H1c):*
+- **Drift from the Red list:** the Diagnostics row is not drawn in the running app until H2c passes `onOpenDiagnostics`. `SettingsFlowTest` asserts it is absent; `SettingsScreenTest` proves the row with a callback.
+- A second choice while a save is in flight is ignored. Choosing the current value writes nothing, enforced in the ViewModel: `SettingsService`'s no-op covers an equal stored value, not an unset key and its default.
+- `SettingsService.set` and `lock.setTimeout` run together under `NonCancellable`, so leaving the screen cannot split them.
+- The sheet's open flag is `rememberSaveable`. The click is on each `ListItem`, not the section row.
+- `PftNavHost` takes a required `lock`, paired with `services` in a private `OpenApp` class for detekt. Other flow tests pass `testing/TestAppLock`.
+- **Checked on `pft35`, 2026-12-27, debug build, with "Immediately":** the activity stays resumed during the prompt and PIN entry (no pause or stop), the PIN unlocks and stays unlocked (no relock loop), a cold start keeps the choice and prompts, a cancel shows "Unlock cancelled." without reprompting, leaving from Settings and unlocking returns to Settings, and an open sheet survives rotation. With 1 minute a short trip stays unlocked.
+- **Still open, carried from H1b:** the same `ON_STOP` check on the S24 (the 30 s allowance stays until then), and whether to lock at `ON_STOP` when the timeout is 0. These and the other real-phone checks are tracked in PFT-H1e (#179).
+
 ### Step H1d — Quick add. Uses HD17
 - **Red:**
   - `QuickAddActivityTest` (Robolectric, real Room): with the lock `Locked`, the form is shown; Save writes one transaction and one audit CREATE, then finishes; no balance or earlier payee appears in the tree; opening it with the lock `Unlocked` leaves it `Locked`; before setup, with `Unavailable` and on a failed start there is no form.
