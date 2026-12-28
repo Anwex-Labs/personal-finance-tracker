@@ -44,13 +44,20 @@ fun DataUnavailableScreen(
             .padding(horizontal = spacing.gutter, vertical = spacing.xxl),
         verticalArrangement = Arrangement.spacedBy(spacing.lg),
     ) {
+        // Stated here: the activity's canvas is no M3 colour role, so it hands down no content colour (black).
+        val textColor = MaterialTheme.colorScheme.onSurface
         Text(
             stringResource(R.string.data_unavailable_title),
+            color = textColor,
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() },
         )
-        Text(stringResource(cause.explanation), style = MaterialTheme.typography.bodyLarge)
-        Text(stringResource(R.string.data_unavailable_warning), style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(cause.explanation), color = textColor, style = MaterialTheme.typography.bodyLarge)
+        Text(
+            stringResource(R.string.data_unavailable_warning),
+            color = textColor,
+            style = MaterialTheme.typography.bodyLarge,
+        )
         Text(
             stringResource(R.string.data_unavailable_code, cause.code),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
