@@ -4,12 +4,17 @@ import android.app.Application
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
+import dev.imagh.pft.app.di.AppContainer
 import dev.imagh.pft.app.security.DbKeyManager
 import dev.imagh.pft.app.security.DbKeyUnavailable
 import dev.imagh.pft.app.security.DbKeyUnavailable.Reason
 import dev.imagh.pft.app.security.InMemoryKekSource
+import dev.imagh.pft.app.ui.LaunchState
+import dev.imagh.pft.app.ui.launchState
+import dev.imagh.pft.app.ui.startup.StartFailure
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -194,11 +199,21 @@ class DatabaseFactoryTest {
     fun `a version record that cannot be written stops the start with the fixed failure and wipes the key`() {
         File(dir, "schema_version.tmp").mkdirs() // a directory where the record's temp file must go
 
-        val failure = shouldThrow<PreMigrationBackupFailed> { factory().open() }
+        val failure = shouldThrow<SchemaVersionNotRecorded> { factory().open() }
 
         failure.stackTraceToString().contains(context.noBackupFilesDir.path) shouldBe false
         handoffs.single().key.all { it == 0.toByte() } shouldBe true
         backup.lastOpenedVersion() shouldBe null
+    }
+
+    @Test
+    fun `a version record that cannot be written after the open is START_FAILED, not a failed backup`() {
+        File(dir, "schema_version.tmp").mkdirs()
+        val container = AppContainer({ DatabaseStartup.open(factory()) }, attachLock = {})
+
+        val state = runBlocking { launchState(container) }
+
+        state shouldBe LaunchState.StartFailed(StartFailure.START_FAILED)
     }
 
     @Test
@@ -216,7 +231,7 @@ class DatabaseFactoryTest {
         helperFactory = ThrowingCloseFactory()
         File(dir, "schema_version.tmp").mkdirs()
 
-        shouldThrow<PreMigrationBackupFailed> { factory().open() }
+        shouldThrow<SchemaVersionNotRecorded> { factory().open() }
     }
 
     /** An open helper whose close throws, as a broken connection pool might. */

@@ -20,6 +20,15 @@ class PreMigrationBackupFailed(
 ) : Exception("Pre-migration backup failed" + if (causeType == null) "" else " ($causeType)")
 
 /**
+ * The database opened (and migrated) but its schema version could not be recorded. A type of its own, not
+ * [PreMigrationBackupFailed], because that one promises that nothing was updated. Fixed message and the failure's
+ * class name only, as there.
+ */
+class SchemaVersionNotRecorded(
+    causeType: String,
+) : Exception("Schema version not recorded ($causeType)")
+
+/**
  * A safety copy of the **still-encrypted** database file, taken before Room runs a migration
  * (PRD INT-5, plan decision 9).
  *
@@ -105,8 +114,9 @@ class PreMigrationBackup(
     /**
      * Records that the database opened (and migrated) at [currentVersion].
      *
-     * @throws PreMigrationBackupFailed if the record cannot be written. The database stays as it is;
-     *   the next start sees the old record and backs up again (an existing copy is kept).
+     * @throws SchemaVersionNotRecorded if the record cannot be written. It runs after the open, so the database may
+     *   already be migrated, and it runs on every open, migration or not. The record is left as it was (or absent),
+     *   so the next start decides about a backup from that; a copy that already exists is kept.
      */
     fun recordOpened() {
         val temp = File(versionFile.path + TEMP_SUFFIX)
@@ -119,7 +129,7 @@ class PreMigrationBackup(
             Files.move(temp.toPath(), versionFile.toPath(), StandardCopyOption.ATOMIC_MOVE)
         } catch (e: IOException) {
             temp.delete()
-            failed(e)
+            notRecorded(e)
         }
     }
 
@@ -142,6 +152,9 @@ class PreMigrationBackup(
 
     /** Throws [PreMigrationBackupFailed], naming only the failure's class (never its message). */
     private fun failed(cause: IOException): Nothing = throw PreMigrationBackupFailed(cause.javaClass.simpleName)
+
+    /** Throws [SchemaVersionNotRecorded], on the same rule as [failed]. */
+    private fun notRecorded(cause: IOException): Nothing = throw SchemaVersionNotRecorded(cause.javaClass.simpleName)
 
     private fun createPrivateDirectory() {
         Files.createDirectories(backupDir.toPath(), PosixFilePermissions.asFileAttribute(DIR_PERMISSIONS))

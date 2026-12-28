@@ -47,6 +47,7 @@ PftRoot                     LaunchViewModel(container).state : StateFlow<LaunchS
   Opening                   nothing drawn (window background = canvas, so no flash)
   KeyUnavailable(reason)    DataUnavailableScreen, Code: <reason>
   IdentityCorrupt           DataUnavailableScreen, Code: IDENTITY_CORRUPT
+  StartFailed(code)         DataUnavailableScreen, Code: <code> (BACKUP_FAILED, DATABASE_UNOPENABLE, START_FAILED)
   Ready(services, hasIdentity, lock)   LockGate: LockScreen until unlocked, then PftNavHost: start = MAIN if hasIdentity else SETUP
     SETUP                   SetupRoute -> on done: navigate MAIN, popUpTo(SETUP) inclusive (Back on Home leaves the app)
     MAIN                    nested graph; the floating PftTabBar shows on its three tab roots only

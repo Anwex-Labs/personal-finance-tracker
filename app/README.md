@@ -14,8 +14,8 @@ PFT-H1b adds the app lock: the app's content is composed only after the phone's 
 PFT-H1d adds quick add: the transaction form without unlocking, from a launcher shortcut or the lock screen.
 
 On start `MainActivity` shows `PftRoot`, which asks `PftApplication.container` to open the **encrypted**
-database off the main thread (see *Startup*, below). If the key cannot be produced, or the stored
-identity is inconsistent, `PftRoot` shows `DataUnavailableScreen` instead (fail closed). Otherwise it
+database off the main thread (see *Startup*, below). If the key cannot be produced, the stored
+identity is inconsistent, or the start fails in another way (PFT-H2a), `PftRoot` shows `DataUnavailableScreen` instead (fail closed). Otherwise it
 shows the lock gate and, once unlocked, `PftNavHost`: **the app opens to Setup on a fresh install** (name and phone name, saved as the
 identity) and to the Home placeholder on every later launch; Back on Home leaves the app (plan
 `docs/plans/2026-11-01-m1a-a5-first-run-setup.md`, product doc `docs/features/first-run-and-profiles.md`). Real Home content arrives with C4 (plan
@@ -73,7 +73,9 @@ All logging goes through one object (PRD SEC-5, CLAUDE.md §3.7). Policy:
   against the pattern, and `render` accepts only numbers and enums.
 - Events are added **only by the change that first emits them**. Today: `DbOpened(schemaVersion, took)`
   and `DbKeyUnavailable(reason)`, both emitted by `DatabaseStartup.open`, and `IdentityCorrupt`
-  (`identity_corrupt`, no fields), emitted by `LaunchViewModel`, and `SetupCompleted`
+  (`identity_corrupt`, no fields), emitted by `LaunchViewModel`, `StartFailed(code)`
+  (`start_failed code=BACKUP_FAILED`; the `StartFailure` enum only, never the exception, its message, class
+  name or a path; H2a), emitted by `LaunchViewModel`, and `SetupCompleted`
   (`setup_completed`, no fields: no name, label or id) and `SetupFailed` (`setup_failed`, no fields: not
   the exception, its message or its class name), both emitted by `SetupViewModel`. B2a adds
   `EntityActionFailed(kind, action)` (`entity_action_failed kind=ACCOUNT action=ARCHIVE`), emitted by
@@ -243,10 +245,10 @@ Design, key file format and the fail-closed table: [`docs/architecture/persisten
 | Symbol | What it is |
 |---|---|
 | `DbKeyManager.forApp(context)`, `useKey { key -> ... }` | The SQLCipher key: 32 random bytes, stored only wrapped (AES-256-GCM, Keystore KEK `pft_db_kek`) in `noBackupFilesDir/pft_db_key.bin`. `useKey` wipes the key after the block. Fails closed with `DbKeyUnavailable(reason)` and never creates a key over an existing key file or an existing `pft.db`. The KEK is not user-auth-bound, because M1b's SMS receiver writes while locked |
-| `DatabaseFactory.forApp(context).open()` | Opens `pft.db` through SQLCipher: key first (before the file exists), then the pre-migration backup, then `PftDatabase.create` over SQLCipher's open helper, opened eagerly. SQLCipher keeps and re-uses the key array it is given, so it is handed a **copy** that lives as long as the database (wiping it would key later connections with zeros). Throws `DbKeyUnavailable` or `PreMigrationBackupFailed`; creates and deletes nothing in either case |
-| `PreMigrationBackup`, `PreMigrationBackupFailed` | Copies the still-encrypted database (and its `-wal`) to `noBackupFilesDir/backups/pre-migration-v{n}.db` (n = the old schema version) before a migration, keeps the newest 3, never copies the key, `rwx------`/`rw-------`. A failed `.db` copy deletes the `-wal` copy already written, and pruning deletes any `-wal` whose `.db` is absent. Records the last-opened version in `noBackupFilesDir/pft_schema_version` |
+| `DatabaseFactory.forApp(context).open()` | Opens `pft.db` through SQLCipher: key first (before the file exists), then the pre-migration backup, then `PftDatabase.create` over SQLCipher's open helper, opened eagerly. SQLCipher keeps and re-uses the key array it is given, so it is handed a **copy** that lives as long as the database (wiping it would key later connections with zeros). Throws `DbKeyUnavailable` or `PreMigrationBackupFailed` (creating and deleting nothing), or `SchemaVersionNotRecorded` after the open (the database is closed again and may already be migrated) |
+| `PreMigrationBackup`, `PreMigrationBackupFailed`, `SchemaVersionNotRecorded` | Copies the still-encrypted database (and its `-wal`) to `noBackupFilesDir/backups/pre-migration-v{n}.db` (n = the old schema version) before a migration, keeps the newest 3, never copies the key, `rwx------`/`rw-------`. A failed `.db` copy deletes the `-wal` copy already written, and pruning deletes any `-wal` whose `.db` is absent. Records the last-opened version in `noBackupFilesDir/pft_schema_version`; a failed record is `SchemaVersionNotRecorded` (`START_FAILED`, not `BACKUP_FAILED`) |
 | `DatabaseStartup` (`Ready(database)`, `KeyUnavailable(reason)`), `DatabaseStartup.open(factory)` | How opening ended; only `DbKeyUnavailable` becomes a result. Logs `db_opened schema=<n> ms=<n>` or `db_key_unavailable reason=<code>` through `SafeLog` (nothing else) |
-| `ui/startup/DataUnavailableScreen(cause)`, `DataUnavailableCause` (`KeyUnavailable(reason)`, `IdentityCorrupt`) | The fail-closed screen (A4b's `KeyUnavailableScreen`, generalised in A5b): the shared title, a warning not to clear storage or uninstall, and `Code: <code>`. The cause fixes the explanation string and the code (an enum name or a constant), so the screen cannot be given user content or exception text. No path, key, name or exception detail; no reset action |
+| `ui/startup/DataUnavailableScreen(cause)`, `DataUnavailableCause` (`KeyUnavailable(reason)`, `IdentityCorrupt`, `StartFailed(failure)`), `StartFailure` (`of(Exception)`: `BACKUP_FAILED`, `DATABASE_UNOPENABLE`, `START_FAILED`; H2a) | The fail-closed screen (A4b's `KeyUnavailableScreen`, generalised in A5b): the shared title, a warning not to clear storage or uninstall, and `Code: <code>`. The title, explanation and warning state `onSurface`, because the activity's canvas is no M3 colour role and hands down black text. The cause fixes the explanation string and the code (an enum name or a constant), so the screen cannot be given user content or exception text. No path, key, name or exception detail; no reset action |
 
 #### App lock (H1a rules, H1b wiring)
 
@@ -280,7 +282,7 @@ Plan HD17. The one deliberate way to write without unlocking.
 | Symbol | What it is |
 |---|---|
 | `QuickAddActivity` (`app`) | Sets `FLAG_SECURE` first and draws `QuickAddRoot`. Calls `container.lockNow()` synchronously in `onStart`, so the app is locked before the process lifecycle's start (dispatched after `onStart` returns) could run the catch-up: anywhere in `onStart` works; a coroutine or effect is too late. Reads nothing from its intent. After Save: a "Saved" toast, then `finish()` |
-| `QuickAddRoot(container, onSaved, onClose)` (internal) | Opens through `LaunchViewModel`, so it shares the app's one open and one lock. `Opening` draws nothing; the two fail-closed states draw `DataUnavailableScreen`; no identity yet or `Unavailable` draws `QuickAddBlockedScreen`; otherwise `TransactionEditRoute` in create mode with a fixed request. Never composes `PftNavHost`. At every resume it calls `lock()` and re-checks the screen lock |
+| `QuickAddRoot(container, onSaved, onClose)` (internal) | Opens through `LaunchViewModel`, so it shares the app's one open and one lock. `Opening` draws nothing; the three fail-closed states draw `DataUnavailableScreen`; no identity yet or `Unavailable` draws `QuickAddBlockedScreen`; otherwise `TransactionEditRoute` in create mode with a fixed request. Never composes `PftNavHost`. At every resume it calls `lock()` and re-checks the screen lock |
 | `QuickAddBlockedScreen(message, onClose)` (internal) | One fixed line and Close in the bottom bar |
 | `res/xml/shortcuts.xml` | The static launcher shortcut "Add transaction", declared by `meta-data` on `MainActivity`. Its `targetPackage` repeats the `applicationId` (a resource takes no placeholder), so a variant with an id suffix needs its own copy. Icon: the adaptive `ic_shortcut_add` |
 
@@ -297,13 +299,15 @@ Package `dev.imagh.pft.app.di`, plus `ui/LaunchViewModel` and `ui/PftRoot`. Conc
 | `AppContainer(..., attachLock, availability, elapsedRealtime)` | After the open it reads `auto_lock_seconds` (on `io`), builds the process's one `AppLock` and hands it to `attachLock` (default `attachToProcessLifecycle`, which posts `addObserver` to the main looper). `availability` defaults to `UNAVAILABLE`, so a container built without one never unlocks. **Every test that builds a container passes its own `attachLock`**; `ContainerLockScanTest` enforces it. `lockNow()` locks synchronously if the lock has been built; it opens nothing and never waits (a lock not yet built starts locked). Main thread |
 | `ForegroundCatchUp` (E4a, `recurring/`) | The app's **only background writer**. `start()` is called only by the lock: after a successful unlock in the foreground, and at each return that stays unlocked. It runs core's `RecurringCatchUp.catchUp(today, zone)` on the container's IO scope, unless there is no identity yet or a run is already in flight (single-flight through `Mutex.tryLock`). `runs: StateFlow<Int>` ticks after a run that wrote anything (created, pending or blocked above 0); Home and the Recurring screen collect it and reload (core has no `Flow`, ED14). Logs `RecurringCatchUpRan(created, pending, blocked, failedRules, took)` and, for a failure outside core's per-rule boundary, `RecurringCatchUpFailed` (counts and a duration only, SEC-5) |
 | `AppStart` (`Ready(services, catchUpRuns: StateFlow<Int>, lock: AppLock)`, `KeyUnavailable(reason)`) | How `AppContainer.open()` ended. `Ready.catchUpRuns` is the foreground catch-up's `runs` counter (E4b); `Ready.lock` is what the UI gate asks |
-| `LaunchViewModel(container, io)` + `LaunchState` (`Opening`, `KeyUnavailable(reason)`, `IdentityCorrupt`, `Ready(services, hasIdentity, catchUpRuns, lock)`) | Maps `AppStart` plus `identity.currentIdentity()` to the launch state. `LedgerError.IdentityCorrupt` becomes `LaunchState.IdentityCorrupt` (one `identity_corrupt` log line), never "no identity". Its work runs on an injected IO dispatcher so Robolectric tests can wait for the state from the main thread. Anything unexpected is not caught: it ends the start |
-| `PftRoot(container, authenticator)` | The root composable: `Opening` draws nothing (the window background already equals the canvas, so no flash), the two fail-closed states draw `DataUnavailableScreen`, `Ready` draws `LockGate` around `PftNavHost(services, hasIdentity, lock, navController, catchUpRuns)`. The `NavController` is held above the gate, created at the first unlock (a `NavHost` never stops observing the activity for a controller, and a controller restored while locked would save no back stack): `AppStart.Ready.catchUpRuns` to `LaunchState.Ready.catchUpRuns` to `PftRoot` to `PftNavHost` to `recurringRoutes` to `RecurringRoute` (E4b) |
+| `LaunchViewModel(container, io)` + `LaunchState` (`Opening`, `KeyUnavailable(reason)`, `IdentityCorrupt`, `StartFailed(code)`, `Ready(services, hasIdentity, catchUpRuns, lock)`) | Maps `AppStart` plus `identity.currentIdentity()` to the launch state. `LedgerError.IdentityCorrupt` becomes `LaunchState.IdentityCorrupt` (one `identity_corrupt` log line), never "no identity". Its work runs on an injected IO dispatcher so Robolectric tests can wait for the state from the main thread. Any other `Exception` from the open or the identity read becomes `StartFailed(StartFailure.of(e))` with one `start_failed` line per ViewModel, and there is no retry; an `Error` is rethrown, and a `CancellationException` only when the caller's own coroutine was cancelled (one thrown by the open or the identity read while the caller is still active is `START_FAILED`, so the app never stays on `Opening` unlogged). The mapping is the top-level `internal suspend fun launchState(container)` |
+| `PftRoot(container, authenticator)` | The root composable: `Opening` draws nothing (the window background already equals the canvas, so no flash), the three fail-closed states draw `DataUnavailableScreen`, `Ready` draws `LockGate` around `PftNavHost(services, hasIdentity, lock, navController, catchUpRuns)`. The `NavController` is held above the gate, created at the first unlock (a `NavHost` never stops observing the activity for a controller, and a controller restored while locked would save no back stack): `AppStart.Ready.catchUpRuns` to `LaunchState.Ready.catchUpRuns` to `PftRoot` to `PftNavHost` to `recurringRoutes` to `RecurringRoute` (E4b) |
 
 **Startup.** `MainActivity.onCreate` sets `FLAG_SECURE`, enables edge-to-edge and calls `setContent`
 before any database work. `PftRoot` obtains `LaunchViewModel` (state `Opening`), which calls
 `container.open()` on IO: key, backup, SQLCipher open, `db_opened` log, then the `AppServices`.
 The lock screen shows while the app is locked; the open does not wait for the unlock.
+A failure other than the key or identity ones ends on `DataUnavailableScreen` with a `StartFailure` code
+(`LaunchState.StartFailed`, H2a); the container never retries it, so only a new process tries again.
 M1b's SMS receiver will call the same `container.open()`. `PftApplication.startup`, which opened the
 database lazily on the calling (main) thread, is gone. `PftApplication` and its `container` are `open`
 only so Robolectric tests can substitute a held-open opener or a fake authenticator.
@@ -974,6 +978,11 @@ exercises the real fail-closed path end to end, asynchronously) cover the screen
 `DatabaseStartupTest` also asserts that each outcome logs exactly one `pft` line, matching the
 pattern above, with no path, file name or exception text. A5a adds `LogEventTest`, `LogEventShapeTest`,
 `SafeLogTest` (Robolectric, `ShadowLog`) and `LoggingScanTest`.
+
+PFT-H2a adds `StartFailureTest`, `QuickAddBlockedScreenTest`, `StartFailureScreenshotTest` (six goldens, light and
+dark per code) and failed-start cases in `LaunchViewModelTest`, `PftRootTest`, `QuickAddActivityTest` and
+`DataUnavailableScreenTest` (which also reads the text colour with the screen hosted in the canvas `Surface`).
+`EncryptedDatabaseTest` (device) pins that a damaged or wrongly keyed file throws `SQLiteNotADatabaseException`.
 
 A5b adds `AppServicesTest` (production wiring on a sub-millisecond base clock: written equals read),
 `AppContainerTest` (opens off the main thread, a slow open does not block the caller, concurrent

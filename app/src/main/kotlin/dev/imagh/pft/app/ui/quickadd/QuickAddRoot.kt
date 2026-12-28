@@ -30,7 +30,7 @@ private val NEW_ENTRY = TransactionEditRequest(id = null, type = null, split = n
  * is one open for both.
  *
  * - Opening: nothing.
- * - No database key, or an inconsistent identity: the [DataUnavailableScreen], as in the app.
+ * - No database key, an inconsistent identity, or a failed start: the [DataUnavailableScreen], as in the app.
  * - Before first-run setup, or with no screen lock on the phone: a [QuickAddBlockedScreen] that says what to do.
  * - Otherwise: the transaction form. The app stays locked; only the form's own pickers can be opened from it.
  *
@@ -58,6 +58,8 @@ internal fun QuickAddRoot(
             DataUnavailableScreen(DataUnavailableCause.KeyUnavailable(current.reason), modifier)
         LaunchState.IdentityCorrupt ->
             DataUnavailableScreen(DataUnavailableCause.IdentityCorrupt, modifier)
+        is LaunchState.StartFailed ->
+            DataUnavailableScreen(DataUnavailableCause.StartFailed(current.code), modifier)
         is LaunchState.Ready ->
             if (current.hasIdentity) {
                 QuickAddForm(current, onSaved, onClose, modifier)

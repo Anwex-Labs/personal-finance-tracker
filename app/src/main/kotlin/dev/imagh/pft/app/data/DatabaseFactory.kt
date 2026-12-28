@@ -50,6 +50,8 @@ class DatabaseFactory internal constructor(
      *
      * @throws DbKeyUnavailable if the key cannot be produced (nothing was created or changed).
      * @throws PreMigrationBackupFailed if a needed backup could not be made (the database was not opened).
+     * @throws SchemaVersionNotRecorded if the database opened but its version could not be recorded (it is closed
+     *   again, and may already be migrated).
      */
     fun open(): PftDatabase =
         keys.useKey { key ->

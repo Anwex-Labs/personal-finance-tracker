@@ -31,4 +31,18 @@ sealed interface DataUnavailableCause {
         override val code: String get() = "IDENTITY_CORRUPT"
         override val explanation: Int get() = R.string.identity_corrupt_explanation
     }
+
+    /** The start failed ([StartFailure]); the code is the [failure]'s own name. */
+    data class StartFailed(
+        val failure: StartFailure,
+    ) : DataUnavailableCause {
+        override val code: String get() = failure.name
+        override val explanation: Int
+            get() =
+                when (failure) {
+                    StartFailure.BACKUP_FAILED -> R.string.start_failed_backup_explanation
+                    StartFailure.DATABASE_UNOPENABLE -> R.string.start_failed_database_explanation
+                    StartFailure.START_FAILED -> R.string.start_failed_other_explanation
+                }
+    }
 }

@@ -26,7 +26,7 @@ import dev.imagh.pft.app.ui.startup.DataUnavailableScreen
  *
  * - [LaunchState.Opening]: nothing. The window background already equals the canvas colour, so there
  *   is no flash while the database opens.
- * - [LaunchState.KeyUnavailable] and [LaunchState.IdentityCorrupt]: the fail-closed
+ * - [LaunchState.KeyUnavailable], [LaunchState.IdentityCorrupt] and [LaunchState.StartFailed]: the fail-closed
  *   [DataUnavailableScreen] with a fixed code. Nothing is created or overwritten.
  * - [LaunchState.Ready]: the [LockGate] over the app, the [PftNavHost] (Setup on a fresh install, otherwise the
  *   tabbed app). The app is composed only while the lock is open; its navigation controller is kept above the gate
@@ -52,6 +52,8 @@ fun PftRoot(
             DataUnavailableScreen(DataUnavailableCause.KeyUnavailable(current.reason), modifier)
         LaunchState.IdentityCorrupt ->
             DataUnavailableScreen(DataUnavailableCause.IdentityCorrupt, modifier)
+        is LaunchState.StartFailed ->
+            DataUnavailableScreen(DataUnavailableCause.StartFailed(current.code), modifier)
         is LaunchState.Ready -> {
             val navController = rememberNavControllerFromFirstUnlock(current.lock)
             LockGate(current.lock, authenticator, modifier) {
