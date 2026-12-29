@@ -9,6 +9,8 @@ import android.system.Os
 import android.util.Log
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.imagh.pft.app.data.diagnostics.cipherVersion
+import dev.imagh.pft.app.data.diagnostics.isEncryptedDatabaseFile
 import dev.imagh.pft.app.security.AndroidKeystoreKek
 import dev.imagh.pft.app.security.DbKeyManager
 import net.zetetic.database.sqlcipher.SQLiteDatabase
@@ -165,6 +167,35 @@ class EncryptedDatabaseTest {
         val provider = open().openHelper.writableDatabase.firstString("PRAGMA cipher_provider")
 
         assertEquals("libtomcrypt", provider)
+    }
+
+    /** The diagnostics read's two answers (PFT-H2b), which the JVM tests cannot get from SQLCipher itself. */
+    @Test
+    fun theDiagnosticsReadsFindTheRealFileEncryptedAndNameTheCipher() {
+        val version = cipherVersion(open().openHelper.readableDatabase)
+
+        assertEquals(true, isEncryptedDatabaseFile(databaseFile))
+        assertTrue("no SQLCipher version on the encrypted file: $version", version?.startsWith("4.") == true)
+    }
+
+    /** Why "encrypted" is read from the file: SQLCipher names its version on a plaintext file too. */
+    @Test
+    fun aPlaintextFileOpenedThroughSqlCipherHasACipherVersionAndReadsNotEncrypted() {
+        val plain = File(databaseFile.parentFile, "encrypted-database-test-plain.db")
+        try {
+            SQLiteDatabase.openOrCreateDatabase(plain, ByteArray(0), null, null).use { db ->
+                db.execSQL("CREATE TABLE t (x)")
+
+                val version = cipherVersion(db)
+
+                assertTrue("no SQLCipher version on a plaintext file: $version", version?.startsWith("4.") == true)
+            }
+
+            assertEquals(false, isEncryptedDatabaseFile(plain))
+            assertArrayEquals(SQLITE_HEADER, header(plain))
+        } finally {
+            SQLiteDatabase.deleteDatabase(plain)
+        }
     }
 
     @Test
