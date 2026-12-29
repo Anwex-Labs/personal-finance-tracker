@@ -18,6 +18,7 @@ import dev.imagh.pft.app.data.budget.BudgetTagEntity
 import dev.imagh.pft.app.data.budget.BudgetTransactionEntity
 import dev.imagh.pft.app.data.category.CategoryDao
 import dev.imagh.pft.app.data.category.CategoryEntity
+import dev.imagh.pft.app.data.diagnostics.DiagnosticsDao
 import dev.imagh.pft.app.data.goal.GoalDao
 import dev.imagh.pft.app.data.goal.GoalEntity
 import dev.imagh.pft.app.data.identity.DeviceEntity
@@ -182,4 +183,7 @@ abstract class PftDatabase : RoomDatabase() {
 
     /** Goals (schema v11). */
     abstract fun goalDao(): GoalDao
+
+    /** The row counts and versions of the diagnostics screen: reads only, over no table of its own. */
+    abstract fun diagnosticsDao(): DiagnosticsDao
 }
