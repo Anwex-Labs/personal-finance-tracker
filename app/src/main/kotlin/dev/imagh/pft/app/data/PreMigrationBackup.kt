@@ -189,18 +189,7 @@ class PreMigrationBackup(
      * deletes any log copy whose `.db` is absent (an orphan from a crash or an earlier failed copy).
      */
     private fun prune() {
-        val versions =
-            backupDir
-                .list()
-                .orEmpty()
-                .mapNotNull {
-                    NAME
-                        .matchEntire(it)
-                        ?.groupValues
-                        ?.get(1)
-                        ?.toIntOrNull()
-                }.sortedDescending()
-        versions.drop(KEEP).forEach { version ->
+        versionsIn(backupDir).drop(KEEP).forEach { version ->
             File(backupDir, backupName(version)).delete()
             File(backupDir, backupName(version) + WAL_SUFFIX).delete()
         }
@@ -228,6 +217,22 @@ class PreMigrationBackup(
         private val NAME = Regex("""pre-migration-v(\d+)\.db""")
         private val DIR_PERMISSIONS = PosixFilePermissions.fromString("rwx------")
         private val FILE_PERMISSIONS = PosixFilePermissions.fromString("rw-------")
+
+        /**
+         * The schema versions of the complete copies in [backupDir], newest first; empty if there is no such
+         * directory. A copy is complete exactly when its `.db` exists, so a log or a temp file does not count.
+         */
+        fun versionsIn(backupDir: File): List<Int> =
+            backupDir
+                .list()
+                .orEmpty()
+                .mapNotNull {
+                    NAME
+                        .matchEntire(it)
+                        ?.groupValues
+                        ?.get(1)
+                        ?.toIntOrNull()
+                }.sortedDescending()
 
         /** The backup's file name for a database that was at schema [version]. */
         fun backupName(version: Int): String = "pre-migration-v$version.db"
