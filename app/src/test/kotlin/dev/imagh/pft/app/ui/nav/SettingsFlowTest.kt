@@ -155,8 +155,9 @@ class SettingsFlowTest {
 
         rowTexts("Lock after") shouldBe listOf("1 minute", "Lock after")
         rowTexts("Version") shouldBe listOf("0.1.0 (1)", "Version")
-        // No Diagnostics screen yet, so no row for it; the pushed screen hides the tab bar.
-        has("Diagnostics") shouldBe false
+        rowTexts("Diagnostics") shouldBe listOf("Diagnostics")
+        (top("Version") > top("Diagnostics")) shouldBe true
+        // The pushed screen hides the tab bar.
         compose.tabCount() shouldBe 0
         stored() shouldBe null
 
