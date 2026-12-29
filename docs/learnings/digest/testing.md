@@ -83,6 +83,7 @@ Part of the digest (`docs/learnings/DIGEST.md` is the index). Each bullet ends w
 - At real Room, "one transaction" means no begin falls **between** the reads (the invalidation tracker begins its own after `withTransaction`); watch the SQL by wrapping the open helper through `PftDatabase.create(openHelperFactory = ...)`. [2026-12-28]
 - To prove composed reads share one outer transaction, give each collaborator its own recording `TransactionRunner` and assert the order. [2026-12-26]
 - A blank-id guard that ends like "unknown id" is only tested by a read count. [2026-12-26]
+- A no-content scan's secret words must not be substrings of the screen's fixed words ("Goa" is in "Goals"); force a real Room read failure by renaming a table and back [2026-12-28]
 
 ## Goldens (Roborazzi)
 - Native graphics only; `roborazzi.test.verify=true` makes `check` verify; record with `./gradlew :app:recordRoborazziDebug` (add `--tests '*FooScreenshotTest'` to record one class). Release and debug unit-test variants must render identically [2026-10-29, 2026-11-14]
@@ -112,3 +113,4 @@ Part of the digest (`docs/learnings/DIGEST.md` is the index). Each bullet ends w
 - To test that an `Error` propagates, call the suspend function directly (`launchState`), not through a ViewModel [2026-12-28]
 - `runner.py` does not read connected-test results: they are under `app/build/outputs/androidTest-results/connected/debug/` [2026-12-28]
 - A sheet-closing test must keep the sheet inside an `if (open)`; a test of an action that drops a sheet at once needs `mainClock.autoAdvance = false` plus one `advanceTimeByFrame`; check touch targets from `touchBoundsInRoot` and density, not `assertTouchHeightIsAtLeast`; a large-text golden proves nothing unless the text wraps; `drawSheetWindow` also captures a `DropdownMenu` [2026-12-19]
+- A `CollapsingHeaderScaffold` header grows with the window, so a tall golden needs height beyond its content [2026-12-28]

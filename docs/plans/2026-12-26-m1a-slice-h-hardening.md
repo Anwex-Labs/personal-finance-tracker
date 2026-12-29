@@ -498,6 +498,15 @@ Its parsing functions have unit tests (`tools/release/test_smoke.py`), run by a 
   - `DiagnosticsMapperTest` (unit): formatting of the sizes and versions, and null versions.
 - **Green:** `ui/diagnostics/{DiagnosticsScreen,DiagnosticsViewModel,DiagnosticsUiState}.kt`; the route `settings/diagnostics`; the Settings row wired; the strings.
 - **Phases:** state and mapper; screen and goldens; docs.
+- **As built (H2c):**
+  - The read's result is `DiagnosticsSnapshot` (it was `DiagnosticsUiState` in H2b). `DiagnosticsUiState` is now `Loading`, `Shown(groups)` or `Failed`, and `DiagnosticsMapper` turns a snapshot into groups of `DiagnosticsValue`s that are put into words when drawn.
+  - The screen reads when it is opened and on Refresh only, not on resume. A newer refresh cancels an older read, and `ensureActive()` stops one that ignored it from publishing.
+  - Encryption reads "SQLCipher <n>", "Encrypted", "Not encrypted" or "Unknown"; the last two warn. Also warnings: app and file schema differ, mismatches above 0, a failed run or failed rules, no screen lock. Blocked dates do not warn.
+  - A run that failed as a whole shows Time, "Failed: The check failed" and Took; its zero counts are left out.
+  - The warning symbol (spoken "Warning") comes before the value on every row, unlike the mockup's Schema row.
+  - The size is labelled "File size (without log)", in MB of 1,000,000 bytes; counts follow the phone's locale.
+  - A failed read shows "Couldn't read diagnostics" and Refresh; nothing about the error is kept or logged.
+  - The value goes under its label from `STACK_FONT_SCALE`; rows are not clickable, one node each, on the standard `ListItem`.
 
 ### Step H3b — Release signing, the guide and the certificate pin. Uses HD11. Parallel with H1..H2
 - **Red (checked by running; output pasted in the PR, since Gradle configuration is not unit-tested here):**

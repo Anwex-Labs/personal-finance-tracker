@@ -1,61 +1,85 @@
 package dev.imagh.pft.app.ui.diagnostics
 
-import dev.imagh.pft.app.data.diagnostics.DiagnosticsCounts
-import dev.imagh.pft.app.recurring.CatchUpRun
-import dev.imagh.pft.app.security.AutoLockTimeout
-import dev.imagh.pft.app.security.Availability
+import androidx.annotation.StringRes
+import java.time.Instant
+
+/** What the diagnostics screen is showing (slice H, plan HD9). */
+sealed interface DiagnosticsUiState {
+    /** The first read is not done yet, so there is nothing to show. */
+    data object Loading : DiagnosticsUiState
+
+    /**
+     * The latest read.
+     *
+     * @property groups the screen's sections, in the order they are drawn.
+     */
+    data class Shown(
+        val groups: List<DiagnosticsGroup>,
+    ) : DiagnosticsUiState
+
+    /** The read failed: say so in fixed words and keep Refresh. It carries nothing about the failure (SEC-5). */
+    data object Failed : DiagnosticsUiState
+}
 
 /**
- * What the diagnostics screen shows (slice H, plan HD9), as [DiagnosticsReads] reads it: **numbers, versions and
- * fixed codes only** (SEC-5). No name, amount, id, path, transaction date or error text has a place here, so nothing
- * on the screen can leak one. Keep it that way when adding a value: the only strings are versions.
+ * One titled section of the screen.
  *
- * @property versionName the app's version name, from the package.
- * @property versionCode the app's version code, from the package.
- * @property buildKind whether this is a release or a debug build.
- * @property schemaVersion the schema version this build expects (`PftDatabase.VERSION`).
- * @property openSchemaVersion the schema version the open database carries; it must equal [schemaVersion].
- * @property encrypted whether the database file is encrypted, from its header: true, false for a plain SQLite file,
- *   or **null when the header could not be read**. Only true may be shown as encrypted.
- * @property cipherVersion SQLCipher's library version as the open database reports it, or null when it reports none.
- *   A version only: it says nothing about the file (see [encrypted]).
- * @property sqliteVersion SQLite's version as the open database reports it.
- * @property databaseBytes the size of `pft.db` itself in bytes, **without its `-wal` file**, so it is not all the
- *   space the data takes (the screen must label it so); 0 if there is no file.
- * @property safetyCopies how many pre-migration copies are kept.
- * @property newestSafetyCopyVersion the newest copy's schema version (0 when that was unknown at the time), or null
- *   with no copy.
- * @property counts the rows of each kind.
- * @property breakdownMismatches live transactions that have no live item, or whose live items do not add up to
- *   their amount; 0 unless something is wrong.
- * @property lastRun the latest recurring check since the app started, or null when none has run.
- * @property lockAfter the "Lock after" choice in force.
- * @property deviceCredential whether the phone can authenticate its user.
+ * @property title the section's heading.
+ * @property rows its rows, in the order they are drawn.
  */
-data class DiagnosticsUiState(
-    val versionName: String,
-    val versionCode: Long,
-    val buildKind: BuildKind,
-    val schemaVersion: Int,
-    val openSchemaVersion: Int,
-    val encrypted: Boolean?,
-    val cipherVersion: String?,
-    val sqliteVersion: String,
-    val databaseBytes: Long,
-    val safetyCopies: Int,
-    val newestSafetyCopyVersion: Int?,
-    val counts: DiagnosticsCounts,
-    val breakdownMismatches: Int,
-    val lastRun: CatchUpRun?,
-    val lockAfter: AutoLockTimeout,
-    val deviceCredential: Availability,
+data class DiagnosticsGroup(
+    @param:StringRes val title: Int,
+    val rows: List<DiagnosticsRow>,
 )
 
-/** Which build of the app is running. */
-enum class BuildKind {
-    /** A release build. */
-    RELEASE,
+/**
+ * One label and its value.
+ *
+ * @property label what the value is.
+ * @property value the value, put into words by [text].
+ * @property warning true when the value says something is wrong; the screen must mark it with more than colour.
+ */
+data class DiagnosticsRow(
+    @param:StringRes val label: Int,
+    val value: DiagnosticsValue,
+    val warning: Boolean = false,
+)
 
-    /** A debuggable build. */
-    DEBUG,
+/**
+ * A value before it is put into words, so that nothing here needs the phone's resources or locale. **Numbers,
+ * versions, times of the app's own checks and fixed words only** (SEC-5).
+ */
+sealed interface DiagnosticsValue {
+    /** A version, shown as it is. Never use it for anything a user typed. */
+    data class Version(
+        val version: String,
+    ) : DiagnosticsValue
+
+    /**
+     * Fixed words from the app's strings.
+     *
+     * @property id the string.
+     * @property first what its first placeholder takes: a number, or another value, which is put into words first.
+     * @property second what its second placeholder takes; no string here has more than two.
+     */
+    data class Words(
+        @param:StringRes val id: Int,
+        val first: Any? = null,
+        val second: Any? = null,
+    ) : DiagnosticsValue
+
+    /** A count, written with the locale's digit grouping. */
+    data class Count(
+        val count: Int,
+    ) : DiagnosticsValue
+
+    /** A file size, written in megabytes of a million bytes with one decimal. */
+    data class Megabytes(
+        val bytes: Long,
+    ) : DiagnosticsValue
+
+    /** When something the app did happened, written as a time of day. */
+    data class TimeOfDay(
+        val at: Instant,
+    ) : DiagnosticsValue
 }

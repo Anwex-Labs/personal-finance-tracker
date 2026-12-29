@@ -27,6 +27,7 @@ Part of the digest (`docs/learnings/DIGEST.md` is the index). Each bullet ends w
 - Regenerating `app/gradle.lockfile` after a dependency declaration: `./gradlew :app:resolveAndLockAll --write-locks --dependency-verification=lenient`; it also drops two junit lines from `buildscript-gradle.lockfile`, restore that file with `git checkout` [2026-12-08]
 - `LocalDate.EPOCH` is API 34 and fails lint at minSdk 33: use `LocalDate.ofEpochDay(0)`. [2026-12-26]
 - Resource files take no manifest placeholders: a static shortcut's `targetPackage` repeats the `applicationId` literally (`res/xml/shortcuts.xml`), so a variant with an id suffix needs its own copy [2026-12-28]
+- detekt `SpreadOperator` rules out `getString(id, *args)`: pass a fixed number of arguments (a string ignores those it has no placeholder for) [2026-12-28]
 
 ## APK size and release shrink
 - R8 minify and resource shrinking are on for release; `:app:verifyReleaseShrink` (in `check`) fails if `MainActivity` is unmapped or a `mustBeRemoved` class survives. A slice that adds preview/sample code adds its compiled class prefix to `mustBeRemoved` (from `app/build/tmp/kotlin-classes/release`); keep rules only for what R8 reports broken, with a comment [2026-10-30]

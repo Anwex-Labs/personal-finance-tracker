@@ -103,6 +103,8 @@ import java.time.Clock
  *
  * - **More to Settings** is a push (see [settingsRoutes]) of the same shape.
  *
+ * - **Settings to Diagnostics** is a push (see [settingsRoutes]) of the same shape; Back returns to Settings.
+ *
  * - **Transactions to search** is a push (see [transactionsTabRoot], [searchRoute]) from the tab's Search action; the
  *   bar is hidden on it. A result's row tap pushes the detail, Back from the detail returns to the search with its
  *   text and results, and Back again to the Transactions tab. A delete from the detail pops back here with Undo.
@@ -113,12 +115,13 @@ import java.time.Clock
  *
  * @param services the open object graph the screens' ViewModels are built over.
  * @param hasIdentity whether setup has already happened (from `LaunchState.Ready`).
- * @param lock the process's app lock (from `LaunchState.Ready`): Settings hands it a saved "Lock after" choice.
+ * @param lock the process's app lock (from `LaunchState.Ready`): Settings hands it a saved "Lock after" choice, and
+ *   the diagnostics screen asks it for that choice and whether the phone can authenticate.
  * @param navController the controller; tests pass their own to drive a tab switch the bar does not
  *   offer (from a form, where the bar is hidden).
  * @param clock gives the clock for each read of the Transactions tab: its instant is "now" and its zone is the
  *   user's. Production asks the system for both every time, so a device zone change shows on the next read;
- *   a test passes a fixed one.
+ *   a test passes a fixed one. The diagnostics screen writes the last check's time in its zone.
  * @param catchUpRuns the foreground catch-up's run counter (`ForegroundCatchUp.runs`), which the Recurring list and
  *   Home reload on. The default never ticks, for a host with no trigger (a test that calls `catchUp` itself and ticks
  *   its own counter passes one).
@@ -236,7 +239,7 @@ private fun PftNavGraph(
             recurringRoutes(navController, services, clock, catchUpRuns)
             loanRoutes(navController, services, clock)
             goalRoutes(navController, services, clock)
-            settingsRoutes(navController, services, app.lock)
+            settingsRoutes(navController, services, app.lock, app.lastRun, clock)
         }
     }
 }

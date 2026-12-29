@@ -89,6 +89,12 @@ object Routes {
      */
     const val SETTINGS = "settings"
 
+    /**
+     * The diagnostics screen (slice H2c, plan HD9), opened from Settings. A direct child of [MAIN], so the tab bar
+     * stays hidden on it and Back returns to Settings. It takes no argument.
+     */
+    const val DIAGNOSTICS = "settings/diagnostics"
+
     /** The argument name of an entity's id in the edit routes. */
     const val ARG_ID = "id"
 

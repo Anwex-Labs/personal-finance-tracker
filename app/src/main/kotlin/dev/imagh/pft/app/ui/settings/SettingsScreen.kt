@@ -54,8 +54,8 @@ private val CHEVRON_SIZE = 24.dp
 /** The "Lock after" choices as the sheet lists them: the shortest time first. */
 private val LOCK_CHOICES = AutoLockTimeout.entries.sortedBy { it.millis }
 
-/** The words for one "Lock after" choice. */
-private fun lockLabelRes(option: AutoLockTimeout): Int =
+/** The words for one "Lock after" choice, on Settings and on Diagnostics. */
+internal fun lockLabelRes(option: AutoLockTimeout): Int =
     when (option) {
         AutoLockTimeout.IMMEDIATELY -> R.string.settings_lock_immediately
         AutoLockTimeout.S30 -> R.string.settings_lock_30_seconds

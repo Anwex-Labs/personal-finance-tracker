@@ -69,6 +69,7 @@ Part of the digest (`docs/learnings/DIGEST.md` is the index). Each bullet ends w
 
 ## ViewModel writes
 - A ViewModel that writes and then updates process-scoped state (a setting, then `AppLock`) does both in one `NonCancellable` block; `SettingsService.set` skips only an equal stored value, so "choosing the default on an unset key writes nothing" is the caller's check [2026-12-27]
+- A read that ignores cancellation can finish after a newer one: `ensureActive()` before publishing its result, tested with a `NonCancellable` gate [2026-12-28]
 
 ## Logging and privacy
 - `AppLock` is the process-lifecycle observer and the only trigger of `ForegroundCatchUp`: nothing is written while the app is locked, and a new background writer must be gated the same way (M1b's receiver is the planned exception) [2026-12-27]

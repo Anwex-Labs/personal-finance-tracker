@@ -840,6 +840,62 @@
     <string name="settings_version">Version</string>
     <string name="settings_version_value">%1$s (%2$d)</string>
 
+    <!-- Diagnostics (slice H2c): group titles, row labels and fixed values. "Version" and "Lock after" reuse the
+         Settings words. -->
+    <string name="diagnostics_group_app">App</string>
+    <string name="diagnostics_group_database">Database</string>
+    <string name="diagnostics_group_records">Records</string>
+    <string name="diagnostics_group_integrity">Integrity</string>
+    <string name="diagnostics_group_recurring">Last recurring check</string>
+    <string name="diagnostics_group_lock">Lock</string>
+    <string name="diagnostics_build">Build</string>
+    <string name="diagnostics_build_release">release</string>
+    <string name="diagnostics_build_debug">debug</string>
+    <string name="diagnostics_schema">Schema</string>
+    <string name="diagnostics_schema_value">%1$d (app) · %2$d (file)</string>
+    <string name="diagnostics_encryption">Encryption</string>
+    <string name="diagnostics_sqlcipher">SQLCipher %1$s</string>
+    <string name="diagnostics_encrypted">Encrypted</string>
+    <string name="diagnostics_not_encrypted">Not encrypted</string>
+    <string name="diagnostics_unknown">Unknown</string>
+    <string name="diagnostics_sqlite">SQLite</string>
+    <string name="diagnostics_file_size">File size (without log)</string>
+    <string name="diagnostics_megabytes">%1$s MB</string>
+    <string name="diagnostics_safety_copies">Safety copies</string>
+    <string name="diagnostics_safety_copies_newest">%1$s · newest schema %2$d</string>
+    <string name="diagnostics_safety_copies_newest_unknown">%1$s · newest schema unknown</string>
+    <string name="diagnostics_accounts">Accounts</string>
+    <string name="diagnostics_categories">Categories</string>
+    <string name="diagnostics_tags">Tags</string>
+    <string name="diagnostics_transactions">Transactions</string>
+    <string name="diagnostics_deleted_transactions">Deleted transactions</string>
+    <string name="diagnostics_transaction_lines">Transaction lines</string>
+    <string name="diagnostics_budgets">Budgets</string>
+    <string name="diagnostics_recurring_rules">Recurring rules</string>
+    <string name="diagnostics_recurring_dates">Recurring dates</string>
+    <string name="diagnostics_loans">Loans</string>
+    <string name="diagnostics_goals">Goals</string>
+    <string name="diagnostics_audit_entries">Audit entries</string>
+    <string name="diagnostics_users">Users</string>
+    <string name="diagnostics_devices">Devices</string>
+    <string name="diagnostics_mismatches">Breakdown mismatches</string>
+    <string name="diagnostics_time">Time</string>
+    <string name="diagnostics_not_run">Not run since the app started</string>
+    <string name="diagnostics_added">Added</string>
+    <string name="diagnostics_waiting">Waiting</string>
+    <string name="diagnostics_blocked">Blocked</string>
+    <string name="diagnostics_failed">Failed</string>
+    <string name="diagnostics_check_failed">The check failed</string>
+    <string name="diagnostics_took">Took</string>
+    <string name="diagnostics_milliseconds">%1$s ms</string>
+    <string name="diagnostics_screen_lock">Screen lock</string>
+    <string name="diagnostics_screen_lock_set">Set up</string>
+    <string name="diagnostics_screen_lock_not_set">Not set up</string>
+    <!-- What a screen reader says for the warning symbol beside a value that says something is wrong. -->
+    <string name="diagnostics_warning">Warning</string>
+    <string name="diagnostics_refresh">Refresh</string>
+    <string name="diagnostics_read_failed">Couldn\'t read diagnostics</string>
+
     <!-- Quick add (slice H1d): adding a transaction without unlocking. The title is also the activity's label, the shortcut's
          label and the lock screen's button. -->
     <string name="quick_add_title">Add transaction</string>

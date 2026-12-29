@@ -46,10 +46,10 @@ class DiagnosticsReads(
     /**
      * Everything the screen shows, as it is now. A database that cannot be read throws, as any read does.
      */
-    suspend fun read(): DiagnosticsUiState {
+    suspend fun read(): DiagnosticsSnapshot {
         val stored = services.runner.inTransaction { readDatabase() }
         val app = withContext(io) { readApp() }
-        return DiagnosticsUiState(
+        return DiagnosticsSnapshot(
             versionName = app.versionName,
             versionCode = app.versionCode,
             buildKind = app.buildKind,

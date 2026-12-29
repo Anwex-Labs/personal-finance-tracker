@@ -1365,3 +1365,9 @@ each entry short: what we learned, why it matters, and how to apply it next time
 - **Decisions beyond the plan:** under "As built (H2b)" in the slice H plan.
 - **Pre-existing flake, not from this PR, not fixed:** `TagsFlowTest` can fail with `CalledFromWrongThreadException` because `LaunchViewModel` publishes its state from an IO thread (`mutableState.value = launchState(container)` inside `launch(io)`).
 - **Counts:** `check` green with 10495 tests; `EncryptedDatabaseTest` 18 of 18 on `pft35`; no golden, schema or dependency change.
+
+### 2026-12-28 — PFT-H2c: the Diagnostics screen
+- **Learning:** (1) A no-content scan's secret words must not be substrings of the screen's own fixed words ("Goa" is in "Goals"). (2) A read that ignores cancellation can finish after a newer one and replace its answer: call `ensureActive()` before publishing, and test it with a `NonCancellable` gate. (3) detekt's `SpreadOperator` rules out `getString(id, *args)`; a string ignores a placeholder argument it does not have, so passing a fixed two serves none, one or two. (4) The collapsing header grows with the window, so a tall golden needs extra height. (5) A real Room read failure can be forced by renaming a table and renaming it back.
+- **Why:** (1) fails a clean screen; (2) shows stale figures, or a failure over a good read.
+- **How to apply:** see the digest (`testing.md`, `data-and-core.md`, `build.md`).
+- **Decisions beyond the plan:** under "As built (H2c)" in the slice H plan.
