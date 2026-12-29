@@ -80,6 +80,7 @@ Part of the digest (`docs/learnings/DIGEST.md` is the index). Each bullet ends w
 - "One transaction per read, with every read inside it": give the class a logging runner and logging repositories and assert the exact sequence, e.g. open, goals, linked, linked, close; it kills the `inTransaction` to `run` mutant (`GoalOverviewTest`) [2026-12-25]
 - A double-tap test must change the name between the taps, or core's `DuplicateName` hides a missing `saving` guard; a guard reachable only through a state change that already clears the state is untestable, so delete it [2026-12-25]
 - An "Undo ends on leaving" test must push a screen over the list: popping makes a fresh entry, so it cannot fail. [2026-12-26]
+- At real Room, "one transaction" means no begin falls **between** the reads (the invalidation tracker begins its own after `withTransaction`); watch the SQL by wrapping the open helper through `PftDatabase.create(openHelperFactory = ...)`. [2026-12-28]
 - To prove composed reads share one outer transaction, give each collaborator its own recording `TransactionRunner` and assert the order. [2026-12-26]
 - A blank-id guard that ends like "unknown id" is only tested by a read count. [2026-12-26]
 

@@ -86,7 +86,7 @@
 | 3 | M1a H1: `AppLockPolicy` plus `LockGate` plus authenticator | a separate policy class would have one caller | one `AppLock` (state and rules, a lifecycle observer like `ForegroundCatchUp`), `LockGate` and `DeviceAuthenticator` (HD2, HD3) |
 | 4 | M1a H1 / slice E note: "catch-up runs only after unlock" | `ForegroundCatchUp` is itself the process observer (`:48`, `:68`) and is attached at open (`AppContainer.kt:66-67`) | `AppLock` becomes the observer and starts catch-up when the app is foreground **and** unlocked (HD5) |
 | 5 | M1a H2: "last catch-up time" | nothing stores it | the last run since the process started, held in memory; persistent counters are P-1 (HD10) |
-| 6 | M1a H2: "DB encryption = on" | a constant would prove nothing | read `PRAGMA cipher_version` from the open database; a plain database would show "Not encrypted" (HD10) |
+| 6 | M1a H2: "DB encryption = on" | a constant would prove nothing | read the database file's first 16 bytes; SQLite's plain header shows "Not encrypted" (HD10, amended 2026-12-28) |
 | 7 | M1a H3 Red: "`assembleRelease` without the signing env fails" | `check` builds `assembleRelease` through `verifyReleaseShrink` (`:151`, `:259`), so that would break every check run without the key | signing on request (`-Ppft.signRelease=true`), failing closed; a plain `assembleRelease` stays unsigned, so it cannot be installed (HD11) |
 | 8 | M1a H3: `ReleaseSmokeTest`, instrumented on the release build | instrumenting a minified build needs `testBuildType = "release"` for every instrumented test, plus test keep rules | a scripted smoke (`tools/release/smoke.py`) with unit-tested parsers, run on `pft35` (HD12) |
 | 9 | M1a H3: narrow `-keep class net.zetetic.database.** { *; }` | a JNI break shows only at runtime, the gain is a few KB, and nothing measured a need | keep the rule and measure what it costs; narrowing is P-3 if wanted (HD13, §12 Q8) |
@@ -169,7 +169,7 @@ Direction is unchanged: `app → core`.
 - **App:** version name and code (`PackageManager`), and the build type ("release" or "debug").
 - **Database:**
   - Schema version: `PftDatabase.VERSION` and the open database's version, which must agree.
-  - Encryption: `PRAGMA cipher_version`, or "Not encrypted" when it is null.
+  - Encryption: from the database file's header (HD10, amended 2026-12-28), with SQLCipher's version (`PRAGMA cipher_version`) beside it.
   - SQLite version: `sqlite_version()`, so the CVE question is visible on the phone.
   - File size in MB.
   - Safety copies: how many pre-migration copies exist, and the newest one's schema version.
@@ -181,6 +181,7 @@ Direction is unchanged: `app → core`.
 
 **HD10 — Diagnostics: how it reads.** `DiagnosticsDao.counts(): DiagnosticsCounts` is **one** `@Query` returning one row of scalar sub-selects (`SELECT (SELECT COUNT(*) FROM account WHERE deleted_at IS NULL) AS accounts, ...`), with constant SQL and no arguments.
 - The versions: `sqlite_version()` through `@Query`. `PRAGMA cipher_version` through Room's `@Query` if Room accepts it; otherwise a **constant** string on `openHelper.readableDatabase.query(...)` (no input, so no injection surface; `@RawQuery` stays banned). The step records which one was used.
+- **Amendment, 2026-12-28 (owner).** `PRAGMA cipher_version` names the SQLCipher library, not whether the file is encrypted: SQLCipher answers it on a plaintext file too. "Encrypted" is decided from the file's first 16 bytes: `SQLite format 3\0` means not encrypted, any other 16 bytes mean encrypted, and a missing, short or unreadable file is unknown and never shown as encrypted. `cipher_version` is kept as a version string only. This replaces the Step H2b Red line that derives "Not encrypted" from a null cipher version. H2b used the constant query on `openHelper.readableDatabase` (Room's `@Query` takes no `PRAGMA`).
 - The mismatch count reuses `TransactionLineDao.breakdownMismatchCount()`.
 - `ForegroundCatchUp` gains `lastRun: StateFlow<CatchUpRun?>` (time, the four counts and the duration, set after each run, including a failed one with `failed = true`). It reaches the screen through `AppStart.Ready` → `LaunchState.Ready` → `PftNavHost`, as `catchUpRuns` does.
 - `DiagnosticsReads(services, database, context, lock, lastRun)` assembles `DiagnosticsUiState` in one `runner.inTransaction` for the database parts. Nothing is written.
@@ -476,6 +477,15 @@ Its parsing functions have unit tests (`tools/release/test_smoke.py`), run by a 
 - **Instrumented (on `pft35`):** `EncryptedDatabaseTest` gains a case where the diagnostics cipher query is non-null on the real file.
 - **Green:** `data/diagnostics/{DiagnosticsDao,DiagnosticsCounts}.kt` (registered on `PftDatabase`); `ForegroundCatchUp.lastRun` and `CatchUpRun`; `AppStart.Ready` / `LaunchState.Ready` / `PftNavHost` carry `lastRun`; `ui/diagnostics/DiagnosticsReads.kt`.
 - **Refactor:** none.
+- **As built (H2b):**
+  - `counts()` is one constant query with `sqliteVersion()` beside it on `DiagnosticsDao`; `cipherVersion()` is a top-level function with a constant `PRAGMA` on `openHelper`, because Room's `@Query` takes none. No schema change.
+  - An item and a recurring date count only when both the row and its parent are live (deleting a parent leaves them).
+  - "Encrypted" is read from the file's header (`data/diagnostics/FileEncryption.kt`, HD10 amended 2026-12-28), null when unreadable. This replaces the Red line above that derives "Not encrypted" from a null cipher version.
+  - The size is `pft.db` without its `-wal`. Safety copies count complete `.db` files (`PreMigrationBackup.versionsIn`, also what pruning uses), version 0 ("unknown") included.
+  - `lastRun` is held in memory, set for completed and failed runs, not for dropped, cancelled or before-setup starts; `CatchUpRun.at` is null only when the clock failed. It is carried `AppStart.Ready` to `LaunchState.Ready` to `PftNavHost`, and nothing reads it until H2c.
+  - `DiagnosticsReads.read()` reads the database parts in one transaction, the package and files on an `io` dispatcher, and the lock values and `lastRun` on the caller's (main) thread; it throws if the database cannot be read. `AppLock` gained `lockAfter` and `currentAvailability()` for it.
+  - Device (`pft35`, `EncryptedDatabaseTest`, 18 passed): the real file reads encrypted with a 4.x cipher version, and a plaintext file opened through SQLCipher has a cipher version and reads not encrypted.
+  - For H2c: show `encrypted == null` as unknown, label the size "without the log", and publish state on Main.
 
 ### Step H2c — The Diagnostics screen. Uses HD9; SEC-5
 - **Red:**
@@ -698,7 +708,7 @@ There are no `core/*/README.md` changes (core is untouched) and no data-model or
    - rotate while locked and while unlocked: no change of state;
    - remove the PIN (`locksettings clear --old 1111`), come back: "Set a screen lock". Set it again: the prompt;
    - change the device date a day ahead while backgrounded with 5 minutes set and return within 5 minutes: no lock (monotonic);
-   - More → Settings → Diagnostics: v11, "Not encrypted" never shows (SQLCipher version shown), counts plausible, mismatch 0, the last recurring check shown; no name or amount visible;
+   - More → Settings → Diagnostics: v11, encryption reads encrypted from the file's header, never "Not encrypted" or unknown (check this value: a SQLCipher version beside it proves nothing about the file, HD10), counts plausible, mismatch 0, the last recurring check shown; no name or amount visible;
    - force a launch failure on a throwaway emulator profile (a debug build with a corrupted header on a copy): `DATABASE_UNOPENABLE` with no path.
 4. **H3b/H3c:** the five signing cases; the smoke script passes on a debug-key-signed release APK; sizes recorded.
 5. **H3d:** 50k seeded, measured on the minified build, numbers recorded.
