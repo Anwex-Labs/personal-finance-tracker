@@ -35,8 +35,8 @@ choice; tap it and pick **Immediately**, **30 seconds**, **1 minute** (the defau
 - If it cannot be saved, the old choice stays in force and the screen says "Couldn't save. Try again."
 - If the stored value is ever not one of the five, the app treats it as Immediately, the strictest.
 
-The About section of the same screen shows the app's version, "0.1.0 (1)". A Diagnostics row joins it with the
-diagnostics screen (PFT-H2c).
+The About section of the same screen shows the app's version, "0.1.0 (1)", and **Diagnostics**, which opens the
+[diagnostics screen](diagnostics.md).
 
 ## Unlocking
 

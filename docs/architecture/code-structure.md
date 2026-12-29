@@ -102,7 +102,7 @@ app/                    # thin Android layer (Compose, Room/SQLCipher impls, Key
     ui/lock/                             # H1b: LockGate (composes the app only while unlocked), LockScreen, LockTexts
     ui/quickadd/                         # H1d: QuickAddRoot (the transaction form without unlocking), QuickAddBlockedScreen
     ui/settings/                         # H1c: SettingsViewModel (+ SettingsUiState), SettingsScreen (+ SettingsRoute, the "Lock after" sheet); pushed from More
-    ui/diagnostics/                      # PFT-H2b: DiagnosticsReads + DiagnosticsUiState (BuildKind); the screen is PFT-H2c
+    ui/diagnostics/                      # PFT-H2b: DiagnosticsReads; H2c: DiagnosticsSnapshot (BuildKind), DiagnosticsUiState, DiagnosticsMapper, DiagnosticsViewModel, DiagnosticsScreen (+ DiagnosticsRoute); pushed from Settings
     ui/startup/                          # DataUnavailableScreen (the fail-closed screen: key unavailable, identity corrupt, failed start), DataUnavailableCause, StartFailure (H2a)
     PftApplication, MainActivity, QuickAddActivity   # PftApplication.container is the AppContainer; MainActivity sets FLAG_SECURE, then shows PftRoot; QuickAddActivity (H1d) locks, then shows QuickAddRoot
   src/main/res/values{,-night}/          # window theme + colours (day/night; no light flash on a dark launch)
