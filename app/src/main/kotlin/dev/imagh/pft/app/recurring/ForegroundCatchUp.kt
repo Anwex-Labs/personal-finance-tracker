@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
 import java.util.concurrent.CancellationException
 import kotlin.time.TimeSource
@@ -44,15 +45,18 @@ import kotlin.time.toJavaDuration
  *   process and not to a screen. A test passes a scope it joins before closing the database.
  * @param clock the clock to read today and the zone from, the same provider the navigation host defaults to; a
  *   function so a test can move it past midnight between starts.
+ * @param timeSource what a run's duration is measured with; a test passes one it moves itself.
  */
 class ForegroundCatchUp(
     private val catchUp: RecurringCatchUp,
     private val identity: IdentityService,
     private val scope: CoroutineScope,
     private val clock: () -> Clock = { Clock.systemDefaultZone() },
+    private val timeSource: TimeSource = TimeSource.Monotonic,
 ) {
     private val inFlight = Mutex()
     private val ticks = MutableStateFlow(0)
+    private val latest = MutableStateFlow<CatchUpRun?>(null)
 
     /**
      * How many runs have written something (a transaction, a waiting date or a blocked date) since the process
@@ -60,6 +64,13 @@ class ForegroundCatchUp(
      * (every date already had a row, or only failed) does not tick it.
      */
     val runs: StateFlow<Int> = ticks.asStateFlow()
+
+    /**
+     * How the latest run since the process started ended, for the diagnostics screen; null until one has run. It is
+     * set after every run, a failed one included. A start before setup, one dropped because a run was in flight and a
+     * cancelled run are not runs that ended, so they leave it as it was. Held in memory only.
+     */
+    val lastRun: StateFlow<CatchUpRun?> = latest.asStateFlow()
 
     /**
      * Starts a run on [scope] unless one is in flight (then it does nothing at all). Does not block the caller. The
@@ -77,13 +88,16 @@ class ForegroundCatchUp(
     }
 
     private suspend fun run() {
+        var started = timeSource.markNow()
         try {
             if (identity.currentIdentity() == null) return
             val now = clock()
-            val started = TimeSource.Monotonic.markNow()
+            // A run that gets this far is timed over the catch-up alone; one that failed sooner, from its start.
+            started = timeSource.markNow()
             val result = catchUp.catchUp(LocalDate.now(now), now.zone)
             val took = started.elapsedNow().toJavaDuration()
             SafeLog.event(result.toEvent(took))
+            latest.value = result.toRun(now.instant(), took)
             if (result.wroteAnything()) ticks.update { it + 1 }
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -91,8 +105,26 @@ class ForegroundCatchUp(
             // Any other failure outside core's per-rule boundary: a fixed line (no message, no class), no retry
             // loop; the next start tries again. An Error is not an Exception, so it still propagates.
             SafeLog.event(LogEvent.RecurringCatchUpFailed)
+            val took = started.elapsedNow().toJavaDuration()
+            latest.value = CatchUpRun(timeOfFailure(), 0, 0, 0, 0, took, failed = true)
         }
     }
+
+    /**
+     * When a run failed, or null when the clock cannot say: the clock may be what failed, and nothing may be thrown
+     * out of the failure's own handling (the container's scope has no handler, so that would crash the app).
+     */
+    private fun timeOfFailure(): Instant? =
+        try {
+            clock().instant()
+        } catch (_: Exception) {
+            null
+        }
+
+    private fun CatchUpResult.toRun(
+        at: Instant,
+        took: java.time.Duration,
+    ) = CatchUpRun(at, created, pending, blocked, failedRules, took)
 
     private fun CatchUpResult.wroteAnything() = created + pending + blocked > 0
 

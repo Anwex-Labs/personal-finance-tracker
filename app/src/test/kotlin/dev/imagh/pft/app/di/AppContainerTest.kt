@@ -489,6 +489,7 @@ class AppContainerTest {
             io.settle()
             lock.state.value shouldBe LockState.Locked()
             rows() shouldBe emptyList()
+            start.lastRun.value shouldBe null
 
             lock.beginAuth() shouldBe true
             lock.authSucceeded()
@@ -496,6 +497,8 @@ class AppContainerTest {
 
             rows() shouldBe listOf(today to OccurrenceState.PENDING)
             start.catchUpRuns.value shouldBe 1
+            start.lastRun.value
+                ?.pending shouldBe 1
         }
 
     @Test

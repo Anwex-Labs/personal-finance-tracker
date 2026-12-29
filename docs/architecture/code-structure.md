@@ -50,14 +50,15 @@ app/                    # thin Android layer (Compose, Room/SQLCipher impls, Key
       loan/                                    # F2 (v9): LoanEntity, LoanDao, LoanMapper (fails closed, names the column), RoomLoanRepository (+ allLive); v9 also adds loan_id and neutralised_by_loan_id to ledger_transaction and loan_id to recurring_rule (nullable FKs to loan, indexed, added by ALTER TABLE)
       goal/                                    # G2 (v11): GoalEntity, GoalDao, GoalMapper (fails closed, names the column), RoomGoalRepository (+ allLive); v11 also adds goal_id to ledger_transaction (nullable FK to goal, indexed, added by ALTER TABLE)
       DatabaseFactory, PreMigrationBackup      # A4b: opens pft.db through SQLCipher (key first, backup, eager open); the pre-migration copy
+      diagnostics/                             # PFT-H2b: DiagnosticsDao + DiagnosticsCounts (one constant query, no schema), cipherVersion(), isEncryptedDatabaseFile (the file's header); reads only
       DatabaseStartup                          # how opening ended: Ready(db) or KeyUnavailable(reason)
     security/                            # A4b: DbKeyManager (wrapped SQLCipher key, fail closed), DbKeyUnavailable, KekSource +
                                          # AndroidKeystoreKek (the Keystore KEK), WrappedKeyFormat (66-byte file, format v1);
                                          # H1a: AppLock (the lock rules, a process-lifecycle observer), LockState,
                                          # AutoLockTimeout ("Lock after"), DeviceAuthenticator (+ Availability, AuthResult); H1b: PlatformDeviceAuthenticator
     log/                                 # A5a: SafeLog (the only logger) + LogEvent (typed, cannot hold text)
-    recurring/                           # E4a: ForegroundCatchUp (runs core's RecurringCatchUp on start(), which only the app lock calls; single-flight, only with an identity; exposes runs: StateFlow<Int>)
-    di/                                  # A5b: AppContainer (opens the database once, off the main thread; open(): AppStart; H1b: builds the AppLock and attaches it through attachLock), AppStart (Ready(services, catchUpRuns, lock) | KeyUnavailable),
+    recurring/                           # E4a: ForegroundCatchUp (runs core's RecurringCatchUp on start(), which only the app lock calls; single-flight, only with an identity; exposes runs: StateFlow<Int>; PFT-H2b: lastRun: StateFlow<CatchUpRun?>, in memory)
+    di/                                  # A5b: AppContainer (opens the database once, off the main thread; open(): AppStart; H1b: builds the AppLock and attaches it through attachLock), AppStart (Ready(services, catchUpRuns, lastRun, lock) | KeyUnavailable),
                                          # AppServices (the production object graph over an open PftDatabase; RoomTestKit builds the same class)
     ui/                                  # LaunchViewModel (+ LaunchState), PftRoot (the root composable)
     ui/setup/                            # A5e: SetupViewModel (+ SetupUiState), SetupScreen (stateless), SetupRoute (the only ViewModel touch point)
@@ -101,6 +102,7 @@ app/                    # thin Android layer (Compose, Room/SQLCipher impls, Key
     ui/lock/                             # H1b: LockGate (composes the app only while unlocked), LockScreen, LockTexts
     ui/quickadd/                         # H1d: QuickAddRoot (the transaction form without unlocking), QuickAddBlockedScreen
     ui/settings/                         # H1c: SettingsViewModel (+ SettingsUiState), SettingsScreen (+ SettingsRoute, the "Lock after" sheet); pushed from More
+    ui/diagnostics/                      # PFT-H2b: DiagnosticsReads + DiagnosticsUiState (BuildKind); the screen is PFT-H2c
     ui/startup/                          # DataUnavailableScreen (the fail-closed screen: key unavailable, identity corrupt, failed start), DataUnavailableCause, StartFailure (H2a)
     PftApplication, MainActivity, QuickAddActivity   # PftApplication.container is the AppContainer; MainActivity sets FLAG_SECURE, then shows PftRoot; QuickAddActivity (H1d) locks, then shows QuickAddRoot
   src/main/res/values{,-night}/          # window theme + colours (day/night; no light flash on a dark launch)

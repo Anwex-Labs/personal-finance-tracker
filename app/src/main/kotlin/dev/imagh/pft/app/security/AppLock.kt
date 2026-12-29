@@ -71,6 +71,12 @@ class AppLock(
     /** What the lock says now; the gate composes the app's content only while it is [LockState.Unlocked]. */
     val state: StateFlow<LockState> = current.asStateFlow()
 
+    /** The "Lock after" choice in force, as [setTimeout] last left it. */
+    val lockAfter: AutoLockTimeout get() = timeout
+
+    /** Whether the phone can authenticate now: the same question the lock asks before a prompt. */
+    fun currentAvailability(): Availability = availability()
+
     /** Uses [option] from the next return on. Call it only once the choice has been saved. */
     fun setTimeout(option: AutoLockTimeout) {
         timeout = option

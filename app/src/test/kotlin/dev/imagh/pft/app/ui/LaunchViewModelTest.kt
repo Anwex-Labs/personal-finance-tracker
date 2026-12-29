@@ -71,6 +71,8 @@ class LaunchViewModelTest {
 
     private suspend fun AppContainer.runs() = (open() as AppStart.Ready).catchUpRuns
 
+    private suspend fun AppContainer.lastRun() = (open() as AppStart.Ready).lastRun
+
     private suspend fun AppContainer.lock() = (open() as AppStart.Ready).lock
 
     /** A container whose open counts [entered] down and then waits for [gate]. */
@@ -128,7 +130,7 @@ class LaunchViewModelTest {
             val vm = launch(container)
 
             vm.settled() shouldBe
-                LaunchState.Ready(container.services(), false, container.runs(), container.lock())
+                LaunchState.Ready(container.services(), false, container.runs(), container.lastRun(), container.lock())
         }
 
     @Test
@@ -140,12 +142,13 @@ class LaunchViewModelTest {
 
             val state = vm.settled()
 
-            state shouldBe LaunchState.Ready(container.services(), true, container.runs(), container.lock())
+            state shouldBe
+                LaunchState.Ready(container.services(), true, container.runs(), container.lastRun(), container.lock())
             (state as LaunchState.Ready).services shouldBeSameInstanceAs container.services()
         }
 
     @Test
-    fun `Ready carries the run counter the container opened with, for the screens to reload on`() =
+    fun `Ready carries the run counter and the latest run the container opened with`() =
         runSuspending {
             val container = readyContainer()
             val vm = launch(container)
@@ -153,6 +156,7 @@ class LaunchViewModelTest {
             val state = vm.settled() as LaunchState.Ready
 
             state.catchUpRuns shouldBeSameInstanceAs container.runs()
+            state.lastRun shouldBeSameInstanceAs container.lastRun()
         }
 
     @Test
