@@ -6,9 +6,9 @@ import dev.imagh.pft.app.security.AutoLockTimeout
 import dev.imagh.pft.app.security.Availability
 
 /**
- * What the diagnostics screen shows (slice H, plan HD9), as [DiagnosticsReads] reads it: **numbers, versions and
- * fixed codes only** (SEC-5). No name, amount, id, path, transaction date or error text has a place here, so nothing
- * on the screen can leak one. Keep it that way when adding a value: the only strings are versions.
+ * One read of what the diagnostics screen shows (slice H, plan HD9), as [DiagnosticsReads] reads it: **numbers,
+ * versions and fixed codes only** (SEC-5). No name, amount, id, path, transaction date or error text has a place here,
+ * so nothing on the screen can leak one. Keep it that way when adding a value: the only strings are versions.
  *
  * @property versionName the app's version name, from the package.
  * @property versionCode the app's version code, from the package.
@@ -32,7 +32,7 @@ import dev.imagh.pft.app.security.Availability
  * @property lockAfter the "Lock after" choice in force.
  * @property deviceCredential whether the phone can authenticate its user.
  */
-data class DiagnosticsUiState(
+data class DiagnosticsSnapshot(
     val versionName: String,
     val versionCode: Long,
     val buildKind: BuildKind,
