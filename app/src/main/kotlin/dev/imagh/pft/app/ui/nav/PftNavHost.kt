@@ -25,12 +25,14 @@ import androidx.navigation.compose.rememberNavController
 import dev.imagh.pft.app.DevHeaderActions
 import dev.imagh.pft.app.devRoutes
 import dev.imagh.pft.app.di.AppServices
+import dev.imagh.pft.app.recurring.CatchUpRun
 import dev.imagh.pft.app.security.AppLock
 import dev.imagh.pft.app.ui.common.LocalTabBarClearance
 import dev.imagh.pft.app.ui.common.NEVER_TICKS
 import dev.imagh.pft.app.ui.more.MoreRoute
 import dev.imagh.pft.app.ui.setup.SetupRoute
 import dev.imagh.pft.app.ui.theme.PftMotion
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.time.Clock
 
@@ -120,6 +122,8 @@ import java.time.Clock
  * @param catchUpRuns the foreground catch-up's run counter (`ForegroundCatchUp.runs`), which the Recurring list and
  *   Home reload on. The default never ticks, for a host with no trigger (a test that calls `catchUp` itself and ticks
  *   its own counter passes one).
+ * @param lastRun how the foreground catch-up's latest run ended (`ForegroundCatchUp.lastRun`), for the diagnostics
+ *   screen, which reads its value. The default stays null, "not run", for a host with no trigger.
  */
 @Composable
 fun PftNavHost(
@@ -130,6 +134,7 @@ fun PftNavHost(
     navController: NavHostController = rememberNavController(),
     clock: () -> Clock = { Clock.systemDefaultZone() },
     catchUpRuns: StateFlow<Int> = NEVER_TICKS,
+    lastRun: StateFlow<CatchUpRun?> = NEVER_RAN,
 ) {
     val destination = navController.currentBackStackEntryAsState().value?.destination
     val selected = TAB_ORDER.firstOrNull { tab -> destination.isIn(tab.graph) }
@@ -145,7 +150,9 @@ fun PftNavHost(
 
     Box(modifier) {
         CompositionLocalProvider(LocalTabBarClearance provides clearance) {
-            SharedElementHost { PftNavGraph(navController, OpenApp(services, lock), hasIdentity, clock, catchUpRuns) }
+            SharedElementHost {
+                PftNavGraph(navController, OpenApp(services, lock, lastRun), hasIdentity, clock, catchUpRuns)
+            }
         }
         if (barShown && selected != null) {
             PftTabBar(
@@ -158,10 +165,14 @@ fun PftNavHost(
     }
 }
 
-/** What the launch opened for the screens: the object graph and the process's lock. */
+/** A catch-up that has not run, for a host with no trigger. */
+private val NEVER_RAN: StateFlow<CatchUpRun?> = MutableStateFlow(null)
+
+/** What the launch opened for the screens: the object graph, the process's lock and the latest catch-up run. */
 private class OpenApp(
     val services: AppServices,
     val lock: AppLock,
+    val lastRun: StateFlow<CatchUpRun?>,
 )
 
 /** The navigation graph itself; see [PftNavHost] for the shape and the behaviour. */

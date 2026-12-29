@@ -1,5 +1,6 @@
 package dev.imagh.pft.app.di
 
+import dev.imagh.pft.app.recurring.CatchUpRun
 import dev.imagh.pft.app.security.AppLock
 import dev.imagh.pft.app.security.DbKeyUnavailable
 import kotlinx.coroutines.flow.StateFlow
@@ -14,12 +15,14 @@ sealed interface AppStart {
     /**
      * The database is open; [services] is the object graph over it, [catchUpRuns] is the run counter of the
      * one foreground catch-up trigger the container built (`ForegroundCatchUp.runs`), which screens collect to
-     * reload when a run wrote something, and [lock] is the process's one app lock, which the UI gate asks before
-     * it shows any data.
+     * reload when a run wrote something, [lastRun] is how that trigger's latest run ended
+     * (`ForegroundCatchUp.lastRun`), which the diagnostics screen reads, and [lock] is the process's one app lock,
+     * which the UI gate asks before it shows any data.
      */
     data class Ready(
         val services: AppServices,
         val catchUpRuns: StateFlow<Int>,
+        val lastRun: StateFlow<CatchUpRun?>,
         val lock: AppLock,
     ) : AppStart
 

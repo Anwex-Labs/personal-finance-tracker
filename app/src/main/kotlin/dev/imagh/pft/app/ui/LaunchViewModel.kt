@@ -10,6 +10,7 @@ import dev.imagh.pft.app.di.AppServices
 import dev.imagh.pft.app.di.AppStart
 import dev.imagh.pft.app.log.LogEvent
 import dev.imagh.pft.app.log.SafeLog
+import dev.imagh.pft.app.recurring.CatchUpRun
 import dev.imagh.pft.app.security.AppLock
 import dev.imagh.pft.app.security.DbKeyUnavailable
 import dev.imagh.pft.app.ui.startup.StartFailure
@@ -44,13 +45,14 @@ sealed interface LaunchState {
 
     /**
      * The database is open. [hasIdentity] is false only on a fresh install (first-run setup is due);
-     * [catchUpRuns] is the foreground catch-up's run counter, passed on to the navigation host; [lock] is the
-     * process's app lock.
+     * [catchUpRuns] is the foreground catch-up's run counter and [lastRun] how its latest run ended, both passed
+     * on to the navigation host; [lock] is the process's app lock.
      */
     data class Ready(
         val services: AppServices,
         val hasIdentity: Boolean,
         val catchUpRuns: StateFlow<Int>,
+        val lastRun: StateFlow<CatchUpRun?>,
         val lock: AppLock,
     ) : LaunchState
 }
@@ -118,6 +120,7 @@ private suspend fun readyOrCorrupt(start: AppStart.Ready): LaunchState =
             start.services,
             hasIdentity = start.services.identity.currentIdentity() != null,
             catchUpRuns = start.catchUpRuns,
+            lastRun = start.lastRun,
             lock = start.lock,
         )
     } catch (_: LedgerError.IdentityCorrupt) {

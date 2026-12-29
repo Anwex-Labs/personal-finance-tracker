@@ -38,7 +38,8 @@ import java.time.Clock
  *   It lives as long as the process, so recreating an activity never relocks;
  * - **one background writer, gated on that lock:** the container builds the one [ForegroundCatchUp] of the process
  *   and only the lock starts it, so nothing is written while the app is locked. Its `runs` counter is surfaced on
- *   [AppStart.Ready.catchUpRuns] for the screens that reload on it;
+ *   [AppStart.Ready.catchUpRuns] for the screens that reload on it, and its latest run on [AppStart.Ready.lastRun]
+ *   for diagnostics;
  * - **fail closed:** a key that cannot be produced is the value [AppStart.KeyUnavailable]; any other
  *   failure is rethrown to every caller, and nothing is cached as [AppStart.Ready]. The container never
  *   retries, so a failed start cannot create a second database over the first attempt.
@@ -85,7 +86,7 @@ class AppContainer(
                     val lock = AppLock(availability, elapsedRealtime, timeout, onForegroundUnlocked = catchUp::start)
                     builtLock = lock
                     attachLock(lock)
-                    AppStart.Ready(services, catchUp.runs, lock)
+                    AppStart.Ready(services, catchUp.runs, catchUp.lastRun, lock)
                 }
                 is DatabaseStartup.KeyUnavailable -> AppStart.KeyUnavailable(started.reason)
             }

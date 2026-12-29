@@ -24,13 +24,16 @@ import dev.imagh.pft.recurring.schedule.RecurrenceSchedule
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldEndWith
 import io.kotest.matchers.string.shouldMatch
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Before
@@ -40,10 +43,15 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.util.concurrent.CancellationException
-import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
 
 /**
  * The foreground catch-up trigger (slice E E4a, plan ED14; slice H, plan HD5) over the real stack: a real in-memory
@@ -155,15 +163,30 @@ class ForegroundCatchUpTest {
         }
     }
 
-    /** Fails reading the live rules once (a failure outside the per-rule boundary), then behaves. */
+    /**
+     * Fails reading the live rules once (a failure outside the per-rule boundary), on the read after [after] good
+     * ones, and behaves at every other read. [reads] says how many runs got as far as the read.
+     */
     private class RulesFailingOnce(
         private val real: RecurringRuleRepository,
+        private val after: Int = 0,
         private val failure: () -> Throwable,
     ) : RecurringRuleRepository by real {
-        private val armed = AtomicBoolean(true)
+        val reads = AtomicInteger()
 
         override suspend fun allLive(): List<RecurringRule> {
-            if (armed.getAndSet(false)) throw failure()
+            if (reads.getAndIncrement() == after) throw failure()
+            return real.allLive()
+        }
+    }
+
+    /** Lets [time] pass while the run reads the live rules, so inside the catch-up. */
+    private class SlowRules(
+        private val real: RecurringRuleRepository,
+        private val time: TestTimeSource,
+    ) : RecurringRuleRepository by real {
+        override suspend fun allLive(): List<RecurringRule> {
+            time += 7.milliseconds
             return real.allLive()
         }
     }
@@ -404,6 +427,159 @@ class ForegroundCatchUpTest {
             settle()
 
             occurrencesOf(rule) shouldBe listOf(today to OccurrenceState.PENDING)
+        }
+
+    @Test
+    fun `lastRun is null before a run and after a run that wrote it holds the time and that run's counts`() =
+        runSuspending {
+            world.start()
+            rule(mode = RuleMode.AUTO, start = today.minusDays(1))
+            rule(mode = RuleMode.CONFIRM)
+            val trigger = observe()
+            trigger.lastRun.value shouldBe null
+
+            start()
+            settle()
+
+            val run = trigger.lastRun.value!!
+            run.copy(took = Duration.ZERO) shouldBe
+                CatchUpRun(at = now, created = 2, pending = 1, blocked = 0, failedRules = 0, took = Duration.ZERO)
+            // The same duration as the run's log line, so it is the run that was timed.
+            ranLines().single() shouldEndWith " ms=${run.took.toMillis()}"
+        }
+
+    @Test
+    fun `lastRun counts blocked dates and failed rules apart`() =
+        runSuspending {
+            world.start()
+            rule(mode = RuleMode.AUTO)
+            kit.accounts.archive(world.bank.meta.id)
+            val trigger = observe()
+
+            start()
+            settle()
+
+            trigger.lastRun.value!!.let { it.blocked to it.failedRules } shouldBe (1 to 0)
+
+            val failing = observe(catchUp = catchUpOver(occurrences = OccurrencesFailing(kit.occurrenceRepository)))
+            start()
+            settle()
+
+            failing.lastRun.value!!.let { it.blocked to it.failedRules } shouldBe (0 to 1)
+            failing.lastRun.value!!.failed shouldBe false
+        }
+
+    @Test
+    fun `lastRun is replaced by a later run that wrote nothing`() =
+        runSuspending {
+            world.start()
+            rule()
+            val trigger = observe()
+            start()
+            settle()
+            trigger.lastRun.value!!.pending shouldBe 1
+
+            now = now.plusSeconds(60)
+            start()
+            settle()
+
+            trigger.lastRun.value!!.copy(took = Duration.ZERO) shouldBe
+                CatchUpRun(at = now, created = 0, pending = 0, blocked = 0, failedRules = 0, took = Duration.ZERO)
+        }
+
+    @Test
+    fun `lastRun says that a run failed, with no counts, and the next good run replaces it`() =
+        runSuspending {
+            world.start()
+            rule()
+            val failing = RulesFailingOnce(kit.recurringRuleRepository) { IllegalStateException("secret rule name") }
+            val trigger = observe(catchUp = catchUpOver(rules = failing))
+
+            start()
+            settle()
+
+            trigger.lastRun.value!!.copy(took = Duration.ZERO) shouldBe
+                CatchUpRun(at = now, 0, 0, 0, 0, took = Duration.ZERO, failed = true)
+
+            start()
+            settle()
+
+            trigger.lastRun.value!!.let { it.failed to it.pending } shouldBe (false to 1)
+        }
+
+    @Test
+    fun `lastRun is left as it was by a cancelled run`() =
+        runSuspending {
+            world.start()
+            rule()
+            val cancelsSecond =
+                RulesFailingOnce(kit.recurringRuleRepository, after = 1) { CancellationException() }
+            val trigger = observe(catchUp = catchUpOver(rules = cancelsSecond))
+            start()
+            settle()
+            val first = trigger.lastRun.value!!
+            first.pending shouldBe 1
+
+            now = now.plusSeconds(60)
+            start()
+            settle()
+
+            // The second run reached the read and was cancelled there: it logged nothing.
+            cancelsSecond.reads.get() shouldBe 2
+            lines() shouldHaveSize 1
+            trigger.lastRun.value shouldBe first
+        }
+
+    @Test
+    fun `lastRun is left null by a start before setup`() =
+        runSuspending {
+            val empty = TestDatabase.create()
+            try {
+                val notSetUp = observe(identity = RoomTestKit(empty).identity)
+                start()
+                settle()
+                notSetUp.lastRun.value shouldBe null
+            } finally {
+                empty.closeWhenIdle()
+            }
+        }
+
+    @Test
+    fun `a clock that always throws is a failed run with no time, not a crash`() =
+        runSuspending {
+            world.start()
+            rule()
+            val uncaught = CopyOnWriteArrayList<Throwable>()
+            val handled = scope + CoroutineExceptionHandler { _, thrown -> uncaught += thrown }
+            val trigger =
+                ForegroundCatchUp(kit.recurringCatchUp, kit.identity, handled, clock = { error("no clock") })
+
+            trigger.start()
+            settle()
+
+            uncaught.shouldBeEmpty()
+            lines() shouldBe listOf("recurring_catch_up_failed")
+            trigger.lastRun.value!!.let { it.failed to it.at } shouldBe (true to null)
+        }
+
+    @Test
+    fun `a run's time covers the catch-up only, not what is read before it`() =
+        runSuspending {
+            world.start()
+            rule()
+            val time = TestTimeSource()
+            val slowClock = {
+                time += 5.seconds
+                Clock.fixed(now, zone)
+            }
+            val catchUp = catchUpOver(rules = SlowRules(kit.recurringRuleRepository, time))
+            val trigger = ForegroundCatchUp(catchUp, kit.identity, scope, slowClock, time)
+
+            trigger.start()
+            settle()
+
+            ranLines().single() shouldEndWith " ms=7"
+            trigger.lastRun.value!!.took shouldBe Duration.ofMillis(7)
         }
 
     /** The one shape of the success line: fixed keys, digits only, so no id, name, amount or date can be in it. */

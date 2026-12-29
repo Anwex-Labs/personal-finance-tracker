@@ -65,6 +65,7 @@ fun PftRoot(
                         modifier,
                         navController = navController,
                         catchUpRuns = current.catchUpRuns,
+                        lastRun = current.lastRun,
                     )
                 }
             }
