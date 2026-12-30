@@ -1377,3 +1377,25 @@ each entry short: what we learned, why it matters, and how to apply it next time
 - **Why:** an unconditional signing config would break every run without the key; build output and caches are where a secret or a home path leaks.
 - **How to apply:** follow `docs/guides/release.md`; see the digest (`build.md`).
 - **Counts:** build config and docs only; no unit tests (Gradle configuration), the signing cases are in the PR description.
+
+### 2026-12-30 — PFT-H3c: the release smoke script and the APK size filters
+- **Learning:** (1) A crashed process's pid is recoverable only from the `ActivityManager: Start proc` line; `pidof` has nothing to say by then. (2) `AndroidRuntime` crash lines need `logcat -b crash`. (3) `str.splitlines` also splits on `\r` and others, so a log message can forge a line: split on `\n`. (4) `dumpsys window windows` nests extra `fl=` lines; only the six-space one is the window's own. (5) zsh does not word-split a `$VAR` holding `-s serial`. (6) `resourceConfigurations` is not deprecated in AGP 8.7.3, and `androidResources.localeFilters` does not exist there. (7) `en` also drops en-GB, en-IN, en-AU, en-CA and en-XC, so an en-IN phone gets default US spellings in library strings (6 of 45 differed, spelling and punctuation only); number and date formatting are unaffected. (8) The SQLCipher keep rule costs 0 bytes: `classes.dex` is byte-identical without it.
+- **Why:** (1) to (4) would let a crashed or insecure build pass the smoke; (7) is visible to the owner.
+- **How to apply:** run the smoke on a signed release ([release guide](../guides/release.md)); see the digest (`build.md`).
+- **Release APK size** (unsigned, bytes):
+
+| What | Before | After | Change |
+|---|---|---|---|
+| APK | 13,003,296 | 6,921,789 | -6,081,507 (-46.8%) |
+| Entries (count) | 196 | 190 | -6 |
+| `lib/x86` `libsqlcipher` | 2,244,588 | 0 | -2,244,588 |
+| `lib/x86_64` `libsqlcipher` | 2,231,416 | 0 | -2,231,416 |
+| `lib/armeabi-v7a` `libsqlcipher` | 1,046,404 | 0 | -1,046,404 |
+| `libandroidx.graphics.path`, x86_64 / x86 / armeabi-v7a | 10,760 / 9,284 / 7,252 | 0 | -27,296 |
+| `resources.arsc` | 550,556 | 73,156 | -477,400 |
+| Alignment padding | 67,202 | 13,653 | -53,549 |
+| Zip overhead | 25,010 | 24,156 | -854 |
+| `classes.dex` | 3,902,308 | 3,902,308 | 0 |
+
+- **Checked on `pft35`:** the smoke passed twice on the minified, debug-signed build (fresh install and existing database). `hiddenapi` is not checked by the script and is still to be checked on real hardware.
+- **Counts:** full `check` 10591 tests, 0 failed; `tools/release` 55 tests.

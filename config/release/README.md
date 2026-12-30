@@ -1,12 +1,14 @@
 # Release certificate pin
 
-`signing-cert-sha256.txt` in this folder will hold the SHA-256 fingerprint of the certificate that
-signs every release APK. The release smoke script (`tools/release/smoke.py`, plan
-`docs/plans/2026-12-26-m1a-slice-h-hardening.md`, HD12) arrives in PFT-H3c and is to refuse an APK
-signed with any other certificate. The signing key is permanent: an APK signed with another key cannot update the installed
+`signing-cert-sha256.txt` in this folder holds the SHA-256 fingerprint of the certificate that signs
+every release APK. The release smoke script (`tools/release/smoke.py`, plan
+`docs/plans/2026-12-26-m1a-slice-h-hardening.md`, HD12) refuses an APK signed with any other
+certificate. The signing key is permanent: an APK signed with another key cannot update the installed
 app.
 
-**The file does not exist yet.** It is added after the owner's first signed release.
+**The file does not exist yet.** It is added after the owner's first signed release. Until then the
+smoke script warns, prints the certificate's SHA-256 and accepts any key; a file that is there but
+malformed fails. Never commit a debug key's fingerprint.
 
 - **Public, not a secret.** The fingerprint identifies the certificate; it cannot sign anything. The
   keystore and its passwords never go in the repository (`docs/TECHNICAL.md` §3).

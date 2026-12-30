@@ -14,7 +14,7 @@ Standing rules and gotchas distilled from the learnings log, split by topic so a
 | [`digest/compose-ui.md`](digest/compose-ui.md) | the design system, theming, accessibility and TalkBack | 14 KB |
 | [`digest/forms-and-lists.md`](digest/forms-and-lists.md) | form state and the save shape, lists, tabs, navigation | 13 KB |
 | [`digest/data-and-core.md`](digest/data-and-core.md) | Room, migrations, SQLCipher, core and ledger rules, logging and privacy | 25 KB |
-| [`digest/build.md`](digest/build.md) | Gradle, detekt, ktlint, dependencies, APK size and release shrink | 12 KB |
+| [`digest/build.md`](digest/build.md) | Gradle, detekt, ktlint, dependencies, APK size and release shrink | 15 KB |
 | [`digest/process.md`](digest/process.md) | git, commits, worktrees, docs and plans | 5 KB |
 
 ## Keeping it current

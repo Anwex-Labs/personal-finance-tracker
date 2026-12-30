@@ -28,6 +28,7 @@ A private, offline-first Android app for tracking a household's expenses, budget
 | `build-logic/` | Convention plugins `pft.kotlin-core` and `pft.lint`. See [build-logic/README.md](build-logic/README.md) |
 | `tools/redact/` | Local redaction tool (Python) |
 | `tools/material-symbols/` | Importer for the Material Symbols drawables (Python; see `docs/architecture/design-system.md`, "Adding an icon") |
+| `tools/release/` | Release smoke for a signed APK (Python). See [tools/release/README.md](tools/release/README.md) |
 | `tools/agent/` | Claude Code agent tooling: the usage-budget hook `guard.py`, the one-call Gradle runner `runner.py` (tests, mutations, the pre-push check), the hang-safe `check-retry.sh` / `check-commits.sh`, `ui.sh` for emulator walk-throughs, and `usage_report.py` for per-PR token use (see `CLAUDE.md` §8) |
 | `fixtures/` | Reviewed, redacted samples only (planned) |
 
@@ -37,8 +38,9 @@ A private, offline-first Android app for tracking a household's expenses, budget
 ./gradlew ktlintFormat detekt     # format + lint (pre-commit hook)
 ./gradlew check                   # tests, Android lint, ktlint, detekt, 90% coverage floor on core (pre-push hook)
 ./gradlew :app:assembleDebug      # debug APK
-./gradlew :app:assembleRelease    # minified (R8), unsigned release APK; `check` also runs :app:verifyReleaseShrink
+./gradlew :app:assembleRelease    # minified (R8), unsigned release APK (arm64-v8a only); `check` also runs :app:verifyReleaseShrink
 ./gradlew :app:assembleRelease -Ppft.signRelease=true --no-configuration-cache  # signed release APK; see docs/guides/release.md
+python3 -I tools/release/smoke.py --apk app/build/outputs/apk/release/app-release.apk --serial emulator-5554  # smoke a signed release (clears that device's logcat)
 ./gradlew :app:recordRoborazziDebug  # re-record screenshot goldens after a deliberate visual change (`check` verifies them)
 ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest  # instrumented tests (SQLCipher, Keystore) on the pft35 emulator; not part of `check`
 ./gradlew dependencyCheckAggregate  # vulnerability gate on shipped code; needs NVD_API_KEY, OSSINDEX_USERNAME, OSSINDEX_TOKEN (PR security step)
