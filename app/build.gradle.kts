@@ -1,3 +1,5 @@
+import java.security.KeyStore
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -10,6 +12,23 @@ plugins {
 kotlin {
     jvmToolchain(17)
 }
+
+// Release signing (plan 2026-12-26 slice H, HD11) happens only on request, `-Ppft.signRelease=true`,
+// because `check` builds assembleRelease (verifyReleaseShrink below) and must work without the key.
+// Without the request no signing value is read and the release APK stays unsigned, so it cannot be
+// installed. With it, any gap stops configuration (fail closed).
+// Only the command line can request it: persisted, it would make every build sign, `check` included.
+val releaseSigningRequested = gradle.startParameter.projectProperties["pft.signRelease"] == "true"
+require(releaseSigningRequested || providers.gradleProperty("pft.signRelease").orNull != "true") {
+    "Release signing: pass -Ppft.signRelease=true on the command line only, " +
+        "not from a properties file or ORG_GRADLE_PROJECT_ variable"
+}
+
+// The environment first, then a Gradle property of the same name, so ~/.gradle/gradle.properties
+// works (docs/TECHNICAL.md §3). An empty value counts as missing.
+fun releaseSigningValue(name: String): String? =
+    providers.environmentVariable(name).orNull?.takeIf { it.isNotEmpty() }
+        ?: providers.gradleProperty(name).orNull?.takeIf { it.isNotEmpty() }
 
 android {
     // Permanent: changing the applicationId (or the release signing key) installs as a new app
@@ -33,11 +52,54 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // Failure messages name the variables only, never a value or the keystore path (CLAUDE.md Rule C).
+    signingConfigs {
+        if (releaseSigningRequested) {
+            // The configuration cache would store the passwords, so refuse it before reading them.
+            require(!gradle.startParameter.isConfigurationCacheRequested) {
+                "Release signing: run with --no-configuration-cache"
+            }
+            val pathName = "ANDROID_KEYSTORE_PATH"
+            val storePasswordName = "ANDROID_KEYSTORE_PASSWORD"
+            val aliasName = "ANDROID_KEY_ALIAS"
+            val keyPasswordName = "ANDROID_KEY_PASSWORD"
+            val names = listOf(pathName, storePasswordName, aliasName, keyPasswordName)
+            val values = names.associateWith { releaseSigningValue(it) }
+            val missing = names.filter { values[it] == null }
+            require(missing.isEmpty()) {
+                "Release signing needs ${names.joinToString()}; missing: ${missing.joinToString()}"
+            }
+            // java.io.File, not Gradle's file(): file() echoes a value it cannot convert (a URL, say).
+            // A relative path is resolved against app/; `~` is not expanded.
+            val keystore = projectDir.resolve(values.getValue(pathName)!!)
+            require(keystore.isFile) { "Release signing: keystore file not found (check $pathName)" }
+            // Open the key here: AGP's error for a bad value prints the keystore path and the alias.
+            // No cause is chained, for the same reason.
+            val keyOpens =
+                runCatching {
+                    val store = KeyStore.getInstance(keystore, values.getValue(storePasswordName)!!.toCharArray())
+                    val alias = values.getValue(aliasName)!!
+                    val keyPassword = values.getValue(keyPasswordName)!!.toCharArray()
+                    store.isKeyEntry(alias) && store.getKey(alias, keyPassword) != null
+                }.getOrDefault(false)
+            require(keyOpens) {
+                "Release signing: cannot open the key (check $storePasswordName, $aliasName, $keyPasswordName)"
+            }
+            create("release") {
+                storeFile = keystore
+                storePassword = values[storePasswordName]
+                keyAlias = values[aliasName]
+                keyPassword = values[keyPasswordName]
+            }
+        }
+    }
+
     buildTypes {
         release {
             // R8 shrinks, optimises and obfuscates the release build, which also drops sample and
-            // preview code nothing references (owner decision 2026-10-30). No signingConfig on
-            // purpose: release signing arrives with H3 and must fail closed until then.
+            // preview code nothing references (owner decision 2026-10-30). Signed only on request
+            // (signingConfigs above); otherwise it has no signingConfig, on purpose.
+            if (releaseSigningRequested) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
