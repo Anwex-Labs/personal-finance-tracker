@@ -85,6 +85,14 @@ repos:
         always_run: true
         stages: [pre-push]
 
+      - id: tests-release-tools
+        name: tools/release unit tests
+        entry: python3 -I -m unittest discover -s tools/release
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+
       # The committed ER diagram must match the latest exported schema JSON (it is generated,
       # not hand-written). Fails closed if someone changes the schema without regenerating it.
       - id: erdiagram-fresh
