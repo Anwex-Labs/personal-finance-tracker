@@ -45,6 +45,10 @@ android {
         // Instrumented tests (src/androidTest) run on the pft35 emulator, only for what the JVM
         // cannot provide: the Android Keystore and SQLCipher's native library (plan §3.2 #14).
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // The app is English only, so drop the libraries' translated strings (plan 2026-12-26 slice H,
+        // HD13; §12 Q7). This also applies to debug. Number and date formatting follow the phone's
+        // locale through the OS, not through these resources.
+        resourceConfigurations += "en"
     }
 
     compileOptions {
@@ -102,6 +106,11 @@ android {
             if (releaseSigningRequested) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
+            // Both phones the app is installed on (Galaxy S24, Pixel 9a) are arm64-v8a, so release
+            // ships only those native libraries (plan 2026-12-26 slice H, HD13; §12 Q7). A phone with
+            // another ABI cannot install it. Debug keeps every ABI, so emulators and the instrumented
+            // tests are unaffected.
+            ndk.abiFilters += "arm64-v8a"
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

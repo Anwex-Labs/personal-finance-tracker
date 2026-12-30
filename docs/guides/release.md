@@ -7,6 +7,9 @@ read, create or move the keystore or its passwords (`docs/TECHNICAL.md` §3).
 A plain `./gradlew :app:assembleRelease` stays **unsigned** (`app-release-unsigned.apk`), so `check`
 works without the key, and an unsigned APK cannot be installed.
 
+A release APK holds native libraries for **`arm64-v8a` only** (both target phones are arm64), so it
+installs only on an arm64-v8a phone or emulator image. Debug builds keep every ABI.
+
 ## 1. Create the keystore (once)
 
 ```sh
@@ -87,11 +90,30 @@ The build enforces the rest, and its messages name variables only, never a value
      app/build/outputs/apk/release/app-release.apk
    ```
 
-2. After the **first** signed release, record the certificate SHA-256 in
-   `config/release/signing-cert-sha256.txt` as one line of 64 lowercase hex characters, and commit it.
-   It is public ([about the pin](../../config/release/README.md)). On later releases, the printed
-   value must equal the recorded one.
-3. **Smoke test.** A script for this, `tools/release/smoke.py`, arrives in PFT-H3c; it does not exist
-   yet.
+2. **Smoke test** the signed APK on the `pft35` emulator (PFT-H3c), from the repository root:
+
+   ```sh
+   python3 -I tools/release/smoke.py \
+     --apk app/build/outputs/apk/release/app-release.apk --serial emulator-5554
+   ```
+
+   It checks that the APK is `dev.imagh.pft` with a valid signature, one signer and the pinned
+   certificate; then installs it (`adb install -r`, keeping the app's data), starts it cold and checks
+   that the process started once and is still running, that its log has no fatal marker and exactly one
+   `db_opened`, and that its window has `FLAG_SECURE`. It must end with `SMOKE PASSED`. Details and
+   limits (it does not test screens, upgrades or `hiddenapi`):
+   [tools/release/README.md](../../tools/release/README.md).
+
+   - It **clears the device's logcat**. Have the screen on and unlocked.
+   - Do not point it at the primary phone; use the emulator or a spare phone.
+   - `adb install` fails if the installed app was signed with another key (a debug build, for
+     example). Uninstalling erases that app's data, so do it only on a throwaway emulator.
+
+3. **Record the certificate pin, once.** On the first owner-signed smoke run there is no pin, so the
+   script warns and prints `Certificate SHA-256: ...`. Check that it equals the value from step 1, put it
+   in `config/release/signing-cert-sha256.txt` as one line of 64 lowercase hex characters, and commit it.
+   It is public ([about the pin](../../config/release/README.md)). **Never commit a debug key's
+   digest.** Once the pin exists, an APK signed with any other key, the debug key included, fails the
+   smoke by design.
 4. **Before the first install on a phone**, complete the REL-1 review (`docs/PRD.md`, roadmap R-6).
    Then sideload the APK. Do not enable USB debugging on the primary phone.

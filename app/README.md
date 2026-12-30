@@ -826,8 +826,8 @@ kotlinx-coroutines. SQLCipher raises `androidx.sqlite` from Room's 2.5.0 to 2.6.
 Room's compiler, KSP and the SQL verifier
 (`sqlite-jdbc`) run at build time only and are not shipped.
 `net.zetetic:sqlcipher-android` 4.17.0 (A4b, raised in H-pins; runtime): the encryption layer, with its
-own SQLite (3.53.3), LibTomCrypt as its crypto provider and a native library for four ABIs (about 7.6 MB
-of the 12.9 MB release APK; an ABI filter is an H3 option). Pinned, locked and checksummed like every
+own SQLite (3.53.3), LibTomCrypt as its crypto provider and a native library per ABI (debug ships all
+four; release only `arm64-v8a`, PFT-H3c). Pinned, locked and checksummed like every
 dependency. Why this version, and what it costs at open:
 [persistence-and-security.md](../docs/architecture/persistence-and-security.md).
 `androidx.compose.ui:ui-tooling-preview` (annotations only, via the BOM; the only DS2 addition to
@@ -859,7 +859,7 @@ No network, analytics or crash SDKs.
 ./gradlew :app:lint                   # Android lint (also part of `check`)
 ./gradlew :app:recordRoborazziDebug   # re-record the screenshot goldens (deliberate visual changes only)
 ./gradlew :app:verifyRoborazziDebug   # compare against the goldens (what `check` does via the unit tests)
-./gradlew :app:assembleRelease        # minified (R8) release APK, UNSIGNED (cannot be installed)
+./gradlew :app:assembleRelease        # minified (R8) release APK, arm64-v8a only, UNSIGNED (cannot be installed)
 ./gradlew :app:assembleRelease -Ppft.signRelease=true --no-configuration-cache   # signed; needs the four ANDROID_* values
 ./gradlew :app:verifyReleaseShrink    # R8 guard (part of `check`): MainActivity, PftDatabase_Impl and SQLCipher's SQLiteConnection kept, preview code removed
 ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest   # instrumented tests on the pft35 emulator (not part of `check`)
@@ -875,9 +875,17 @@ manifest's `MainActivity`. SQLCipher 4.17.0's rules keep every `net.zetetic.data
 interface with all members and its natives, and also add `-dontwarn net.zetetic.database.**` (R8 reports
 no missing class for SQLCipher) and `-keepattributes *Annotation*` (which applies app-wide). The one
 rule in `proguard-rules.pro`, a blanket over the same classes, is therefore redundant and costs 0 bytes:
-narrowing it cannot shrink anything, and an H3 measurement of its cost will read 0. Add a rule only for
-something R8 reports or a smoke test shows broken, with a comment saying why. There is deliberately **no release `signingConfig`** (H3 adds it from
-`ANDROID_KEYSTORE_*` and must fail closed), so `assembleRelease` yields `app-release-unsigned.apk`.
+narrowing it cannot shrink anything (measured in PFT-H3c: `classes.dex` is byte-identical without it).
+Add a rule only for something R8 reports or a smoke test shows broken, with a comment saying why.
+`assembleRelease` yields `app-release-unsigned.apk`; signing is opt-in and fails closed (see
+Configuration and [the release guide](../docs/guides/release.md)).
+
+**Release size filters (PFT-H3c).** `buildTypes.release.ndk.abiFilters` is `arm64-v8a` (both target
+phones), so a device of another ABI cannot install a release; debug keeps every ABI.
+`defaultConfig.resourceConfigurations` is `en` (debug too), which drops libraries' translated strings,
+English variants such as en-IN included; number and date formatting still follow the phone's locale.
+Together they took the unsigned release APK from 13,003,296 to 6,921,789 bytes (per-entry table in
+`docs/learnings`). The sizes in the next paragraph predate the filters.
 SQLCipher's native libraries (four ABIs) took the R8 release APK from 1.4 MB to about 21 MB; since
 H-pins they are much smaller and the APK is 12.9 MB (24,666,473 B with 4.7.2, 12,900,484 B with 4.17.0, clean builds). Inside that change `classes.dex` grew
 2,300 B (`net.zetetic` 4 more classes and 796 B more code, other code 1 class and 128 B, 1,376 B in dex
@@ -895,8 +903,9 @@ if minification is off, `dev.imagh.pft.app.MainActivity`, `dev.imagh.pft.app.dat
 (Room creates it by reflection; nothing references it by name) or
 `net.zetetic.database.sqlcipher.SQLiteConnection` (SQLCipher's natives register on it by name through JNI) is gone or renamed, or any
 `dev.imagh.pft.app.ui.theme.TokenSheet*` class is still present. When a slice adds preview or sample
-code, add its compiled class prefix to `mustBeRemoved`. To smoke-test a release build on `pft35`,
-sign a copy of the APK with the debug keystore, outside the build (recipe in `docs/learnings`).
+code, add its compiled class prefix to `mustBeRemoved`. To smoke-test a signed release APK on `pft35`,
+run `python3 -I tools/release/smoke.py --apk <path> --serial emulator-5554`
+([tools/release/README.md](../tools/release/README.md)).
 On real hardware also run `adb logcat | grep -i hiddenapi`: SQLCipher 4.17.0's natives use a non-SDK
 interface that an Android release could restrict
 ([persistence-and-security.md](../docs/architecture/persistence-and-security.md)). Use a phone that may
