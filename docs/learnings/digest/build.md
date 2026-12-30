@@ -28,6 +28,9 @@ Part of the digest (`docs/learnings/DIGEST.md` is the index). Each bullet ends w
 - `LocalDate.EPOCH` is API 34 and fails lint at minSdk 33: use `LocalDate.ofEpochDay(0)`. [2026-12-26]
 - Resource files take no manifest placeholders: a static shortcut's `targetPackage` repeats the `applicationId` literally (`res/xml/shortcuts.xml`), so a variant with an id suffix needs its own copy [2026-12-28]
 - detekt `SpreadOperator` rules out `getString(id, *args)`: pass a fixed number of arguments (a string ignores those it has no placeholder for) [2026-12-28]
+- Release signing is requested with `-Ppft.signRelease=true`, on the command line only, and the build enforces that (`gradle.startParameter.projectProperties`; a persisted value without `-P` stops every build): `check` builds `assembleRelease` and must need no key. It fails closed and its messages name variables only. See `docs/guides/release.md` [2026-12-29]
+- AGP's signing errors print the keystore path and alias, so the script opens the key with `java.security.KeyStore` first and chains no cause; keep that check if the signing block changes [2026-12-29]
+- The configuration cache serialises signing passwords (encrypted by default), so signing refuses it before reading any secret; build with `--no-configuration-cache` [2026-12-29]
 
 ## APK size and release shrink
 - R8 minify and resource shrinking are on for release; `:app:verifyReleaseShrink` (in `check`) fails if `MainActivity` is unmapped or a `mustBeRemoved` class survives. A slice that adds preview/sample code adds its compiled class prefix to `mustBeRemoved` (from `app/build/tmp/kotlin-classes/release`); keep rules only for what R8 reports broken, with a comment [2026-10-30]

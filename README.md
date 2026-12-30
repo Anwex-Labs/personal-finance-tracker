@@ -38,6 +38,7 @@ A private, offline-first Android app for tracking a household's expenses, budget
 ./gradlew check                   # tests, Android lint, ktlint, detekt, 90% coverage floor on core (pre-push hook)
 ./gradlew :app:assembleDebug      # debug APK
 ./gradlew :app:assembleRelease    # minified (R8), unsigned release APK; `check` also runs :app:verifyReleaseShrink
+./gradlew :app:assembleRelease -Ppft.signRelease=true --no-configuration-cache  # signed release APK; see docs/guides/release.md
 ./gradlew :app:recordRoborazziDebug  # re-record screenshot goldens after a deliberate visual change (`check` verifies them)
 ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest  # instrumented tests (SQLCipher, Keystore) on the pft35 emulator; not part of `check`
 ./gradlew dependencyCheckAggregate  # vulnerability gate on shipped code; needs NVD_API_KEY, OSSINDEX_USERNAME, OSSINDEX_TOKEN (PR security step)

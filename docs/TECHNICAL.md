@@ -53,7 +53,7 @@ Secret values come from the installed environment and never from files in the re
 
 | Secret | Where it lives | How code gets it |
 |---|---|---|
-| Release signing keystore and passwords | Outside the repo (e.g. `~/.android/`), passwords in env | Gradle reads `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` from env or `~/.gradle/gradle.properties`. Release builds fail closed if missing. Debug builds use the debug key. |
+| Release signing keystore and passwords | Outside the repo (e.g. `~/.android/`), passwords in env | Gradle reads `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` from env or `~/.gradle/gradle.properties`. Signing is requested with `-Ppft.signRelease=true` on the command line only and fails closed if a value or the keystore file is missing, the key cannot be opened or the configuration cache is on; without it the release APK stays unsigned. Debug builds use the debug key. See [the release guide](guides/release.md). |
 | Google OAuth client ID(s) | Env or `local.properties` (git-ignored) | Injected into `BuildConfig` at build time. Android OAuth clients have no client secret, so never embed a web client secret. |
 | Cloud/CI tokens | Cloud environment secrets / GitHub Actions secrets | Provided as env vars. Never pasted in chat or PRs. |
 | **Runtime user secrets** (Gmail/Drive tokens, DB key, sync key/passphrase) | Android Keystore-backed storage on the device | Never in source, logs, backups or sync payloads. |

@@ -10,6 +10,7 @@ settings.gradle.kts, build.gradle.kts, gradle.properties
 gradle/                 # libs.versions.toml (all pins), wrapper, daemon JVM, verification-metadata.xml
 *.lockfile              # dependency locks: root, app/, core/*/, build-logic/, buildscript-gradle.lockfile
 config/detekt/          # detekt rule overrides (ktlint rules live in the root .editorconfig)
+config/release/         # release certificate pin (README now; signing-cert-sha256.txt after the first signed release)
 build-logic/            # included build: pft.kotlin-core + pft.lint convention plugins
 app/                    # thin Android layer (Compose, Room/SQLCipher impls, Keystore, ...)
   proguard-rules.pro                     # R8 keep rules for release (SQLCipher's JNI surface; each rule says why)
