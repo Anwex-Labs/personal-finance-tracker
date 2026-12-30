@@ -18,7 +18,8 @@
 #   -dontwarn net.zetetic.database.**  : hides R8's missing-class warnings for SQLCipher, so only a
 #                                        runtime test can show a missing class.
 #   -keepattributes *Annotation*       : applies to the whole app, not only to SQLCipher.
-# So the rule below is redundant. It costs 0 bytes (classes.dex is byte-identical without it, checked
-# 2026-12-27), narrowing it cannot shrink anything, and measuring its cost in H3 will read 0. It stays
-# as the app's own statement of what must survive if the library's rules change.
+# So the rule below is redundant while the AAR's rules stand. Measured cost: 0 bytes. A release build
+# without it has a byte-identical classes.dex (PFT-H3c, 2026-12-30; first seen 2026-12-27), so
+# narrowing it cannot shrink anything. It stays as the app's own statement of what must survive if the
+# library's rules change (plan 2026-12-26 slice H, HD13).
 -keep class net.zetetic.database.** { *; }
