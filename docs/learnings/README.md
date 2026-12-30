@@ -1371,3 +1371,9 @@ each entry short: what we learned, why it matters, and how to apply it next time
 - **Why:** (1) fails a clean screen; (2) shows stale figures, or a failure over a good read.
 - **How to apply:** see the digest (`testing.md`, `data-and-core.md`, `build.md`).
 - **Decisions beyond the plan:** under "As built (H2c)" in the slice H plan.
+
+### 2026-12-29 — PFT-H3b: release signing, failing closed
+- **Learning:** (1) `check` builds `assembleRelease` (through `verifyReleaseShrink`), so signing is opt-in with `-Ppft.signRelease=true`; a plain release APK stays unsigned and cannot be installed. (2) Resolve the keystore with `java.io.File`, not Gradle's `file()`, which echoes a value it cannot convert. (3) AGP's own errors on a wrong password or alias print the keystore path and alias, so the build script opens the key itself first and fails with variable names only, with no cause chained. (4) The configuration cache serialises signing passwords (encrypted by default), so signing refuses it, before any secret is read. (5) "On the command line only" is enforced: the request is read from `gradle.startParameter.projectProperties`, and a persisted `pft.signRelease=true` without `-P` stops the build. (6) `.gitignore` covers `.jks`, `.keystore`, `.p12`, `.pfx` and `.key`.
+- **Why:** an unconditional signing config would break every run without the key; build output and caches are where a secret or a home path leaks.
+- **How to apply:** follow `docs/guides/release.md`; see the digest (`build.md`).
+- **Counts:** build config and docs only; no unit tests (Gradle configuration), the signing cases are in the PR description.

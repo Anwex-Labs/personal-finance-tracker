@@ -800,6 +800,10 @@ acceptance criterion; `AppContainerTest` and `AppServicesTest`), so every instan
 
 ## Configuration
 
+Release signing (PFT-H3b): only with `-Ppft.signRelease=true`, from `ANDROID_KEYSTORE_PATH`,
+`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` (environment, then a Gradle
+property); the request is command line only, and it fails closed. See [the release guide](../docs/guides/release.md).
+
 Static, build-time: `applicationId`/`namespace` `dev.imagh.pft` (**permanent**: changing it or the
 release signing key installs as a new app with an empty database; plan §12 Q4), minSdk 33,
 target/compile SDK 35, JDK 17. Pinned versions are in `gradle/libs.versions.toml`.
@@ -855,7 +859,8 @@ No network, analytics or crash SDKs.
 ./gradlew :app:lint                   # Android lint (also part of `check`)
 ./gradlew :app:recordRoborazziDebug   # re-record the screenshot goldens (deliberate visual changes only)
 ./gradlew :app:verifyRoborazziDebug   # compare against the goldens (what `check` does via the unit tests)
-./gradlew :app:assembleRelease        # minified (R8) release APK, UNSIGNED: no release signing until H3
+./gradlew :app:assembleRelease        # minified (R8) release APK, UNSIGNED (cannot be installed)
+./gradlew :app:assembleRelease -Ppft.signRelease=true --no-configuration-cache   # signed; needs the four ANDROID_* values
 ./gradlew :app:verifyReleaseShrink    # R8 guard (part of `check`): MainActivity, PftDatabase_Impl and SQLCipher's SQLiteConnection kept, preview code removed
 ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest   # instrumented tests on the pft35 emulator (not part of `check`)
 ./gradlew :app:testDebugUnitTest --tests '*Room*'   # the Room integration tests only

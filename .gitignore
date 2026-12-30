@@ -15,6 +15,9 @@ sms-*.xml
 local.properties
 *.jks
 *.keystore
+*.p12
+*.pfx
+*.key
 secrets/
 credentials/
 google-services.json
